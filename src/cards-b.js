@@ -127,7 +127,7 @@
 }
 {
  const m=(rarity,role,tags=[])=>({theme:'numeric',rarity,role,tags:['numeric',...tags]});
- const prime=n=>{if(n<2)return false;for(let d=2;d*d<=n;d++)if(n%d===0)return false;return true};
+ const prime=isPrimeInteger;
  const sum=n=>String(Math.max(0,Math.floor(n))).split('').reduce((v,d)=>v+Number(d),0);
  N('端数の配当','🪙',0,D,'自分の現在HPの一の位と同量だけ回復する。',(a)=>heal(a,a.hp%10),m('normal','support',['heal']));
  N('偶奇の握手','🤝',1,S,'双方のHPの偶奇が同じなら自分に盾12。違うなら敵に強制8。',(a,b)=>{if(a.hp%2===b.hp%2)gain(a,'shield',12);else force(b,8)},m('normal','payoff',['shield']));

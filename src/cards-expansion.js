@@ -292,7 +292,7 @@ const EXPANSION_CORES=[];
  core('numeric','ゼロ桁の戴冠','👑',2,B,'自分のHPが10の倍数なら攻撃力3と装甲2。それ以外はHPの一の位だけ盾を得る。',a=>{if(a.hp%10===0){g(a,'power',3);g(a,'armor',2)}else g(a,'shield',a.hp%10)},'payoff',['power','shield']);
  core('numeric','九捨一生','🎲',2,X,'自分のHPを9の倍数+1へ切り下げる（最低1）。減ったHP×2の盾と同量の蓄電。',a=>{const target=Math.floor((a.hp-1)/9)*9+1;const n=setHP(a,target);g(a,'shield',n*2);g(a,'charge',n)},'setup',['blood','shield','charge','rewrite']);
  core('numeric','整数だけの終末','🌑',3,X,'敵の現在HPの3分の1（切り捨て・最大40）を強制ダメージ。自分の現在HPの4分の1（切り捨て）を強制自傷。',(a,b)=>{const n=cap(b.hp/3,40),cost=Math.floor(a.hp/4);force(b,n);force(a,cost)},'payoff',['force','blood']);
- function isPrimeHP(n){if(n<2)return false;for(let d=2;d*d<=n;d++)if(n%d===0)return false;return true;}
+ function isPrimeHP(n){return isPrimeInteger(n);}
 
  // 魔力: 使い切り、残余、翌ターンへの投資に別々の勝ち筋。
  core('energy','小口の星屑','✨',0,S,'魔力1。自分に熱3。',a=>{mana(a,1);g(a,'heat',3)},'setup',['heat']);

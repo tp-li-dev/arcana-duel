@@ -6,7 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const source = path.join(__dirname, '..', 'src');
-const modules = ['legacy-cards.js', 'engine.js', 'summons.js', 'cards-a.js', 'cards-b.js', 'cards-expansion.js', 'persistence.js','journey.js'];
+const modules = ['legacy-cards.js', 'engine.js', 'summons.js', 'cards-a.js', 'cards-b.js', 'cards-expansion.js', 'deck-building.js', 'persistence.js','journey.js'];
 const sourceText = modules.map(name => fs.readFileSync(path.join(source, name), 'utf8')).join('\n');
 function runtime(initial = {}) {
   const data = new Map(Object.entries(initial));
@@ -25,60 +25,61 @@ test('catalog: exactly 4,000 distinct cards, old 112 initially owned', () => {
   assert.equal(r.run('cards.length'), 4000);
   assert.equal(r.run('new Set(cards.map(c=>c.name)).size'), 4000);
   assert.deepEqual(r.json('profile.owned'), Array.from({length: 112}, (_, i) => i));
-  assert.equal(r.run('profile.gems'), 2000);
+  assert.equal(r.run('profile.gems'), 2400);
   assert.equal(r.run('validateDeck(activeDeck().cards)'), '');
 });
 
-test('single pulls: exact price, new ownership, duplicates become fragments', () => {
+test('single pulls cost 50 and keep adding unowned cards before duplicates', () => {
   const r = runtime();
   const first = r.json('gachaDraw(1,"all",()=>0)');
+  const second = r.json('gachaDraw(1,"all",()=>0)');
   assert.equal(first[0].rarity, 'normal');
   assert.equal(first[0].isNew, true);
-  assert.equal(first[0].dust, 0);
-  const second = r.json('gachaDraw(1,"all",()=>0)');
-  assert.equal(second[0].id, first[0].id);
-  assert.equal(second[0].isNew, false);
-  assert.equal(second[0].dust, r.run('RARITIES.normal.dust'));
-  assert.equal(r.run('profile.gems'), 1800);
-  assert.equal(r.run('profile.owned.length'), 113);
-  assert.equal(r.run('profile.dust'), 10);
+  assert.notEqual(second[0].id, first[0].id);
+  assert.equal(second[0].isNew, true);
+  assert.equal(r.run('profile.gems'), 2300);
+  assert.equal(r.run('profile.owned.length'), 114);
+  assert.equal(r.run('profile.dust'), 0);
   assert.equal(r.run('profile.totalPulls'), 2);
-  assert.ok(r.data.has('arcana-nexus-4000-v3'));
+  assert.ok(r.data.has('arcana-nexus-4000-v4'));
+  r.run('profile.owned=cards.map(c=>c.id);');
+  const duplicate=r.json('gachaDraw(1,"all",()=>0)[0]');
+  assert.equal(duplicate.isNew,false);assert.equal(duplicate.dust,r.run('RARITIES.normal.dust'));
 });
 
-test('ten pulls: 500 gems and at least one SR or higher, even with low rolls', () => {
+test('ten pulls: 400 gems and at least one SR or higher, even with low rolls', () => {
   const r = runtime();
   const pulls = r.json('gachaDraw(10,"all",()=>0)');
   assert.equal(pulls.length, 10);
-  assert.equal(r.run('profile.gems'), 1500);
+  assert.equal(r.run('profile.gems'), 2000);
   assert.equal(pulls[9].rarity, 'epic');
   assert.ok(pulls.some(p => ['epic', 'legend'].includes(p.rarity)));
   assert.equal(r.run('profile.totalPulls'), 10);
   assert.equal(r.run('profile.pity'), 10);
 });
 
-test('natural rarity boundaries follow N50%, R30%, SR15%, UR5%', () => {
-  for (const [roll, expected] of [[0,'normal'],[.49999,'normal'],[.50,'rare'],[.79999,'rare'],[.80,'epic'],[.94999,'epic'],[.95,'legend'],[.99999,'legend']]) {
+test('natural rarity boundaries follow N40%, R30%, SR22%, UR8%', () => {
+  for (const [roll, expected] of [[0,'normal'],[.39999,'normal'],[.40,'rare'],[.69999,'rare'],[.70,'epic'],[.91999,'epic'],[.92,'legend'],[.99999,'legend']]) {
     const r = runtime();
     assert.equal(r.run(`gachaDraw(1,"all",()=>${roll})[0].rarity`), expected, 'roll=' + roll);
   }
 });
 
-test('30th consecutive non-UR pull is UR; counter resets on UR', () => {
+test('20th consecutive non-UR pull is UR; counter resets on UR', () => {
   const r = runtime();
-  r.run('profile.gems=10000;for(let i=0;i<29;i++)gachaDraw(1,"all",()=>0);');
-  assert.equal(r.run('profile.pity'), 29);
-  const thirtieth = r.json('gachaDraw(1,"all",()=>0)[0]');
-  assert.equal(thirtieth.rarity, 'legend');
+  r.run('profile.gems=10000;for(let i=0;i<19;i++)gachaDraw(1,"all",()=>0);');
+  assert.equal(r.run('profile.pity'), 19);
+  const twentieth = r.json('gachaDraw(1,"all",()=>0)[0]');
+  assert.equal(twentieth.rarity, 'legend');
   assert.equal(r.run('profile.pity'), 0);
-  assert.equal(r.run('profile.totalPulls'), 30);
+  assert.equal(r.run('profile.totalPulls'), 20);
   r.run('gachaDraw(1,"all",()=>0);');
   assert.equal(r.run('profile.pity'), 1);
 });
 
 test('UR pity and ten-pull guarantee cooperate without replacing UR', () => {
   const r = runtime();
-  r.run('profile.pity=29;');
+  r.run('profile.pity=19;');
   const pulls = r.json('gachaDraw(10,"all",()=>0)');
   assert.equal(pulls[0].rarity, 'legend');
   assert.equal(pulls.filter(p=>p.rarity==='legend').length, 1);
@@ -88,7 +89,7 @@ test('UR pity and ten-pull guarantee cooperate without replacing UR', () => {
 
 test('pity prefers an unowned UR when the chosen pool has one', () => {
   const r = runtime();
-  r.run('profile.owned.push(cards.find(c=>c.id>=112&&c.rarity==="legend").id);profile.pity=29;');
+  r.run('profile.owned.push(cards.find(c=>c.id>=112&&c.rarity==="legend").id);profile.pity=19;');
   assert.equal(r.run('gachaDraw(1,"all",()=>0)[0].isNew'), true);
 });
 
@@ -101,7 +102,7 @@ test('theme banner selects focus pool on <70% branch and global on >=70%', () =>
 
 test('insufficient currency and malformed draw requests never mutate the profile', () => {
   const r = runtime();
-  r.run('profile.gems=99;');
+  r.run('profile.gems=49;');
   const before = r.json('profile');
   assert.throws(()=>r.run('gachaDraw(1,"all",()=>0)'), /足りません/);
   assert.throws(()=>r.run('gachaDraw(10,"all",()=>0)'), /足りません/);
@@ -123,7 +124,7 @@ test('crafting spends exactly the rarity cost and cannot duplicate an owned card
   r.run('profile.dust=1000;');
   const crafted = r.json('craftCard(112)');
   assert.equal(crafted.id, 112);
-  assert.equal(r.run('profile.dust'), 940);
+  assert.equal(r.run('profile.dust'), 970);
   assert.equal(r.run('isOwned(112)'), true);
   const after = r.json('profile');
   assert.throws(()=>r.run('craftCard(112)'), /所持/);
@@ -133,7 +134,7 @@ test('crafting spends exactly the rarity cost and cannot duplicate an owned card
 
 test('insufficient crafting fragments preserve both balance and ownership', () => {
   const r = runtime();
-  r.run('profile.dust=59;');
+  r.run('profile.dust=29;');
   const before = r.json('profile');
   assert.throws(()=>r.run('craftCard(112)'), /足りません/);
   assert.deepEqual(r.json('profile'), before);
@@ -148,7 +149,7 @@ test('legacy migration retains progression and the existing deck without consumi
   for (const k of ['xp','stage','wins','points','hp','power','shield','energy']) assert.equal(loaded[k], legacy[k]);
   assert.deepEqual(loaded.decks[0].cards, deck);
   assert.equal(loaded.owned.length, 112);
-  assert.equal(loaded.gems, 2000);
+  assert.equal(loaded.gems, 2400);
   assert.match(r.run('migrationNotice'), /引き継ぎ/);
   assert.equal(r.data.get('arcana-ascension-1'), JSON.stringify(legacy));
 });
@@ -177,14 +178,14 @@ test('damaged current save is backed up before falling back; storage denial is e
   assert.match(r.run('storageMessage'), /保存できません/);
 });
 
-test('profile validation clamps upgrades, balances and invalid card references', () => {
+test('profile validation preserves high upgrades while sanitizing balances and invalid card references', () => {
   const r = runtime();
   const loaded = r.json('(()=>{const x=freshProfile();x.stage=Infinity;x.hp=999;x.power=-1;x.gems=-55;x.dust="bad";x.pity=120;x.owned=[112,112,-1,400,1.5,"113",399,3999,4000];x.decks[0].cards=[0,0,112,399,400,3999,4000,-1,"2"];return validateProfile(x)})()');
-  assert.equal(loaded.hp, 20);
+  assert.equal(loaded.hp, 999);
   assert.equal(loaded.power, 0);
   assert.equal(loaded.gems, 0);
   assert.equal(loaded.dust, 0);
-  assert.equal(loaded.pity, 29);
+  assert.equal(loaded.pity, 19);
   assert.deepEqual(loaded.decks[0].cards, [0,112,399,400,3999]);
   assert.equal(new Set(loaded.owned).size, loaded.owned.length);
   assert.ok(loaded.owned.includes(112)&&loaded.owned.includes(399)&&loaded.owned.includes(3999));
@@ -237,13 +238,13 @@ test('winning rewards are given once and grow stage, gems, XP and points', () =>
   const r = runtime();
   r.run('createBattle(BASE_DECK,1,{},false);battle.phase="done";battle.winner="player";');
   const reward=r.json('awardBattle(()=>0)');
-  assert.deepEqual({xp:reward.xp,points:reward.points,gems:reward.gems,dust:reward.dust,trial:reward.trial,boss:reward.boss}, {xp:100,points:2,gems:610,dust:60,trial:false,boss:false});
+  assert.deepEqual({xp:reward.xp,points:reward.points,gems:reward.gems,dust:reward.dust,trial:reward.trial,boss:reward.boss}, {xp:150,points:5,gems:1220,dust:120,trial:false,boss:false});
   assert.equal(reward.offers.length,3);
   const after = r.json('profile');
   assert.equal(after.stage, 2);
   assert.equal(after.wins, 1);
-  assert.equal(after.gems, 2610);
-  assert.equal(after.dust,60);
+  assert.equal(after.gems, 3620);
+  assert.equal(after.dust,120);
   assert.deepEqual(after.pendingReward.offers,reward.offers);
   assert.equal(r.run('awardBattle()'), null);
   assert.deepEqual(r.json('profile'), after);
@@ -252,7 +253,7 @@ test('winning rewards are given once and grow stage, gems, XP and points', () =>
 test('losing still earns limited progression; trial mode awards nothing', () => {
   const r = runtime();
   r.run('profile.xp=80;createBattle(BASE_DECK,1,{},false);battle.phase="done";battle.winner="enemy";');
-  assert.deepEqual(r.json('awardBattle()'), {xp:20,points:1,gems:150,dust:20,trial:false,boss:false,offers:[]});
+  assert.deepEqual(r.json('awardBattle()'), {xp:50,points:2,gems:300,dust:40,trial:false,boss:false,offers:[]});
   assert.equal(r.run('profile.stage'), 1);
   const afterLoss = r.json('profile');
   r.run('createBattle(BASE_DECK,1,{},true);battle.phase="done";battle.winner="player";awardBattle();');
@@ -260,16 +261,28 @@ test('losing still earns limited progression; trial mode awards nothing', () => 
   assert.equal(r.run('battle.reward.trial'), true);
 });
 
-test('permanent upgrades spend one point and respect caps without altering the current battle', () => {
+test('permanent upgrades pass every former cap and do not change the active battle', () => {
   const r = runtime();
-  r.run('profile.points=2;createBattle(BASE_DECK,1,profile,false);');
-  assert.equal(r.run('upgradeStat("hp")'), true);
-  assert.equal(r.run('profile.hp'), 1);
-  assert.equal(r.run('profile.points'), 1);
-  assert.equal(r.run('p.max'), 60);
-  assert.equal(r.run('battle.upgrades.hp'), 0);
-  r.run('profile.energy=4;');
-  assert.equal(r.run('upgradeStat("energy")'), false);
-  assert.equal(r.run('upgradeStat("unknown")'), false);
-  assert.equal(r.run('profile.points'), 1);
+  r.run('profile.points=100;profile.hp=20;profile.power=12;profile.shield=10;profile.energy=4;createBattle(BASE_DECK,1,profile,false);');
+  const original=r.json('battle.upgrades');
+  for(const key of ['hp','power','shield','energy'])assert.equal(r.run('upgradeStat('+JSON.stringify(key)+',10)'),10);
+  assert.deepEqual(r.json('[profile.hp,profile.power,profile.shield,profile.energy,profile.points]'),[30,22,20,14,60]);
+  assert.deepEqual(r.json('battle.upgrades'),original);
+  assert.equal(r.run('p.max'),120);
+  assert.equal(r.run('upgradeStat("unknown")'),0);
+  r.run('saveProfile();profile=loadProfile(localStorage);');
+  assert.deepEqual(r.json('[profile.hp,profile.power,profile.shield,profile.energy]'),[30,22,20,14]);
+});
+
+test('bulk upgrades spend the actual available amount and max is constant-time',()=>{
+ const r=runtime();r.run('profile.points=7;');assert.equal(r.run('upgradeStat("hp",10)'),7);assert.equal(r.run('profile.hp'),7);assert.equal(r.run('profile.points'),0);
+ assert.equal(r.run('upgradeStat("hp",1)'),0);r.run('profile.points=100000;');assert.equal(r.run('upgradeStat("energy","max")'),100000);assert.equal(r.run('profile.energy'),100000);assert.equal(r.run('profile.points'),0);
+ r.run('saveProfile();profile=loadProfile(localStorage);');assert.equal(r.run('profile.energy'),100000);
+ for(const value of ['0','-1','NaN','Infinity','1.5','"10"','null','{}'])assert.equal(r.run('upgradeStat("hp",'+value+')'),0);
+});
+
+test('unrepresentable imported levels are sanitized and purchases never overflow integer precision',()=>{
+ const r=runtime();r.run('profile=validateProfile({...freshProfile(),hp:Infinity,power:-1,shield:NaN,energy:12345.9,points:Number.MAX_SAFE_INTEGER});');
+ assert.deepEqual(r.json('[profile.hp,profile.power,profile.shield,profile.energy]'),[0,0,0,12345]);
+ r.run('profile.hp=Number.MAX_SAFE_INTEGER-2;');assert.equal(r.run('upgradeStat("hp",10)'),2);assert.equal(r.run('Number.isSafeInteger(profile.hp)'),true);assert.equal(r.run('upgradeStat("hp")'),0);
 });

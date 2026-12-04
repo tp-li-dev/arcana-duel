@@ -8,6 +8,9 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key
 self.addEventListener('fetch',event=>{
  const req=event.request,url=new URL(req.url);
  if(req.method!=='GET'||url.origin!==self.location.origin||!url.href.startsWith(self.registration.scope))return;
+ // Live notices/rewards are versioned and validated by the app, never frozen
+ // inside the application cache. Cached mail remains available in the save.
+ if(url.pathname===new URL('./live/updates.json',self.registration.scope).pathname)return;
  if(req.mode==='navigate'){event.respondWith((async()=>{const cache=await caches.open(CACHE);return await cache.match('./index.html')||await fetch(req);})());return;}
  if(ASSETS.some(path=>new URL(path,self.registration.scope).pathname===url.pathname))event.respondWith((async()=>{const cache=await caches.open(CACHE);return await cache.match(url.pathname)||await fetch(req);})());
 });

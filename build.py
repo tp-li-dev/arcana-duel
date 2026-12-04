@@ -11,7 +11,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--check', action='store_true', help='Fail if committed outputs differ from sources')
 parser.add_argument('--package', action='store_true', help='Also create a deployable PWA zip in dist/')
 args = parser.parse_args()
-scripts = ['legacy-cards.js', 'engine.js', 'summons.js', 'cards-a.js', 'cards-b.js', 'cards-expansion.js', 'persistence.js', 'journey.js', 'strategy-ui.js', 'journey-ui.js', 'app.js']
+scripts = ['legacy-cards.js', 'engine.js', 'summons.js', 'cards-a.js', 'cards-b.js', 'cards-expansion.js', 'deck-building.js', 'persistence.js', 'journey.js', 'inbox.js', 'strategy-ui.js', 'journey-ui.js', 'inbox-ui.js', 'app.js']
 js = '\n\n'.join((src / name).read_text(encoding='utf-8') for name in scripts)
 
 def inline_script(text):
@@ -37,6 +37,7 @@ if args.package:
     out = root / 'dist' / 'arcana-duel-4000-pwa.zip'
     out.parent.mkdir(exist_ok=True)
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as bundle:
-        for name in [*outputs, *icons, 'README.txt']:
+        # The live feed can change without rebuilding the cached application.
+        for name in [*outputs, *icons, 'live/updates.json', 'README.txt']:
             bundle.write(root / name, name)
 print(json.dumps({'file': str(root / 'index.html'), 'bytes': len(html.encode()), 'build': digest, 'check': args.check}))

@@ -293,3 +293,10 @@ test('another tab activating the waiting worker cannot crash an open update conf
   assert.equal(x.stats.messages.length, 0);
   assert.equal(x.stats.reloads, 0);
 });
+
+
+test('live JSON feed bypasses the app cache even when its URL is navigated to',async()=>{
+ const x=workerEnv();await x.lifecycle('install');
+ assert.equal((await x.request('./live/updates.json')).handled,false);
+ assert.equal((await x.request('./live/updates.json',{mode:'navigate'})).handled,false);
+});

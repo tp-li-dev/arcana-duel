@@ -4,8 +4,8 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
-const source=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','persistence.js','journey.js'].map(name=>fs.readFileSync(path.join(__dirname,'..','src',name),'utf8')).join('\n');
-const SAVE='arcana-nexus-4000-v3', PREVIOUS='arcana-nexus-4000-v2', ORIGINAL='arcana-nexus-400-v1';
+const source=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','deck-building.js','persistence.js','journey.js'].map(name=>fs.readFileSync(path.join(__dirname,'..','src',name),'utf8')).join('\n');
+const SAVE='arcana-nexus-4000-v4', PREVIOUS='arcana-nexus-4000-v2', ORIGINAL='arcana-nexus-400-v1';
 function runtime(now='2026-12-04T03:00:00Z',data=new Map()){
  let clock=Date.parse(now),fail=false;
  class ClockDate extends Date {constructor(...args){super(...(args.length?args:[clock]));}static now(){return clock;}}
@@ -27,11 +27,11 @@ test('journey defines 15 distinct missions, 24 achievements and eight independen
 
 test('daily login grants 300 once, survives reload and unlocks the login mission',()=>{
  const r=runtime();const reward=r.json('claimDailyLogin()');
- assert.equal(reward.gems,300);assert.equal(reward.claimedCount,1);assert.equal(r.run('profile.gems'),2300);
+ assert.equal(reward.gems,300);assert.equal(reward.claimedCount,1);assert.equal(r.run('profile.gems'),2700);
  assert.equal(r.run('getJourneyView().periods[0].missions[0].claimable'),true);
  assert.throws(()=>r.run('claimDailyLogin()'),/受取済み/);
  r.run('profile=loadProfile(localStorage)');assert.equal(r.run('getJourneyView().login.claimable'),false);
- assert.throws(()=>r.run('claimDailyLogin()'),/受取済み/);assert.equal(r.run('profile.gems'),2300);
+ assert.throws(()=>r.run('claimDailyLogin()'),/受取済み/);assert.equal(r.run('profile.gems'),2700);
  const mission=r.json('claimMission("daily","daily-login")');assert.equal(mission.gems,100);
  assert.throws(()=>r.run('claimMission("daily","daily-login")'),/受取済み/);
 });
@@ -198,43 +198,43 @@ test('reward saturation preserves finite currency and marks the claim once',()=>
  assert.equal(result.gems,100);assert.equal(r.run('profile.gems'),1e9);assert.equal(r.run('getJourneyView().login.claimable'),false);
 });
 
-test('v2 with journey claims migrates intact to v3 without granting another migration gift',()=>{
+test('v2 with journey claims migrates intact to v4 without granting another migration gift',()=>{
  const r=runtime();r.run('profile.wins=10;profile.settings.theme="light";saveProfile();claimAllJourney();equipJourneyTitle("win-1");equipJourneyBlessing("vitality")');
  const old=r.json('profile');old.version=2;const original=JSON.stringify(old);r.data.set(PREVIOUS,original);r.data.delete(SAVE);
  r.run('profile=loadProfile(localStorage)');
- assert.equal(r.run('profile.version'),3);assert.equal(r.run('profile.gems'),old.gems);assert.equal(r.run('profile.settings.theme'),'light');
+ assert.equal(r.run('profile.version'),4);assert.equal(r.run('profile.gems'),old.gems);assert.equal(r.run('profile.settings.theme'),'light');
  assert.deepEqual(r.json('profile.journey'),old.journey);assert.equal(r.run('getJourneyLoadout().blessingId'),'vitality');
  assert.equal(r.run('getJourneyView().login.claimable'),false);assert.throws(()=>r.run('claimAchievement("win-1")'),/受取済み/);
- r.run('saveProfile()');assert.equal(JSON.parse(r.data.get(SAVE)).version,3);assert.equal(r.data.get(PREVIOUS),original);
+ r.run('saveProfile()');assert.equal(JSON.parse(r.data.get(SAVE)).version,4);assert.equal(r.data.get(PREVIOUS),original);
 });
 
-test('a still-open v2 writer cannot erase v3 login stamps or achievement rewards',()=>{
+test('a still-open v2 writer cannot erase v4 login stamps or achievement rewards',()=>{
  const r=runtime(),old=r.json('profile');old.version=2;old.gems=10;old.wins=1;delete old.journey;
  r.data.set(PREVIOUS,JSON.stringify(old));r.run('profile=loadProfile(localStorage);saveProfile();claimAllJourney();equipJourneyBlessing("vitality")');
- const expected=r.json('profile');assert.equal(expected.gems,710);assert.equal(expected.version,3);
+ const expected=r.json('profile');assert.equal(expected.gems,710);assert.equal(expected.version,4);
  old.gems=999;old.wins=2;old.decks[0].name='古い画面での保存';r.data.set(PREVIOUS,JSON.stringify(old));
  r.run('profile=loadProfile(localStorage)');assert.deepEqual(r.json('profile'),expected);
  assert.equal(r.run('getJourneyView().login.claimable'),false);assert.equal(r.run('getJourneyLoadout().blessingId'),'vitality');
  assert.throws(()=>r.run('claimDailyLogin()'),/受取済み/);
 });
 
-test('v3 save takes precedence over v2, v1 and ancient saves',()=>{
+test('v4 save takes precedence over v2, v1 and ancient saves',()=>{
  const r=runtime();r.run('profile.gems=321;ensureJourney();saveProfile()');
  const older=r.json('profile');older.version=2;older.gems=456;r.data.set(PREVIOUS,JSON.stringify(older));
  older.format='arcana400';older.version=1;older.gems=789;r.data.set(ORIGINAL,JSON.stringify(older));
  r.data.set('arcana-ascension-1',JSON.stringify({xp:20,stage:5,deck:[]}));r.run('profile=loadProfile(localStorage)');
- assert.equal(r.run('profile.gems'),321);assert.equal(r.run('profile.version'),3);
+ assert.equal(r.run('profile.gems'),321);assert.equal(r.run('profile.version'),4);
  assert.equal(r.data.has(PREVIOUS),true);assert.equal(r.data.has(ORIGINAL),true);assert.equal(r.data.has('arcana-ascension-1'),true);
 });
 
-test('corrupt v3 is preserved for recovery before fallback to valid v2',()=>{
+test('corrupt v4 is preserved for recovery before fallback to valid v2',()=>{
  const r=runtime(),old=r.json('profile');old.version=2;old.gems=456;delete old.journey;
  r.data.set(SAVE,'{broken');r.data.set(PREVIOUS,JSON.stringify(old));r.run('profile=loadProfile(localStorage)');
- assert.equal(r.run('profile.gems'),456);assert.equal(r.run('profile.version'),3);assert.equal(r.data.get(SAVE+'-recovery'),'{broken');
+ assert.equal(r.run('profile.gems'),456);assert.equal(r.run('profile.version'),4);assert.equal(r.data.get(SAVE+'-recovery'),'{broken');
  assert.equal(r.data.get(PREVIOUS),JSON.stringify(old));assert.equal(r.run('profile.journey.login.days'),0);
 });
 
-test('prepaint theme uses v3 then v2 then v1, preserving light appearance on migration',()=>{
+test('prepaint theme uses v4 then v3 then v2 then v1, preserving light appearance on migration',()=>{
  const code=fs.readFileSync(path.join(__dirname,'..','src','theme-init.js'),'utf8');
  function theme(values){const element={dataset:{}},meta={setAttribute(key,value){this[key]=value;}},context=vm.createContext({localStorage:{getItem:key=>values[key]??null},window:{matchMedia:()=>({matches:true})},document:{documentElement:element,querySelector:()=>meta}});vm.runInContext(code,context);return {theme:element.dataset.theme,color:meta.content};}
  const light=JSON.stringify({settings:{theme:'light'}}),dark=JSON.stringify({settings:{theme:'dark'}});

@@ -105,7 +105,7 @@ function assertJourneyFresh(now){
  let saved;try{saved=localStorage.getItem(SAVE_KEY);}catch{throw Error('保存を利用できないため受け取れません。セーブを書き出してください');}
  if(!saved)return;
  let raw;try{raw=JSON.parse(saved);}catch{throw Error('保存データを確認できません。セーブを書き出してから再読み込みしてください');}
- if(raw?.format!=='arcana4000'||![2,3].includes(raw.version))return;
+ if(raw?.format!=='arcana4000'||![2,3,4].includes(raw.version))return;
  let disk;try{disk=validateProfile(raw);}catch{throw Error('保存データを確認できません。セーブを書き出してから再読み込みしてください');}
  disk.journey=normalizeJourney(raw.journey,disk,now);
  const current=validateProfile(profile);current.journey=normalizeJourney(profile.journey,profile,now);

@@ -1,6 +1,15 @@
 /* Daily rewards, visible milestones and one-slot loadouts. */
-let journeyTab='daily',journeyAchievementPage=0,journeyUIBound=false,journeyEquipmentProfile=null;
+let journeyTab='daily',journeyAchievementPage=0,journeyUIBound=false,journeyEquipmentProfile=null,journeyListProfile=null,journeyListPeriod='';
 const JOURNEY_TAB_LABELS={daily:'毎日',weekly:'毎週',monthly:'毎月',achievements:'実績'},JOURNEY_PAGE_SIZE=5;
+const JOURNEY_TASK_STATES={ready:'受取可能',active:'進行中',claimed:'受取済み'};
+
+function journeyTaskState(item){return item.claimed?'claimed':item.claimable?'ready':'active';}
+function orderedJourneyTasks(items){
+ // Sort before pagination. Keep the catalogue order within each group so a
+ // progress refresh never shuffles unfinished tasks around the reader.
+ const rank={ready:0,active:1,claimed:2};
+ return items.map((item,index)=>({item,index})).sort((a,b)=>rank[journeyTaskState(a.item)]-rank[journeyTaskState(b.item)]||a.index-b.index).map(entry=>entry.item);
+}
 
 function journeyDateLabel(value){
  const timestamp=Date.parse(value);if(!Number.isFinite(timestamp))return '—';
@@ -44,20 +53,31 @@ function journeyTaskHTML(item,view,period){
  return '<article class="journey-task '+(item.claimed?'is-claimed':item.claimable?'is-ready':'')+'"><div class="journey-task-copy"><h3>'+esc(item.title)+'</h3>'+description+'<div class="journey-rewards">'+journeyRewardChips(item,view)+'</div><div class="journey-progress"><div class="journey-progress-track" role="progressbar" aria-label="'+esc(item.title)+'の進捗" aria-valuemin="0" aria-valuemax="'+target+'" aria-valuenow="'+progress+'"><span style="width:'+percent+'%"></span></div><span>'+progress.toLocaleString()+' / '+target.toLocaleString()+'</span></div></div><button type="button" '+attribute+' class="'+(item.claimable?'btn-primary':'btn-secondary')+' journey-task-claim" '+(!item.claimable?'disabled':'')+' aria-label="'+esc(item.title)+'：'+state+'">'+state+'</button></article>';
 }
 function renderJourneyTasks(view){
- const achievements=journeyTab==='achievements',period=view.periods.find(item=>item.id===journeyTab),items=achievements?view.achievements:period?.missions||[];
+ const achievements=journeyTab==='achievements',period=view.periods.find(item=>item.id===journeyTab),items=orderedJourneyTasks(achievements?view.achievements:period?.missions||[]);
+ const periodKey=journeyTab+':'+(period?.key||'all');
+ if(journeyListProfile!==profile||journeyListPeriod!==periodKey)journeyAchievementPage=0;
+ journeyListProfile=profile;journeyListPeriod=periodKey;
+ const counts={ready:0,active:0,claimed:0};for(const item of items)counts[journeyTaskState(item)]++;
  for(const [id,label]of Object.entries(JOURNEY_TAB_LABELS)){
   const tab=$('journey-tab-'+id),source=id==='achievements'?view.achievements:view.periods.find(item=>item.id===id)?.missions||[],ready=source.filter(item=>item.claimable).length;
   tab.textContent=label+(ready?' · '+ready:'');tab.setAttribute('aria-selected',String(id===journeyTab));tab.setAttribute('tabindex',id===journeyTab?'0':'-1');
  }
  $('journey-panel').setAttribute('aria-labelledby','journey-tab-'+journeyTab);
  $('journey-panel-title').textContent=achievements?'積み重ねの実績':period?.label||'ミッション';
- $('journey-panel-progress').textContent=items.filter(item=>item.claimed).length+' / '+items.length+' 受取済み';
+ $('journey-panel-progress').textContent=Object.entries(counts).filter(([,count])=>count).map(([state,count])=>JOURNEY_TASK_STATES[state]+' '+count).join(' · ')||'0 件';
  $('journey-reset').textContent=achievements?'期限なし · 以前の勝利数・所持枚数も対象':(journeyTab==='daily'?'毎日':journeyTab==='weekly'?'毎週月曜':'毎月1日')+' 0:00 更新 · 次回 '+journeyDateLabel(period?.nextResetAt)+'（日本時間）';
- const pages=Math.max(1,Math.ceil(items.length/JOURNEY_PAGE_SIZE));journeyAchievementPage=Math.max(0,Math.min(pages-1,journeyAchievementPage));
- const shown=achievements?items.slice(journeyAchievementPage*JOURNEY_PAGE_SIZE,(journeyAchievementPage+1)*JOURNEY_PAGE_SIZE):items;
- $('journey-list').innerHTML=shown.map(item=>journeyTaskHTML(item,view,journeyTab)).join('')||'<p class="journey-empty">新しい挑戦を準備中です。</p>';
- const pager=$('journey-pagination');pager.hidden=!achievements||pages<2;
- pager.innerHTML=achievements?'<button type="button" class="btn-secondary" data-journey-page="-1" '+(journeyAchievementPage===0?'disabled':'')+' aria-label="前の実績ページ">前へ</button><span>'+(journeyAchievementPage+1)+' / '+pages+'</span><button type="button" class="btn-secondary" data-journey-page="1" '+(journeyAchievementPage>=pages-1?'disabled':'')+' aria-label="次の実績ページ">次へ</button>':'';
+ const pages=Math.max(1,Math.ceil(items.length/JOURNEY_PAGE_SIZE));journeyAchievementPage=Number.isFinite(journeyAchievementPage)?Math.max(0,Math.min(pages-1,Math.floor(journeyAchievementPage))):0;
+ const shown=items.slice(journeyAchievementPage*JOURNEY_PAGE_SIZE,(journeyAchievementPage+1)*JOURNEY_PAGE_SIZE);
+ let previousState='';
+ $('journey-list').innerHTML=shown.map(item=>{
+  const state=journeyTaskState(item),heading=previousState===state?'':'<h3 class="journey-group-label is-'+state+'">'+JOURNEY_TASK_STATES[state]+'<span>'+counts[state]+'件</span></h3>';
+  previousState=state;return heading+journeyTaskHTML(item,view,journeyTab);
+ }).join('')||'<p class="journey-empty">新しい挑戦を準備中です。</p>';
+ const pager=$('journey-pagination');pager.hidden=pages<2;
+ const claimedPage=Math.floor((counts.ready+counts.active)/JOURNEY_PAGE_SIZE),shortcuts=[];
+ if(journeyAchievementPage>0&&counts.ready)shortcuts.push('<button type="button" class="btn-secondary" data-journey-goto="0">受取可能 '+counts.ready+'件へ</button>');
+ if(counts.claimed&&journeyAchievementPage!==claimedPage)shortcuts.push('<button type="button" class="btn-secondary" data-journey-goto="'+claimedPage+'">受取済み '+counts.claimed+'件へ</button>');
+ pager.innerHTML=pages>1?'<button type="button" class="btn-secondary" data-journey-page="-1" '+(journeyAchievementPage===0?'disabled':'')+' aria-label="前の'+JOURNEY_TAB_LABELS[journeyTab]+'ページ">前へ</button><span>'+(journeyAchievementPage+1)+' / '+pages+'</span><button type="button" class="btn-secondary" data-journey-page="1" '+(journeyAchievementPage>=pages-1?'disabled':'')+' aria-label="次の'+JOURNEY_TAB_LABELS[journeyTab]+'ページ">次へ</button>'+(shortcuts.length?'<div class="journey-page-shortcuts">'+shortcuts.join('')+'</div>':''):'';
  $('journey-note').textContent=view.clockHeld?'端末の日付が前回の記録より前です。前回の期間を継続しています。':'戦闘の進捗は通常決闘の終了時に反映。試運転は対象外です。';
 }
 function renderJourneyEquipmentPreview(view){
@@ -87,7 +107,7 @@ function renderJourney(){
  const all=$('journey-claim-all');all.disabled=view.readyCount===0;all.textContent=view.readyCount?'まとめて受取 · '+view.readyCount+'件':'まとめて受け取る';
 }
 function selectJourneyTab(tab,focus=false){
- if(!(tab in JOURNEY_TAB_LABELS))return;journeyTab=tab;renderJourney();if(focus)$('journey-tab-'+tab).focus();
+ if(!(tab in JOURNEY_TAB_LABELS))return;if(journeyTab!==tab)journeyAchievementPage=0;journeyTab=tab;renderJourney();if(focus)$('journey-tab-'+tab).focus();
 }
 function journeyRewardMessage(result){
  if(!result?.claimedCount)return '受け取れる報酬はありません';
@@ -97,7 +117,10 @@ function journeyRewardMessage(result){
 }
 function journeyClick(el){
  if(el.dataset.journeyTab){selectJourneyTab(el.dataset.journeyTab);return true;}
- if(el.dataset.journeyPage){if(!el.disabled){journeyAchievementPage+=Number(el.dataset.journeyPage);renderJourney();$('journey-panel').focus({preventScroll:true});}return true;}
+ if(el.dataset.journeyPage!==undefined||el.dataset.journeyGoto!==undefined){
+  if(!el.disabled){const delta=Number(el.dataset.journeyPage),page=Number(el.dataset.journeyGoto);if(el.dataset.journeyGoto!==undefined?Number.isInteger(page)&&page>=0:[-1,1].includes(delta)){journeyAchievementPage=el.dataset.journeyGoto!==undefined?page:journeyAchievementPage+delta;renderJourney();$('journey-panel').focus({preventScroll:true});$('journey-panel').scrollIntoView?.({block:'start',behavior:'auto'});}}
+  return true;
+ }
  const action=el.dataset.journeyAction,mission=el.dataset.journeyMission,achievement=el.dataset.journeyAchievement;
  if(!action&&!mission&&!achievement)return false;if(el.disabled)return true;
  try{
@@ -109,6 +132,7 @@ function journeyClick(el){
   else if(action==='equip-title'){const loadout=equipJourneyTitle($('journey-title-select').value);message=loadout.title?'称号「'+loadout.title+'」を設定。次の対戦から表示します':'称号を外しました。次の対戦から反映します';}
   else if(action==='equip-blessing'){const loadout=equipJourneyBlessing($('journey-blessing-select').value);message=loadout.blessingName?'加護「'+loadout.blessingName+'」を装備。次の対戦から有効です':'加護を外しました。次の対戦から反映します';}
   else return false;
+  if(result?.claimedCount)journeyAchievementPage=0;
   renderGrowth();toast(message||journeyRewardMessage(result));
  }catch(error){renderHeader();renderJourney();toast(error.message||'報酬を受け取れませんでした');}
  return true;
