@@ -9,6 +9,7 @@ class Element {
  addEventListener(k,fn){(this.listeners[k]??=[]).push(fn)}
  append(x){this.children.push(x)}prepend(x){this.children.unshift(x)}remove(){}scrollIntoView(options){this.scrollCalls.push(options)}
  closest(selector){return selector==='button'&&this.tagName==='BUTTON'?this:null}
+ focus(){this.focused=true;if(this.ownerDocument)this.ownerDocument.activeElement=this;}
  showModal(){this.open=true}close(){this.open=false}
  click(){if(this.disabled)return;for(const fn of this.listeners.click||[])fn({target:this,preventDefault(){}})}
  getBoundingClientRect(){return {left:0,right:800,top:0,bottom:600}}
@@ -17,10 +18,11 @@ function env(options={}){
  const ids=new Map(),nav=[];for(const [,tag,attrs] of shell.matchAll(/<([a-zA-Z][\w-]*)\b([^>]*)>/g)){const id=(attrs.match(/\bid="([^"]*)"/)||[])[1];const el=new Element(tag,id||'',attrs);if(id)ids.set(id,el);if(el.dataset.view)nav.push(el);}
  ids.get('deck-size').value='30';
  const document={documentElement:new Element('html'),body:new Element('body'),listeners:{},getElementById:id=>{if(!ids.has(id))throw Error('Missing ID '+id);return ids.get(id)},createElement:tag=>new Element(tag),querySelector:s=>s==='main'?ids.get('main-content'):null,querySelectorAll:s=>s==='[data-view]'?nav:s==='[id^="view-"]'?[...ids.values()].filter(el=>el.id.startsWith('view-')):[],addEventListener(k,fn){(this.listeners[k]??=[]).push(fn)}};
+ for(const element of ids.values())element.ownerDocument=document;
  const storage=new Map(Object.entries(options.storage||{}));const localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>{if(options.deny)throw Error('Storage denied');storage.set(k,v)}};
- const errs=[];const context=vm.createContext({console:{log(){},warn(){},error:e=>errs.push(e.message)},document,localStorage,crypto:require('node:crypto').webcrypto,Blob,URL:{createObjectURL:()=> 'blob:fixture',revokeObjectURL(){}},setTimeout:(fn,delay)=>delay>1000?0:setTimeout(fn,0),clearTimeout,Math,Date,window:{localStorage,innerHeight:options.height,matchMedia:q=>({matches:q.includes('prefers-color-scheme')?options.dark!==false:q.includes('max-width')?!!options.mobile:false,addEventListener(){}}),addEventListener(){}}});
+ const errs=[];const context=vm.createContext({console:{log(){},warn(){},error:e=>errs.push(e.message)},document,localStorage,crypto:require('node:crypto').webcrypto,Blob,URL:{createObjectURL:()=> 'blob:fixture',revokeObjectURL(){}},setTimeout:(fn,delay)=>delay>1000?0:setTimeout(fn,0),clearTimeout,Math,Date,window:{localStorage,scrollCalls:[],scrollTo(...args){this.scrollCalls.push(args)},innerHeight:options.height,matchMedia:q=>({matches:q.includes('prefers-color-scheme')?options.dark!==false:q.includes('max-width')?!!options.mobile:false,addEventListener(){}}),addEventListener(){}}});
  if(options.deny)Object.defineProperty(context.window,'localStorage',{get(){throw Error('Storage denied')}});
- const source=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','persistence.js','strategy-ui.js','app.js'].map(f=>fs.readFileSync(path.join(root,'src',f),'utf8')).join('\n');vm.runInContext(source,context);return {context,ids,errs,storage,run:s=>vm.runInContext(s,context),clickDynamic(host,attribute,value){const match=[...ids.get(host).innerHTML.matchAll(/<button\b([^>]*)>/g)].map(m=>new Element('button','',m[1])).find(el=>el.attrs[attribute]===String(value));assert.ok(match,'Missing button '+attribute+'='+value+' in '+host);if(!match.disabled)for(const fn of document.listeners.click||[])fn({target:match,preventDefault(){}});return match;}};
+ const source=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','persistence.js','journey.js','strategy-ui.js','journey-ui.js','app.js'].map(f=>fs.readFileSync(path.join(root,'src',f),'utf8')).join('\n');vm.runInContext(source,context);return {context,ids,errs,storage,run:s=>vm.runInContext(s,context),clickDynamic(host,attribute,value){const match=[...ids.get(host).innerHTML.matchAll(/<button\b([^>]*)>/g)].map(m=>new Element('button','',m[1])).find(el=>el.attrs[attribute]===String(value));assert.ok(match,'Missing button '+attribute+'='+value+' in '+host);if(!match.disabled)for(const fn of document.listeners.click||[])fn({target:match,preventDefault(){}});return match;}};
 }
 (async()=>{const results=[];const test=async(name,fn)=>{await fn();results.push(name);console.log('PASS',name)};
  await test('app boot initializes 4,000 cards, one view and fixed nine hand slots',()=>{const x=env();assert.deepEqual(x.errs,[]);assert.equal(x.run('cards.length'),4000);assert.equal((x.ids.get('hand').innerHTML.match(/data-hand-index/g)||[]).length,5);assert.equal((x.ids.get('hand').innerHTML.match(/hand-placeholder/g)||[]).length,4);assert.equal(x.ids.get('hand-count').textContent,'5 / 9枚')});
@@ -207,6 +209,84 @@ function env(options={}){
   assert.equal(x.run('JSON.stringify(p.tribes)===rosterBefore'),true);
   assert.equal(x.run('p.rift===riftBefore&&p.shield===shieldBefore'),true);
   assert.match(x.ids.get('player-summons').innerHTML,/is-priority[^>]*data-summon-race="undead"/);
+ });
+
+
+ await test('daily login and its mission claim once, save and update visible currency without touching the battle',()=>{
+  const x=env();x.run("showView('growth');const untouchedBattle=JSON.stringify(battle)");
+  assert.equal(x.run('getJourneyView().readyCount'),1);
+  x.clickDynamic('journey-login','data-journey-action','login');
+  assert.equal(x.run('profile.gems'),2300);assert.equal(x.ids.get('gems').textContent,'2,300');
+  assert.equal(x.run('JSON.stringify(battle)===untouchedBattle'),true);
+  assert.equal(x.run('getJourneyView().login.claimedToday'),true);
+  x.clickDynamic('journey-list','data-journey-mission','daily-login');
+  assert.equal(x.run('profile.gems'),2400);assert.equal(x.run('getJourneyView().readyCount'),0);
+  x.run("journeyClick({dataset:{journeyAction:'login'},disabled:false});journeyClick({dataset:{journeyMission:'daily-login',journeyPeriod:'daily'},disabled:false})");
+  assert.equal(x.run('profile.gems'),2400);
+  const restored=env({storage:Object.fromEntries(x.storage)});
+  assert.equal(restored.run('profile.gems'),2400);assert.equal(restored.run('getJourneyView().login.claimedToday'),true);
+  assert.equal(restored.run("getJourneyView().periods[0].missions.find(m=>m.id==='daily-login').claimed"),true);
+ });
+ await test('claim all includes the login milestone and keeps an unsaved deck draft',()=>{
+  const x=env();x.run("draftName='召喚術の作業中';draft=[0,1,7];draftDirty=true;showView('growth');journeyClick($('journey-claim-all'))");
+  assert.equal(x.run('profile.gems'),2400);assert.equal(x.run('draftName'),'召喚術の作業中');
+  assert.equal(x.run('draftDirty'),true);assert.equal(x.run('draft.length'),3);
+  assert.equal(x.ids.get('journey-claim-all').disabled,true);assert.equal(x.ids.get('journey-ready-badge').hidden,true);
+ });
+ await test('period tabs show five objectives; achievements use five-item pages and accessible tab state',()=>{
+  const x=env();x.run("showView('growth')");
+  for(const period of ['daily','weekly','monthly']){
+   x.run(`journeyClick($('journey-tab-${period}'))`);
+   assert.equal(x.ids.get('journey-tab-'+period).attrs['aria-selected'],'true');
+   assert.equal((x.ids.get('journey-list').innerHTML.match(/data-journey-mission=/g)||[]).length,5);
+   assert.match(x.ids.get('journey-reset').textContent,/日本時間/);
+  }
+  x.run("journeyClick($('journey-tab-achievements'))");
+  const first=x.ids.get('journey-list').innerHTML;
+  assert.equal((first.match(/data-journey-achievement=/g)||[]).length,5);
+  x.clickDynamic('journey-pagination','data-journey-page','1');
+  assert.notEqual(x.ids.get('journey-list').innerHTML,first);assert.equal(x.ids.get('journey-panel').focused,true);
+  assert.equal(x.ids.get('journey-panel').attrs['aria-labelledby'],'journey-tab-achievements');
+ });
+ await test('claimed achievements unlock selectable title and one blessing for the next battle only',()=>{
+  const x=env();x.run("profile.wins=1;saveProfile();showView('growth');const beforeEquipBattle=JSON.stringify(battle);journeyClick({dataset:{journeyAchievement:'win-1'},disabled:false})");
+  assert.equal(x.run("getJourneyView().blessings.find(b=>b.id==='vitality').unlocked"),true);
+  x.ids.get('journey-title-select').value='win-1';x.ids.get('journey-blessing-select').value='vitality';
+  x.run("renderJourneyEquipmentPreview();journeyClick($('journey-equip-title'));journeyClick($('journey-equip-blessing'))");
+  assert.equal(x.run('JSON.stringify(battle)===beforeEquipBattle'),true);
+  assert.equal(x.run('getJourneyLoadout().blessingId'),'vitality');
+  x.run('startGame()');assert.equal(x.run('p.max'),66);
+  assert.equal(x.ids.get('player-title').textContent,'第一星の決闘者');assert.equal(x.ids.get('player-title').hidden,false);
+  x.run("showView('growth')");x.ids.get('journey-blessing-select').value='';
+  x.run("renderJourneyEquipmentPreview();journeyClick($('journey-equip-blessing'))");
+  assert.equal(x.run('p.max'),66);x.run('startGame()');assert.equal(x.run('p.max'),60);
+ });
+ await test('failed daily save rolls currency back and keeps the claim available with an error',()=>{
+  const x=env({deny:true});x.run("showView('growth')");
+  x.clickDynamic('journey-login','data-journey-action','login');
+  assert.equal(x.run('profile.gems'),2000);assert.equal(x.run('getJourneyView().login.claimable'),true);
+  assert.match(x.ids.get('toast').textContent,/保存/);
+ });
+ await test('equipment selection survives refreshing and resets when a different save is imported',()=>{
+  const x=env();x.run("profile.wins=10;saveProfile();claimAchievement('win-1');claimAchievement('win-10');equipJourneyBlessing('vitality');showView('growth')");
+  x.ids.get('journey-blessing-select').value='bulwark';
+  x.run("document.activeElement=$('journey-blessing-select');renderJourney()");
+  assert.equal(x.ids.get('journey-blessing-select').value,'bulwark');
+  x.run("document.activeElement=null;renderJourney()");assert.equal(x.ids.get('journey-blessing-select').value,'bulwark');
+  x.run("profile=freshProfile();saveProfile();renderJourney()");
+  assert.equal(x.ids.get('journey-blessing-select').value,'');
+ });
+ await test('long deck names remain fully available below the slot selector',()=>{
+  const x=env();const name='精霊と不死者を組み合わせた生贄召喚術デッキ';
+  x.run("showView('decks')");x.ids.get('deck-name').value=name;x.run('saveDraft()');
+  assert.equal(x.ids.get('deck-slot-name').textContent,'保存名：'+name);
+  assert.equal(x.ids.get('deck-slot-select').attrs.title,name);assert.equal(x.ids.get('deck-name').value,name);
+ });
+
+ await test('switching views resets scroll but refreshing a mission keeps its reading position',()=>{
+  const x=env();x.run("showView('decks');showView('growth');const scrollCount=window.scrollCalls.length;renderGrowth();showView('growth')");
+  assert.equal(x.run('window.scrollCalls.length'),2);
+  assert.equal(x.run('window.scrollCalls.length===scrollCount'),true);
  });
 
  console.log(JSON.stringify({passed:results.length,failed:0,scope:'UI logic with DOM fixture; no browser rendering'}));

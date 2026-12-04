@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const source=path.resolve(__dirname,'../src');
-const text=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','persistence.js'].map(name=>fs.readFileSync(path.join(source,name),'utf8')).join('\n');
+const text=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','persistence.js','journey.js'].map(name=>fs.readFileSync(path.join(source,name),'utf8')).join('\n');
 function runtime(){const data=new Map(),localStorage={getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,String(value))};const ctx=vm.createContext({console,localStorage});vm.runInContext(text+`\ninitializeCatalog();profile=freshProfile();createBattle([],1,{},true,[],98765);p.energy=20;e.energy=20;p.hand=[];e.hand=[];p.deck=[];e.deck=[];
  function cast(name){const c=cards.find(c=>c.name===name);if(!c)throw Error(name);p.hand.push(c.id);if(!use(p,e,p.hand.length-1))throw Error('使用不可 '+name);}
 `,ctx);return{run:code=>vm.runInContext(code,ctx),json:code=>JSON.parse(vm.runInContext('JSON.stringify(('+code+'))',ctx))};}

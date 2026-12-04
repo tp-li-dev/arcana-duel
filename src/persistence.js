@@ -1,15 +1,15 @@
 const CATALOG_SIZE=4000;
-const SAVE_KEY='arcana-nexus-4000-v2', PREVIOUS_SAVE_KEY='arcana-nexus-400-v1', LEGACY_KEY='arcana-ascension-1';
+const SAVE_KEY='arcana-nexus-4000-v3', PREVIOUS_SAVE_KEY='arcana-nexus-4000-v2', ORIGINAL_SAVE_KEY='arcana-nexus-400-v1', LEGACY_KEY='arcana-ascension-1';
 const UPGRADE_LIMITS={hp:20,power:12,shield:10,energy:4};
 const ECONOMY=Object.freeze({singleCost:100,tenCost:500,urPity:30,startingGems:2000,migrationGift:800,rarityRates:Object.freeze({normal:50,rare:30,epic:15,legend:5}),winBaseGems:600,winGemsPerStage:10,winGemsCap:900,winDust:60,lossGems:150,lossDust:20,bossEvery:5,bossGems:1200,bossDust:150,kitEveryWins:3});
 let profile=null,storageOK=true,storageMessage='',migrationNotice='';
 function secureRandom(){try{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]/4294967296;}catch{return Math.random();}}
-function freshProfile(){return {format:'arcana4000',version:2,xp:0,stage:1,wins:0,points:0,hp:0,power:0,shield:0,energy:0,gems:ECONOMY.startingGems,dust:0,pity:0,totalPulls:0,owned:Array.from({length:112},(_,i)=>i),decks:[{id:'deck-1',name:'引き継ぎの錬金術',cards:[...BASE_DECK]}],activeDeck:'deck-1',history:[],settings:{speed:450,theme:'auto'},pendingReward:null,claimedKits:[],acquisitionGift:true};}
+function freshProfile(){return {format:'arcana4000',version:3,xp:0,stage:1,wins:0,points:0,hp:0,power:0,shield:0,energy:0,gems:ECONOMY.startingGems,dust:0,pity:0,totalPulls:0,owned:Array.from({length:112},(_,i)=>i),decks:[{id:'deck-1',name:'引き継ぎの錬金術',cards:[...BASE_DECK]}],activeDeck:'deck-1',history:[],settings:{speed:450,theme:'auto'},pendingReward:null,claimedKits:[],acquisitionGift:true,journey:null};}
 function validIDs(a){return Array.isArray(a)?[...new Set(a.filter(x=>Number.isInteger(x)&&x>=0&&x<cards.length))]:[];}
 function cleanName(s,fallback='マイデッキ'){return typeof s==='string'&&s.trim()?s.trim().slice(0,28):fallback;}
 function validateProfile(raw,legacy=false){if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('セーブデータの形式が違います');
  if(!legacy&&!['arcana400','arcana4000'].includes(raw.format))throw Error('ARCANA DUELのセーブファイルを選択してください');
- if(!legacy&&!(raw.format==='arcana400'&&raw.version===1||raw.format==='arcana4000'&&raw.version===2))throw Error('この版では読み込めないセーブ形式です');
+ if(!legacy&&!(raw.format==='arcana400'&&raw.version===1||raw.format==='arcana4000'&&[2,3].includes(raw.version)))throw Error('この版では読み込めないセーブ形式です');
  const out=freshProfile();for(const k of ['xp','wins','points'])out[k]=clamp(raw[k],0,1e9);out.stage=clamp(raw.stage||1,1,9999);for(const k of Object.keys(UPGRADE_LIMITS))out[k]=clamp(raw[k],0,UPGRADE_LIMITS[k]);
  if(legacy){const ids=validIDs(raw.deck).filter(x=>x<112);if(ids.length>=20&&ids.length<=40)out.decks[0].cards=ids;return out;}
  if(!Array.isArray(raw.owned)||!Array.isArray(raw.decks))throw Error('所持カードまたはデッキの情報がありません');
@@ -22,11 +22,12 @@ function validateProfile(raw,legacy=false){if(!raw||typeof raw!=='object'||Array
  out.settings={speed:raw.settings&&[180,450,750].includes(raw.settings.speed)?raw.settings.speed:450,theme:['auto','light','dark'].includes(raw.settings?.theme)?raw.settings.theme:'auto'};
  out.claimedKits=Array.isArray(raw.claimedKits)?[...new Set(raw.claimedKits.filter(id=>EXPANSION_PRESETS.some(preset=>starterKitId(preset)===id)))].slice(0,EXPANSION_PRESETS.length):[];
  out.pendingReward=validatePendingReward(raw.pendingReward);
+ out.journey=typeof normalizeJourney==='function'?normalizeJourney(raw.journey,out):null;
  return out;
 }
 function validatePendingReward(raw){if(!raw||typeof raw!=='object'||!Array.isArray(raw.offers))return null;const stage=clamp(raw.stage,1,9999),boss=stage%ECONOMY.bossEvery===0;if(raw.boss!==boss)return null;const offers=validIDs(raw.offers).filter(id=>id>=112&&(boss?cards[id].rarity==='legend':['rare','epic'].includes(cards[id].rarity))).slice(0,3);return offers.length?{offers,boss,stage}:null;}
 function loadProfile(storage){try{
- for(const key of [SAVE_KEY,PREVIOUS_SAVE_KEY]){const current=storage.getItem(key);if(!current)continue;try{const raw=JSON.parse(current),result=validateProfile(raw);if(key===PREVIOUS_SAVE_KEY)migrationNotice='所持カード・育成・デッキを4,000種類版へ引き継ぎました'+(raw.format==='arcana400'&&raw.acquisitionGift!==true?' · 更新支援の星石+'+ECONOMY.migrationGift:'');return result;}catch(err){storageMessage='保存データを読み込めません。元データを退避しました';migrationNotice='保存データを読み込めなかったため、復旧用のコピーを残しました';try{storage.setItem(key+'-recovery',current);}catch{}}}
+ for(const key of [SAVE_KEY,PREVIOUS_SAVE_KEY,ORIGINAL_SAVE_KEY]){const current=storage.getItem(key);if(!current)continue;try{const raw=JSON.parse(current),result=validateProfile(raw);if(key!==SAVE_KEY)migrationNotice=raw.format==='arcana400'?'所持カード・育成・デッキを4,000種類版へ引き継ぎました'+(raw.acquisitionGift!==true?' · 更新支援の星石+'+ECONOMY.migrationGift:''):'これまでの進行を引き継ぎました。ミッションと実績が利用できます';return result;}catch(err){storageMessage='保存データを読み込めません。元データを退避しました';migrationNotice='保存データを読み込めなかったため、復旧用のコピーを残しました';try{storage.setItem(key+'-recovery',current);}catch{}}}
  const legacy=storage.getItem(LEGACY_KEY);if(legacy){const data=validateProfile(JSON.parse(legacy),true);migrationNotice='前の版の育成・デッキを引き継ぎました';return data;}return freshProfile();
  }catch{storageOK=false;storageMessage='ブラウザ保存を利用できません。セーブを書き出してください';return freshProfile();}}
 
@@ -55,6 +56,7 @@ function awardBattle(random=secureRandom){if(!battle||battle.phase!=='done'||bat
  const gems=win?(boss?ECONOMY.bossGems:Math.min(ECONOMY.winGemsCap,ECONOMY.winBaseGems+battle.stage*ECONOMY.winGemsPerStage)):ECONOMY.lossGems,dust=win?(boss?ECONOMY.bossDust:ECONOMY.winDust):ECONOMY.lossDust;
  const pending=win&&!profile.pendingReward?buildBattleOffers(battle.stage,battle.enemyTheme,random):null;
  profile.xp+=xp;profile.points+=points;profile.gems+=gems;profile.dust+=dust;if(win){profile.wins++;profile.stage=Math.min(9999,Math.max(profile.stage,battle.stage+1));if(pending)profile.pendingReward=pending;}
+ if(typeof recordJourneyBattle==='function')recordJourneyBattle(battle);
  battle.rewarded=true;battle.reward={xp,points,gems,dust,trial:false,boss,offers:pending?[...pending.offers]:[]};saveProfile();return battle.reward;}
 function getStarterKitStatus(){const total=EXPANSION_PRESETS.length,entitled=Math.min(total,1+Math.floor(profile.wins/ECONOMY.kitEveryWins)),claimed=(profile.claimedKits||[]).length;return {entitled,claimed,available:Math.max(0,entitled-claimed),total};}
 function starterKitId(preset){return preset.id||preset.theme;}

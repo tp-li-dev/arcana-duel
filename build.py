@@ -11,7 +11,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--check', action='store_true', help='Fail if committed outputs differ from sources')
 parser.add_argument('--package', action='store_true', help='Also create a deployable PWA zip in dist/')
 args = parser.parse_args()
-scripts = ['legacy-cards.js', 'engine.js', 'summons.js', 'cards-a.js', 'cards-b.js', 'cards-expansion.js', 'persistence.js', 'strategy-ui.js', 'app.js']
+scripts = ['legacy-cards.js', 'engine.js', 'summons.js', 'cards-a.js', 'cards-b.js', 'cards-expansion.js', 'persistence.js', 'journey.js', 'strategy-ui.js', 'journey-ui.js', 'app.js']
 js = '\n\n'.join((src / name).read_text(encoding='utf-8') for name in scripts)
 
 def inline_script(text):

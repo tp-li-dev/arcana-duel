@@ -48,7 +48,7 @@
       <button type="button" data-view="collection" class="nav-item"><svg><use href="#i-cards"/></svg><span>図鑑</span></button>
       <button type="button" data-view="gacha" class="nav-item"><svg><use href="#i-star"/></svg><span>召喚</span></button>
       <button type="button" data-view="decks" class="nav-item"><svg><use href="#i-deck"/></svg><span>デッキ</span></button>
-      <button type="button" data-view="growth" class="nav-item"><svg><use href="#i-growth"/></svg><span>育成</span></button>
+      <button type="button" data-view="growth" class="nav-item" id="growth-nav"><svg><use href="#i-growth"/></svg><span>育成</span><b id="journey-ready-badge" class="journey-ready-badge" hidden aria-hidden="true">0</b></button>
       <div class="nav-foot"><span>✦</span><small>欠点こそ、<br>最強の武器。</small></div>
     </nav>
 
@@ -63,7 +63,7 @@
           <div class="battle-topline"><span class="round-badge" id="round-label">ROUND 01</span><span id="phase-label" class="phase-label">あなたのターン</span><button type="button" id="battle-start" class="text-button">新しい対戦</button></div>
           <div class="arena">
             <article id="player-panel" class="combatant player-combatant">
-              <div class="combatant-top"><div class="portrait portrait-player" aria-hidden="true">☽</div><div class="combatant-identity"><span class="fighter-label">YOU</span><h2 id="player-name">星の術師</h2></div><button class="fighter-info" type="button" data-action="status-player" aria-label="自分の状態を詳しく見る">＋</button></div>
+              <div class="combatant-top"><div class="portrait portrait-player" aria-hidden="true">☽</div><div class="combatant-identity"><span class="fighter-label">YOU</span><h2 id="player-name">星の術師</h2><span id="player-title" class="fighter-title" hidden></span></div><button class="fighter-info" type="button" data-action="status-player" aria-label="自分の状態を詳しく見る">＋</button></div>
               <div class="health-label"><span class="health-title">HP</span><strong id="php">60 <small>/ 60</small></strong></div>
               <div class="hp-track"><div id="php-bar" class="hp-fill player-hp"></div></div>
               <div class="status-strip" id="pstatus" aria-label="自分の主な状態"></div>
@@ -134,7 +134,11 @@
       <section id="view-decks" class="view" aria-labelledby="decks-heading" hidden>
         <div class="view-heading"><div><p class="eyebrow">THE WORKSHOP</p><h1 id="decks-heading">デッキ工房</h1></div><div class="heading-actions"><button id="deck-trial" class="btn-secondary" type="button">全カードで試す</button><button id="deck-activate" class="btn-primary" type="button">使用デッキに設定</button></div></div>
         <div class="deck-controls panel">
-          <div class="deck-save-row"><label>保存先<select id="deck-slot-select" aria-label="保存するデッキスロット"></select></label><label class="deck-name-field">デッキ名<input id="deck-name" type="text" maxlength="28" placeholder="お気に入りのデッキ"></label><button id="deck-save" class="btn-primary" type="button">保存</button><button id="deck-new" class="btn-secondary" type="button">新規</button><button id="deck-delete" class="text-button danger-text" type="button">削除</button></div>
+          <div class="deck-save-row">
+            <div class="deck-slot-field"><label>保存先<select id="deck-slot-select" aria-label="保存するデッキスロット" aria-describedby="deck-slot-name"></select></label><p id="deck-slot-name" class="deck-slot-name"></p></div>
+            <label class="deck-name-field">デッキ名<input id="deck-name" type="text" maxlength="28" placeholder="お気に入りのデッキ" autocomplete="off"></label>
+            <div class="deck-save-actions" role="group" aria-label="デッキの保存操作"><button id="deck-save" class="btn-primary" type="button">保存</button><button id="deck-new" class="btn-secondary" type="button">新規</button><button id="deck-delete" class="btn-secondary danger-text" type="button">削除</button></div>
+          </div>
           <div class="deck-build-row"><label class="preset-field">プリセット<select id="preset-select" aria-label="コンボプリセット"></select></label><button id="apply-preset" class="btn-secondary" type="button">読み込む</button><label>枚数<select id="deck-size" aria-label="ランダムデッキの枚数"><option value="20">20 枚</option><option value="30" selected>30 枚</option><option value="40">40 枚</option></select></label><button id="random-deck" class="btn-secondary" type="button">⤨ ランダム編成</button></div>
         </div>
         <div id="deck-summary" class="deck-summary"></div>
@@ -147,6 +151,21 @@
 
       <section id="view-growth" class="view" aria-labelledby="growth-heading" hidden>
         <div class="view-heading"><div><p class="eyebrow">THE AWAKENING</p><h1 id="growth-heading">術師の覚醒</h1></div><p class="heading-note">積み重ねた戦いが、次の力になる。</p></div>
+        <section class="journey-hub" aria-labelledby="journey-heading">
+          <div class="journey-heading"><div><p class="eyebrow">DAILY JOURNEY</p><h2 id="journey-heading">日々の挑戦</h2></div><button id="journey-claim-all" class="btn-secondary" type="button" data-journey-action="claim-all" disabled>まとめて受け取る</button></div>
+          <div id="journey-login" class="journey-login panel"></div>
+          <div class="journey-tasks panel">
+            <div id="journey-tabs" class="journey-tabs" role="tablist" aria-label="挑戦の期間">
+              <button id="journey-tab-daily" type="button" role="tab" data-journey-tab="daily" aria-controls="journey-panel" aria-selected="true" tabindex="0">毎日</button>
+              <button id="journey-tab-weekly" type="button" role="tab" data-journey-tab="weekly" aria-controls="journey-panel" aria-selected="false" tabindex="-1">毎週</button>
+              <button id="journey-tab-monthly" type="button" role="tab" data-journey-tab="monthly" aria-controls="journey-panel" aria-selected="false" tabindex="-1">毎月</button>
+              <button id="journey-tab-achievements" type="button" role="tab" data-journey-tab="achievements" aria-controls="journey-panel" aria-selected="false" tabindex="-1">実績</button>
+            </div>
+            <div id="journey-panel" role="tabpanel" aria-labelledby="journey-tab-daily" tabindex="0"><div class="journey-list-heading"><strong id="journey-panel-title">デイリーミッション</strong><span id="journey-panel-progress"></span></div><p id="journey-reset" class="journey-reset"></p><div id="journey-list" class="journey-list"></div><div id="journey-pagination" class="journey-pagination" hidden></div></div>
+            <p id="journey-note" class="journey-note">通常の決闘が終了すると進捗に反映されます。</p>
+          </div>
+          <details id="journey-loadout" class="details-panel journey-loadout"><summary><span>称号と加護</span><span id="journey-loadout-summary" class="journey-loadout-summary">未装備</span><span class="details-chevron" aria-hidden="true">⌄</span></summary><div class="details-content"><p class="journey-equipment-note">称号と加護をそれぞれ1つ装備。加護は次の対戦から有効です。</p><div class="journey-equipment-grid"><div class="journey-equipment"><label>称号<select id="journey-title-select" aria-describedby="journey-title-preview"><option value="">称号なし</option></select></label><p id="journey-title-preview" class="journey-equipment-preview"></p><button type="button" class="btn-secondary" id="journey-equip-title" data-journey-action="equip-title">称号を装備</button></div><div class="journey-equipment"><label>加護<select id="journey-blessing-select" aria-describedby="journey-blessing-preview"><option value="">加護なし</option></select></label><p id="journey-blessing-preview" class="journey-equipment-preview"></p><button type="button" class="btn-secondary" id="journey-equip-blessing" data-journey-action="equip-blessing">加護を装備</button></div></div></div></details>
+        </section>
         <div id="growth-stats" class="growth-stats"></div>
         <div class="section-caption"><h2>PERMANENT UPGRADES</h2><span>強化は次の対戦から</span></div>
         <div id="growth-upgrades" class="growth-upgrades"></div>

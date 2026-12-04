@@ -57,8 +57,16 @@ End effects per creature: spirit heals 1 and grants omen 1; beast attacks for 2;
 
 ## Saves and acquisition
 
-`SAVE_KEY = 'arcana-nexus-4000-v2'` stores format `arcana4000`, version 2. Import older saves without removing their existing localStorage keys. Preserve original ownership and deck card IDs.
+`SAVE_KEY = 'arcana-nexus-4000-v3'` stores format `arcana4000`, version 3. The v2 key remains a migration source; both v2 and v3 JSON imports are accepted. Import older saves without removing their existing localStorage keys. Preserve original ownership and deck card IDs.
 
 Economic values live in `ECONOMY`. `gachaDraw(count, banner, random, set)` accepts all/original/expansion. Pity is shared across sets. Use `getPendingReward` and `claimBattleCard` for the saved victory choice. Unclaimed rewards block the next reward battle, but not a trial.
 
 Construction kits use `preset.id || preset.theme` as the unique claim key. Five race presets share `theme = 'summon'`, so do not use theme alone for their identity.
+
+## Journey progression
+
+Load `journey.js` after persistence, and `journey-ui.js` before app. Optional `profile.journey.version = 1` stores normalized lifetime counters, JST day/week/month counters, cumulative login claims, achievement claims and one title/blessing selection. `getJourneyView(now)` supplies the UI. Claim functions persist reward + claim state together; failure rolls back. `claimAllJourney` includes the daily login and milestones it unlocks. Date rollback never opens an older period.
+
+`createBattle` snapshots `upgrades.loadout = getJourneyLoadout()` into `battle.loadout`. Supported starting modifiers are maxHp, shield, energy, focus, omen, power, heat, summonRace and summonCount. Effects apply once; maxHP/power adjust the fighter base. The opening summon is not mission progress.
+
+`battle.progress = {cardsPlayed,summoned,sacrificed,retainedPlayed,tacticalDraws}` counts successful player actions only. `recordJourneyBattle` commits these at the end of a non-trial battle via `awardBattle`, once per battle. AI simulations never affect real progress, normal returns are not sacrifices, and all match metrics belong to the calendar period in which the match ends. Lifetime wins, stage, pulls and ownership use existing profile fields, preserving old progress.

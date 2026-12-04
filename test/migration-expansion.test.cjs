@@ -5,8 +5,8 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const source=path.join(__dirname,'..','src');
-const sourceText=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','persistence.js'].map(name=>fs.readFileSync(path.join(source,name),'utf8')).join('\n');
-const CURRENT='arcana-nexus-4000-v2',PREVIOUS='arcana-nexus-400-v1',LEGACY='arcana-ascension-1';
+const sourceText=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','persistence.js','journey.js'].map(name=>fs.readFileSync(path.join(source,name),'utf8')).join('\n');
+const CURRENT='arcana-nexus-4000-v3',PREVIOUS='arcana-nexus-400-v1',LEGACY='arcana-ascension-1';
 function runtime(initial={}){
  const data=new Map(Object.entries(initial));
  const localStorage={getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,String(value)),removeItem:key=>data.delete(key)};
@@ -23,7 +23,7 @@ test('400-card save migrates progress and deck identities, grants 800 once and b
  assert.equal(after.gems,before.gems+800);assert.equal(after.pity,29);assert.equal(after.acquisitionGift,true);
  assert.deepEqual(after.owned,before.owned);assert.deepEqual(after.decks,before.decks);assert.equal(after.activeDeck,before.activeDeck);
  assert.equal(after.settings.speed,750);assert.equal(after.settings.theme,'auto');assert.equal(after.history[0].id,399);
- assert.equal(after.format,'arcana4000');assert.equal(after.version,2);assert.match(r.run('migrationNotice'),/引き継ぎ/);
+ assert.equal(after.format,'arcana4000');assert.equal(after.version,3);assert.match(r.run('migrationNotice'),/引き継ぎ/);
  assert.equal(r.data.get(PREVIOUS),raw);assert.equal(r.run('saveProfile()'),true);assert.equal(r.data.get(PREVIOUS),raw);
  assert.deepEqual(JSON.parse(r.data.get(CURRENT)),after);
 });
@@ -31,7 +31,7 @@ test('400-card save migrates progress and deck identities, grants 800 once and b
 test('v1 JSON import preserves the same owned cards and deck slot order',()=>{
  const r=runtime(),old=oldProfile();const actual=r.json('validateProfile('+JSON.stringify(old)+')');
  assert.deepEqual(actual.owned,old.owned);assert.deepEqual(actual.decks,old.decks);assert.equal(actual.activeDeck,old.activeDeck);assert.equal(actual.gems,1256);
- assert.equal(actual.format,'arcana4000');assert.equal(actual.version,2);
+ assert.equal(actual.format,'arcana4000');assert.equal(actual.version,3);
 });
 
 test('current save takes precedence over both previous generations',()=>{
