@@ -16,6 +16,7 @@ const PROBE_SETUP={
  chain:(a,id)=>{const c=cards[id];a.played=3;a.combo=2;a.lastType=c.type;a.prevCost=Math.max(0,c.cost-1)},
  retained:a=>{a.carried=[0]},hand:a=>{a.hand.push(2,3,4,5,6,7)}
 };
+const FOE_GIVES=[['f_poison','poison',2],['f_debt','debt',2],['f_shield','shield',4],['f_frost','frost',2],['f_heat','heat',2],['f_weak','weak',1],['f_vuln','vuln',1]];
 const FOE_SETUP={f_poison:x=>{x.poison=6},f_debt:x=>{x.debt=6},f_shield:x=>{x.shield=12},f_frost:x=>{x.frost=6},f_heat:x=>{x.heat=8},f_weak:x=>{x.weak=2},f_vuln:x=>{x.vuln=2},f_lowhp:x=>{x.hp=10}};
 function probeRun(id,seed,kind,saved){
  battle=copy(saved);p=battle.p;e=battle.e;battle.rng=seed>>>0||1;simulation=true;hookDepth=0;battle.phase='player';
@@ -41,6 +42,8 @@ function probeCard(id,saved){
   for(const r of RACES)if(B.p['t_'+r]>A.p['t_'+r])give.push(r);
   const extra=(B.disc+B.ex)-(A.disc+A.ex)-1;
   if(extra>=1){if(B.disc-A.disc>(cards[id].type===X?0:1))give.push('discard');if(B.ex-A.ex>(cards[id].type===X?1:0))give.push('exile');}
+  // Foe-side prerequisites: a card that puts the status on the enemy (same thresholds as DRAW_FOE_SAT).
+  for(const [kind,key,min] of FOE_GIVES)if(B.e[key]-A.e[key]>=min&&B.e[key]>=min)give.push(kind);
   if(B.p.hp<A.p.hp){give.push('hurt');if(B.p.hp<=12)give.push('lowhp');}
   if(B.en<=A.en-cost-2)give.push('mana0');
  }

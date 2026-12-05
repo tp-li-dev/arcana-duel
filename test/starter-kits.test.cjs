@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
-const source=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','cards-confluence.js','cards-mana.js','starter-kit-recipes.js','deck-building.js','persistence.js','journey.js','inbox.js'].map(name=>fs.readFileSync(path.join(root,'src',name),'utf8')).join('\n');
+const source=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','cards-confluence.js','cards-mana.js','cards-enabler.js','cards-enabler2.js','starter-kit-recipes.js','deck-building.js','persistence.js','journey.js','inbox.js'].map(name=>fs.readFileSync(path.join(root,'src',name),'utf8')).join('\n');
 function runtime(){
  const data=new Map(),storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,String(v))};
  const ctx=vm.createContext({console,localStorage:storage,TextEncoder,TextDecoder,AbortController,location:{protocol:'https:',href:'https://example.test/'},setTimeout:()=>0,clearTimeout:()=>{}});
@@ -13,9 +13,9 @@ function runtime(){
  return {run:c=>vm.runInContext(c,ctx),json:c=>JSON.parse(vm.runInContext('JSON.stringify(('+c+'))',ctx))};
 }
 
-test('every kit recipe is fixed data: 24 unique existing ids below 4096 that contain the six core cards',()=>{
+test('every kit recipe is fixed data: 24 unique existing ids below 4096 (revision-4 kits may use 起点補完篇II cards) that contain the six core cards',()=>{
  const r=runtime();
- const rows=r.json(`starterKitPresets().map(p=>{const core=p.core.map(n=>cards.find(c=>c.name===n).id),fixed=starterKitRecipeIds(core,starterKitId(p));return {id:starterKitId(p),ok:!!fixed&&fixed.length===24&&new Set(fixed).size===24&&fixed.every(i=>Number.isInteger(i)&&i<4096&&cards[i])&&core.every(i=>fixed.includes(i))}})`);
+ const rows=r.json(`starterKitPresets().map(p=>{const core=p.core.map(n=>cards.find(c=>c.name===n).id),fixed=starterKitRecipeIds(core,starterKitId(p));return {id:starterKitId(p),ok:!!fixed&&fixed.length===24&&new Set(fixed).size===24&&fixed.every(i=>Number.isInteger(i)&&i<(starterKitRevision(starterKitId(p))===4?4163:4096)&&cards[i])&&core.every(i=>fixed.includes(i))}})`);
  assert.equal(rows.length,33);
  for(const row of rows)assert.ok(row.ok,row.id);
 });
@@ -52,7 +52,7 @@ test('players who claimed a kit before revision 3 get one improved-kit message; 
  assert.equal(r.run('profile.kitRevisions.poison'),r.run('STARTER_KIT_REVISION'));
  r.run('profile=loadProfile(localStorage);');
  assert.throws(()=>r.run('claimInboxMessage(INBOX_KIT_V3_ID)'),/受取済み/);
- assert.equal(r.run('getInboxView().claimableCount'),0);
+ assert.equal(r.run("getInboxView().items.filter(i=>i.claimable&&i.kind==='kits').length"),0);
 });
 
 test('a profile with no claimed kits, or kits already upgraded elsewhere, sees no claimable kit message',()=>{

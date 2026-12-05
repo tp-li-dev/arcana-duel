@@ -1,4 +1,4 @@
-# ARCANA DUEL card API (4,137 cards)
+# ARCANA DUEL card API (4,163 cards)
 
 New card files are standalone JS fragments concatenated after original 112 definitions. Register each with:
 `N(name, icon, cost, type, shortDescription, (a,b)=>{...}, {theme,rarity,role,tags})`.
@@ -96,3 +96,9 @@ Load order: ... persistence, battle-save, enemies, `draw-assist-data.js` (genera
 
 ## 起点補完篇 (IDs 4096–4136, `src/cards-enabler.js`)
 41 cheap (cost 0–2) starter cards that create prerequisites (heat/frost/charge/omen/rift/minion races/debt/poison/pile/hp) from an empty board. Delivered once through the built-in inbox message `builtin:enabler-pack` (missing cards only); not a gacha set (the 10-pull guarantee needs SR+ candidates).
+
+## 起点補完篇II (IDs 4137–4162, `src/cards-enabler2.js`)
+26 cheap (cost 0–2) cards, `edition:'enabler2'`, delivered once through `builtin:enabler-pack-2` (missing cards only; not a gacha set). 4137–4148 summon machine/dragon/undead with a different second effect (discard, recover, heat, debt, self-damage, exile, poison...). 4149–4162 are early-mana supply (theme `energy`): mana now (`mana`), next turn (`boost`) or every turn (`rule start mana`), each paid with a different resource; none nets more than +3 mana, so the early-turn cap of round+2 is relieved without an unbounded loop. `ENABLER_END=4137` and `CATALOG_SIZE=4163` are derived in persistence.js; the collection filter `enabler` is bounded to 4096–4136 and `enabler2` to 4137–4162.
+
+### Per-kit revision
+`starterKitRevision(id)` is 3 for every kit except the ids in `STARTER_KIT_REVISION_4` (kits redesigned with the 起点補完篇II cards), which are 4. `profile.kitRevisions[id]` is kept only when it equals the kit's current revision, so only the revised kits show as outdated and are compensated by `builtin:kit-revision-4`; the other kits' recipes and receipts are untouched.

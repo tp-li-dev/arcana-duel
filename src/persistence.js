@@ -5,7 +5,8 @@ const ENABLER_END=MANA_END+(typeof ENABLER_CARD_COUNT!=='undefined'?ENABLER_CARD
 const HP_END=ENABLER_END+(typeof HP_CARD_COUNT!=='undefined'?HP_CARD_COUNT:0);
 const SLAYER_END=HP_END+(typeof SLAYER_A_COUNT!=='undefined'?SLAYER_A_COUNT+SLAYER_B_COUNT:0);
 const FIEND_END=SLAYER_END+(typeof FIEND_A_COUNT!=='undefined'?FIEND_A_COUNT+FIEND_B_COUNT:0);
-const CATALOG_SIZE=FIEND_END;
+const ENABLER2_END=FIEND_END+(typeof ENABLER2_CARD_COUNT!=='undefined'?ENABLER2_CARD_COUNT:0);
+const CATALOG_SIZE=ENABLER2_END;
 // Gacha-able late editions (the starter-kit "enabler" cards stay outside the gacha).
 const LATE_EDITIONS=Object.freeze([{key:'hp',name:'HPコンボ篇',from:ENABLER_END,to:HP_END},{key:'slayer',name:'神殺し篇',from:HP_END,to:SLAYER_END},{key:'fiend',name:'邪神篇',from:SLAYER_END,to:FIEND_END}]);
 
@@ -15,6 +16,10 @@ const GACHA_HISTORY_LIMIT=200;
 const SAVE_KEY='arcana-nexus-4000-v5', V4_SAVE_KEY='arcana-nexus-4000-v4', PREVIOUS_SAVE_KEY='arcana-nexus-4000-v3', EARLIER_SAVE_KEY='arcana-nexus-4000-v2', ORIGINAL_SAVE_KEY='arcana-nexus-400-v1', LEGACY_KEY='arcana-ascension-1';
 const UPGRADE_KEYS=Object.freeze(['hp','power','shield','energy']);
 const STARTER_KIT_REVISION=3;
+// Revision 4 applies only to the kits whose 24-card list was redesigned with the 起点補完篇II cards (docs/starter-kits.md).
+// Every other kit stays at revision 3, so only these kits are offered again and compensated.
+const STARTER_KIT_REVISION_4=Object.freeze(['heal','shield','omen','mana-release']);
+function starterKitRevision(id){return STARTER_KIT_REVISION_4.includes(id)?4:STARTER_KIT_REVISION;}
 const ECONOMY_DEFAULTS=Object.freeze({singleCost:50,tenCost:400,urPity:20,startingGems:2400,migrationGift:800,rarityRates:Object.freeze({normal:40,rare:30,epic:22,legend:8}),winBaseGems:1200,winGemsPerStage:20,winGemsCap:2000,winDust:120,winXP:150,winPoints:5,lossGems:300,lossDust:40,lossXP:50,lossPoints:2,bossEvery:5,bossGems:2400,bossDust:300,bossXP:250,bossPoints:10,startingKits:2,kitEveryWins:2});
 const LIVE_ECONOMY_KEYS=Object.freeze(['singleCost','tenCost','winBaseGems','winGemsPerStage','winGemsCap','winDust','winXP','winPoints','lossGems','lossDust','lossXP','lossPoints','bossGems','bossDust','bossXP','bossPoints']);
 const ECONOMY=Object.freeze(Object.defineProperties({},Object.fromEntries(Object.entries(ECONOMY_DEFAULTS).map(([key,value])=>[key,{enumerable:true,get:()=>LIVE_ECONOMY_KEYS.includes(key)&&typeof liveEconomyValue==='function'?liveEconomyValue(key,value):value}]))));
@@ -44,7 +49,7 @@ function validateProfile(raw,legacy=false){if(!raw||typeof raw!=='object'||Array
  out.latestPullCount=[1,10,100].includes(raw.latestPullCount)&&raw.latestPullCount<=out.history.length?raw.latestPullCount:0;
  out.settings={speed:raw.settings&&[180,450,750].includes(raw.settings.speed)?raw.settings.speed:450,theme:['auto','light','dark'].includes(raw.settings?.theme)?raw.settings.theme:'auto',handLayout:['fan','grid'].includes(raw.settings?.handLayout)?raw.settings.handLayout:'fan',confirmEndTurn:typeof raw.settings?.confirmEndTurn==='boolean'?raw.settings.confirmEndTurn:true,collectionLayout:['cards','compact'].includes(raw.settings?.collectionLayout)?raw.settings.collectionLayout:'cards'};
  const kits=starterKitPresets();out.claimedKits=Array.isArray(raw.claimedKits)?[...new Set(raw.claimedKits.filter(id=>kits.some(preset=>starterKitId(preset)===id)))].slice(0,kits.length):[];
- out.kitRevisions=Object.fromEntries(out.claimedKits.filter(id=>raw.kitRevisions?.[id]===STARTER_KIT_REVISION).map(id=>[id,STARTER_KIT_REVISION]));
+ out.kitRevisions=Object.fromEntries(out.claimedKits.filter(id=>raw.kitRevisions?.[id]===starterKitRevision(id)).map(id=>[id,starterKitRevision(id)]));
  out.pendingReward=validatePendingReward(raw.pendingReward);
  out.journey=typeof normalizeJourney==='function'?normalizeJourney(raw.journey,out):null;
  out.inbox=typeof normalizeInbox==='function'?normalizeInbox(raw.inbox,out):null;
@@ -102,18 +107,18 @@ function awardBattle(random=secureRandom){if(!battle||battle.phase!=='done'||bat
  catch(error){if(previousJourneyRecorded===undefined)delete battle.journeyRecorded;else battle.journeyRecorded=previousJourneyRecorded;throw error;}
  battle.rewarded=true;battle.reward={xp,points,gems,dust,trial:false,boss,offers:pending?[...pending.offers]:[]};return battle.reward;}
 function starterKitPresets(){return [...EXPANSION_PRESETS,...(typeof CONFLUENCE_PRESETS!=='undefined'?CONFLUENCE_PRESETS:[]),...(typeof MANA_PRESETS!=='undefined'?MANA_PRESETS:[])];}
-function getStarterKitStatus(){const total=starterKitPresets().length,entitled=Math.min(total,ECONOMY.startingKits+Math.floor(profile.wins/ECONOMY.kitEveryWins)),claimed=(profile.claimedKits||[]).length,newAvailable=Math.max(0,entitled-claimed),upgradeAvailable=(profile.claimedKits||[]).filter(id=>profile.kitRevisions?.[id]!==STARTER_KIT_REVISION).length;return {entitled,claimed,newAvailable,upgradeAvailable,available:newAvailable+upgradeAvailable,total};}
+function getStarterKitStatus(){const total=starterKitPresets().length,entitled=Math.min(total,ECONOMY.startingKits+Math.floor(profile.wins/ECONOMY.kitEveryWins)),claimed=(profile.claimedKits||[]).length,newAvailable=Math.max(0,entitled-claimed),upgradeAvailable=(profile.claimedKits||[]).filter(id=>profile.kitRevisions?.[id]!==starterKitRevision(id)).length;return {entitled,claimed,newAvailable,upgradeAvailable,available:newAvailable+upgradeAvailable,total};}
 function starterKitId(preset){return preset.id||preset.theme;}
 function starterKitPreset(selection){const presets=starterKitPresets();if(Number.isInteger(selection))return presets[selection];const id=typeof selection==='object'&&selection?starterKitId(selection):selection;return presets.find(p=>starterKitId(p)===id);}
-function canClaimStarterKit(selection){const preset=starterKitPreset(selection);if(!preset)return false;const id=starterKitId(preset),claimed=(profile.claimedKits||[]).includes(id);return claimed?profile.kitRevisions?.[id]!==STARTER_KIT_REVISION:getStarterKitStatus().newAvailable>0;}
+function canClaimStarterKit(selection){const preset=starterKitPreset(selection);if(!preset)return false;const id=starterKitId(preset),claimed=(profile.claimedKits||[]).includes(id);return claimed?profile.kitRevisions?.[id]!==starterKitRevision(id):getStarterKitStatus().newAvailable>0;}
 function buildStarterKitDeck(coreIds,theme){return buildStrategicStarterDeck(coreIds,theme);}
 function claimStarterKit(selection){
  const preset=starterKitPreset(selection);if(!preset)throw Error('受け取る構築セットを選んでください');const kitId=starterKitId(preset),upgraded=(profile.claimedKits||[]).includes(kitId);
- if(upgraded&&profile.kitRevisions?.[kitId]===STARTER_KIT_REVISION)throw Error('この構築セットは受取済みです');if(!upgraded&&getStarterKitStatus().newAvailable<1)throw Error('構築セットは2勝ごとに追加で受け取れます');
+ if(upgraded&&profile.kitRevisions?.[kitId]===starterKitRevision(kitId))throw Error('この構築セットは受取済みです');if(!upgraded&&getStarterKitStatus().newAvailable<1)throw Error('構築セットは2勝ごとに追加で受け取れます');
  const coreIds=preset.core.map(name=>cards.find(c=>c.name===name)?.id);if(coreIds.length!==6||coreIds.some(id=>!Number.isInteger(id)))throw Error('構築セットのカードを確認してください');
  const deck=buildStarterKitRecipe(coreIds,preset.theme,kitId);if(deck.length!==24||new Set(deck).size!==24||deck.some(id=>!Number.isInteger(id)||!cards[id]))throw Error('構築済みデッキに必要なカードがありません');
  const ids=[...deck],grantedIDs=ids.filter(id=>!isOwned(id)),dust=upgraded?0:Math.min(1e9-profile.dust,ids.filter(id=>isOwned(id)).reduce((sum,id)=>sum+RARITIES[cards[id].rarity].dust,0));
- return profileTransaction(()=>{profile.owned.push(...grantedIDs);profile.dust+=dust;if(!upgraded)profile.claimedKits=[...(profile.claimedKits||[]),kitId];profile.kitRevisions={...(profile.kitRevisions||{}),[kitId]:STARTER_KIT_REVISION};return {id:kitId,theme:preset.theme,name:preset.name,cards:ids,grantedIDs,dust,deck,upgraded,remaining:getStarterKitStatus().available};});
+ return profileTransaction(()=>{profile.owned.push(...grantedIDs);profile.dust+=dust;if(!upgraded)profile.claimedKits=[...(profile.claimedKits||[]),kitId];profile.kitRevisions={...(profile.kitRevisions||{}),[kitId]:starterKitRevision(kitId)};return {id:kitId,theme:preset.theme,name:preset.name,cards:ids,grantedIDs,dust,deck,upgraded,remaining:getStarterKitStatus().available};});
 }
 function upgradeStat(key,amount=1){if(!UPGRADE_KEYS.includes(key)||!(amount==='max'||Number.isSafeInteger(amount)&&amount>0))return 0;const spent=Math.min(progressionNumber(profile.points),amount==='max'?Number.MAX_SAFE_INTEGER:amount,Number.MAX_SAFE_INTEGER-progressionNumber(profile[key]));if(spent<1)return 0;return profileTransaction(()=>{profile.points-=spent;profile[key]=progressionNumber(profile[key])+spent;return spent;});}
 function randomize(a,random=secureRandom){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}

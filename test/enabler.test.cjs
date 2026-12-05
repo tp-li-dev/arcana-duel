@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
-const modules=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','cards-confluence.js','cards-mana.js','cards-enabler.js','deck-building.js','deck-analysis.js','persistence.js','journey.js','inbox.js','draw-assist-data.js'];
+const modules=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','cards-confluence.js','cards-mana.js','cards-enabler.js','cards-enabler2.js','deck-building.js','deck-analysis.js','persistence.js','journey.js','inbox.js','draw-assist-data.js'];
 function runtime(){
  const data=new Map(),storage={getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,String(value)),removeItem:key=>data.delete(key)};
  const ctx=vm.createContext({console,Date,Math,JSON,TextEncoder,TextDecoder,crypto:require('node:crypto').webcrypto,localStorage:storage});
@@ -24,10 +24,10 @@ const KIND_OF_TAG={heat:'heat',frost:'frost',charge:'charge',omen:'omen',rift:'r
 
 test('41 distinct starter cards append after the mana edition without moving any earlier ID',()=>{
  const r=runtime();
- assert.equal(r.run('cards.length'),4137);assert.equal(r.run('ENABLER_CARD_COUNT'),41);assert.equal(r.run('MANA_END'),4096);assert.equal(r.run('CATALOG_SIZE'),4137);
- const list=r.json('cards.slice(4096).map(c=>({id:c.id,name:c.name,cost:c.cost,desc:c.desc,rarity:c.rarity,edition:c.edition,tags:c.tags,role:c.role}))');
+ assert.equal(r.run('cards.length'),4163);assert.equal(r.run('ENABLER_CARD_COUNT'),41);assert.equal(r.run('MANA_END'),4096);assert.equal(r.run('ENABLER_END'),4137);assert.equal(r.run('CATALOG_SIZE'),4163);
+ const list=r.json('cards.slice(4096,4137).map(c=>({id:c.id,name:c.name,cost:c.cost,desc:c.desc,rarity:c.rarity,edition:c.edition,tags:c.tags,role:c.role}))');
  assert.deepEqual(list.map(c=>c.id),Array.from({length:41},(_,i)=>4096+i));
- assert.equal(new Set(list.map(c=>c.name)).size,41);assert.equal(r.run('new Set(cards.map(c=>c.name)).size'),4137);
+ assert.equal(new Set(list.map(c=>c.name)).size,41);assert.equal(r.run('new Set(cards.map(c=>c.name)).size'),4163);
  assert.equal(new Set(list.map(c=>c.desc)).size,41,'every effect text is different');
  for(const card of list){
   assert.equal(card.edition,'enabler');assert.ok(card.tags.includes('enabler'));assert.equal(card.role,'setup');
@@ -49,7 +49,7 @@ test('every starter is counted by the deck analyzer as a starter for the prerequ
  }
  assert.ok(checked>=38);
  // Supply per prerequisite after this edition: every kind has starters in the new set.
- const supply=r.json(`(()=>{const out={};for(const c of cards.slice(4096))for(const kind of cardPrereqs(c).makes)out[kind]=(out[kind]||0)+1;return out;})()`);
+ const supply=r.json(`(()=>{const out={};for(const c of cards.slice(4096,4137))for(const kind of cardPrereqs(c).makes)out[kind]=(out[kind]||0)+1;return out;})()`);
  for(const kind of ['heat','frost','charge','omen','rift','debt','poison','minion','minion:undead','minion:machine','minion:dragon','minion:spirit','minion:beast','pile','hp'])assert.ok(supply[kind]>=1,kind);
  for(const kind of ['heat','frost','charge','omen','rift'])assert.ok(supply[kind]>=3,kind);
  for(const kind of ['minion:undead','minion:machine','minion:dragon'])assert.ok(supply[kind]>=2,kind);
@@ -57,7 +57,7 @@ test('every starter is counted by the deck analyzer as a starter for the prerequ
 
 test('every starter resolves for both seats on empty, stocked, low-HP, zero-mana and heavily invested boards',()=>{
  const r=runtime(),failures=r.json(`(()=>{const failures=[],keys=['hp','max','shield','energy','power','armor','poison','debt','heat','frost','charge','omen','rift','regen','reflect','boost','tax','minions'];
-  for(let id=4096;id<4137;id++)for(const seat of ['p','e'])for(let mode=0;mode<5;mode++){try{
+  for(let id=4096;id<4163;id++)for(const seat of ['p','e'])for(let mode=0;mode<5;mode++){try{
    fresh();const a=seat==='p'?p:e,b=seat==='p'?e:p;battle.phase=seat==='p'?'player':'cpu';a.hand=[id,0,7];a.deck=[0,1,3,4,7,8,9];b.hand=[];b.hp=120;
    if(mode===1){for(const key of ['poison','debt','heat','frost','charge','omen','rift','shield','tax','regen'])a[key]=16;for(const race of Object.keys(SUMMON_RACES))summon(a,race,2);a.discard=[3,4];a.exile=[18,25];a.damageTaken=12;a.played=3;}
    if(mode===2)a.hp=1;
@@ -112,7 +112,7 @@ test('starters feed real payoff cards: each payoff does more after its starter t
 });
 
 test('every standalone starter gives some value on its own (shield, draw, heal, damage, mana or a summoned creature)',()=>{
- const r=runtime(),rows=r.json(`(()=>{const out=[];for(const c of cards.slice(4096)){fresh();p.hand=[c.id];p.deck=[0,1,3,4,7,8,9];p.discard=[3,4,9];const before={shield:p.shield,hp:p.hp,e:e.hp,hand:p.hand.length,energy:p.energy,minions:p.minions,power:p.power,rules:p.rules.length,discard:p.discard.length};if(!use(p,e,0))throw Error(c.name);out.push({name:c.name,value:p.shield>before.shield||p.hp!==before.hp&&c.desc.includes('回復')||e.hp<before.e||p.hand.length>0||p.energy-before.energy+c.cost>0||p.debt>0||p.minions>before.minions||p.power>before.power||p.rules.length>before.rules||p.discard.length>before.discard+1});}return out;})()`);
+ const r=runtime(),rows=r.json(`(()=>{const out=[];for(const c of cards.slice(4096)){fresh(c.cost+1);p.hand=[c.id];p.deck=[0,1,3,4,7,8,9];p.discard=[3,4,9];const before={shield:p.shield,hp:p.hp,e:e.hp,hand:p.hand.length,energy:p.energy,minions:p.minions,power:p.power,rules:p.rules.length,discard:p.discard.length};if(!use(p,e,0))throw Error(c.name);out.push({name:c.name,value:p.shield>before.shield||p.hp!==before.hp&&c.desc.includes('回復')||e.hp<before.e||p.hand.length>0||p.energy-before.energy+c.cost>0||p.debt>0||p.minions>before.minions||p.power>before.power||p.rules.length>before.rules||p.discard.length>before.discard+1});}return out;})()`);
  assert.deepEqual(rows.filter(row=>!row.value).map(row=>row.name),[]);
 });
 
@@ -126,13 +126,13 @@ test('the starter pack is built into the app: one copy of each card for every pl
  const before=r.json('profile');
  assert.ok(r.json('profile.owned').every(id=>id<4096),'viewing never grants');assert.deepEqual(r.json('profile'),before);
  const result=r.json('claimInboxMessage(INBOX_ENABLER_ID)');
- assert.equal(result.cards.length,41);assert.equal(result.claimedCount,1);assert.equal(r.json('profile.owned').filter(id=>id>=4096).length,41);
+ assert.equal(result.cards.length,41);assert.equal(result.claimedCount,1);assert.equal(r.json('profile.owned').filter(id=>id>=4096&&id<4137).length,41);
  assert.equal(r.run('profile.gems'),before.gems);assert.equal(r.run('profile.dust'),before.dust);
  const after=r.json('profile');assert.throws(()=>r.run('claimInboxMessage(INBOX_ENABLER_ID)'),/受取済み/);assert.deepEqual(r.json('profile'),after);
- assert.throws(()=>r.run('claimAllInbox()'),/受け取れる報酬はありません/);
+ r.json('claimInboxMessage(INBOX_ENABLER2_ID)');assert.throws(()=>r.run('claimAllInbox()'),/受け取れる報酬はありません/);
  const view=r.json('getInboxView().items.find(item=>item.id===INBOX_ENABLER_ID)');assert.equal(view.claimed,true);assert.equal(view.rewards.cards.length,41,'the receipt keeps what was received');
  // The claim survives a reload.
- r.run('profile=loadProfile(localStorage);');assert.throws(()=>r.run('claimInboxMessage(INBOX_ENABLER_ID)'),/受取済み/);assert.equal(r.json('profile.owned').filter(id=>id>=4096).length,41);
+ r.run('profile=loadProfile(localStorage);');assert.throws(()=>r.run('claimInboxMessage(INBOX_ENABLER_ID)'),/受取済み/);assert.equal(r.json('profile.owned').filter(id=>id>=4096&&id<4137).length,41);
 });
 
 test('a failed save while claiming the pack rolls everything back and leaves it claimable',()=>{
@@ -172,21 +172,21 @@ test('4096-card saves load unchanged: owned cards, decks, kits and revisions sur
  assert.equal(r.run('getInboxView().items.find(item=>item.id===INBOX_ENABLER_ID).claimable'),true);
  const status=r.json('getStarterKitStatus()');assert.equal(status.total,33);assert.equal(status.claimed,2);
  // An ID beyond the catalog is still dropped, while the new range is accepted.
- const edge=r.json(`validateProfile({...freshProfile(),owned:[112,4096,4136,4137,99999]}).owned`);assert.ok(edge.includes(4096)&&edge.includes(4136)&&!edge.includes(4137)&&!edge.includes(99999));
+ const edge=r.json(`validateProfile({...freshProfile(),owned:[112,4096,4136,4163,99999]}).owned`);assert.ok(edge.includes(4096)&&edge.includes(4136)&&!edge.includes(4163)&&!edge.includes(99999));
 });
 
 test('summons keep the 10-pull guarantee and UR ceiling with the starters in the pool, and there is no starter-only set',()=>{
  const r=runtime();r.run('profile.gems=1e7;');
- const rows=r.json(`(()=>{const out=[];let s=97531;const rng=()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296);for(let k=0;k<8;k++){const pulls=gachaDraw(100,'all',rng,'all');out.push({n:pulls.length,ids:pulls.every(c=>c.id>=112&&c.id<4137),tens:Array.from({length:10},(_,i)=>pulls.slice(i*10,i*10+10).some(c=>['epic','legend'].includes(c.rarity))),pity:profile.pity});}return out;})()`);
+ const rows=r.json(`(()=>{const out=[];let s=97531;const rng=()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296);for(let k=0;k<8;k++){const pulls=gachaDraw(100,'all',rng,'all');out.push({n:pulls.length,ids:pulls.every(c=>c.id>=112&&c.id<4163),tens:Array.from({length:10},(_,i)=>pulls.slice(i*10,i*10+10).some(c=>['epic','legend'].includes(c.rarity))),pity:profile.pity});}return out;})()`);
  for(const row of rows){assert.equal(row.n,100);assert.equal(row.ids,true);assert.ok(row.tens.every(Boolean));assert.ok(row.pity>=0&&row.pity<20);}
  assert.deepEqual(r.json('gachaSetOptions().map(option=>option.id)'),['all','original','expansion','confluence','mana']);
- assert.equal(r.json('gachaSetOptions().find(option=>option.id==="all").count'),4025);assert.equal(r.json('gachaSetOptions().find(option=>option.id==="mana").count'),48);
+ assert.equal(r.json('gachaSetOptions().find(option=>option.id==="all").count'),4051);assert.equal(r.json('gachaSetOptions().find(option=>option.id==="mana").count'),48);
  assert.throws(()=>r.run('gachaDraw(10,"all",()=>0,"enabler")'),/召喚セット/);
  const bounded=r.json('[gachaSetIncludes(cards[4095],"mana"),gachaSetIncludes(cards[4096],"mana"),gachaSetIncludes(cards[4096],"all"),gachaSetIncludes(cards[4136],"all")]');assert.deepEqual(bounded,[true,false,true,true]);
  // Pulls of a card the player already owns still pay dust, and an owned starter is not preferred over a missing card.
  r.run('profileTransaction(()=>{for(let id=4096;id<4137;id++)profile.owned.push(id);});');
  const pulls=r.json(`(()=>{let s=4242;const rng=()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296);return gachaDraw(100,'all',rng,'all');})()`);
- assert.ok(pulls.filter(c=>c.id>=4096).every(c=>c.isNew===false));assert.ok(pulls.filter(c=>c.id>=4096).length<=5);
+ assert.ok(pulls.filter(c=>c.id>=4096&&c.id<4137).every(c=>c.isNew===false));assert.ok(pulls.filter(c=>c.id>=4096&&c.id<4137).length<=5);
 });
 
 test('the shipped draw table covers the starters and is generated for the whole catalog',()=>{
@@ -197,7 +197,7 @@ test('the shipped draw table covers the starters and is generated for the whole 
 
 test('index.html and the build list wire the starter cards after the mana edition and before deck building',()=>{
  const build=fs.readFileSync(path.join(root,'build.py'),'utf8');
- assert.ok(build.indexOf("'cards-mana.js', 'cards-enabler.js',")>0);assert.ok(build.indexOf("'cards-enabler.js'")<build.indexOf("'deck-building.js'"));
+ assert.ok(build.indexOf("'cards-mana.js', 'cards-enabler.js','cards-enabler2.js',")>0);assert.ok(build.indexOf("'cards-enabler.js','cards-enabler2.js'")<build.indexOf("'deck-building.js'"));
  const app=fs.readFileSync(path.join(root,'src/app.js'),'utf8');assert.ok(app.includes('...ENABLER_COMBOS'));assert.ok(app.includes('起点補完篇41種類'));
  const combos=runtime().json('ENABLER_COMBOS');assert.equal(combos.length,10);
  const r=runtime();const missing=r.json('ENABLER_COMBOS.flatMap(guide=>guide.cards).filter(name=>!cards.some(c=>c.name===name))');assert.deepEqual(missing,[]);
