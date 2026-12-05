@@ -33,3 +33,20 @@ console.log(JSON.stringify(R.json(`factionMatch('slayer','fiend',${games},${stag
 console.log(JSON.stringify(R.json(`factionVsBase('slayer',${games},${stage},${size})`)));
 console.log(JSON.stringify(R.json(`factionVsBase('fiend',${games},${stage},${size})`)));
 for(const t of (process.argv.find(a=>a.startsWith('--control='))||'--control=').slice(10).split(',').filter(Boolean))console.log(JSON.stringify(R.json(`factionVsBase('${t}',${games},${stage},${size})`)));
+
+// --kits: 勢力キット(固定24枚)同士・基本デッキ・既存キット代表との対戦
+if(process.argv.includes('--kits')){
+ R.run(`
+ function kitDeck(p){const core=p.core.map(n=>cards.find(c=>c.name===n).id);return buildStarterKitRecipe(core,p.theme,starterKitId(p));}
+ function kitVs(a,b,n,stage){let aw=0,bw=0,t=0;for(let k=0;k<n;k++){const seed=5003+k*7919;const x=duelDecks(a,b,seed,18,stage,{});const y=duelDecks(b,a,seed+3,18,stage,{});for(const [r,aP] of [[x,true],[y,false]]){if(r.winner==='timeout')t++;else if((r.winner==='player')===aP)aw++;else bw++;}}return {aw,bw,t};}
+ `);
+ const names=R.json("FACTION_PRESETS.map(p=>p.id)");
+ for(const id of names){
+  const base=R.json(`(()=>{const d=kitDeck(FACTION_PRESETS.find(p=>p.id==='${id}'));let w=0;for(let k=0;k<${games};k++){if(duelDecks(d,BASE_DECK,3001+k*7919,18,${stage},{}).winner==='player')w++;}return {id:'${id}',len:d.length,winsVsBase:w,games:${games}}})()`);
+  console.log(JSON.stringify(base));
+ }
+ for(const a of names)for(const b of names){if(a>=b||a.split('-')[0]===b.split('-')[0])continue;console.log(a,'vs',b,JSON.stringify(R.json(`kitVs(kitDeck(FACTION_PRESETS.find(p=>p.id==='${a}')),kitDeck(FACTION_PRESETS.find(p=>p.id==='${b}')),${Math.max(10,Math.floor(games/2))},${stage})`)));}
+ // reference: 既存キットの代表(魔力解放篇/拡張の先頭3つ)
+ for(const i of [0,5,10])console.log('ref',R.json(`(()=>{const p=EXPANSION_PRESETS[${i}],d=kitDeck(p);let w=0;for(let k=0;k<${games};k++){if(duelDecks(d,BASE_DECK,3001+k*7919,18,${stage},{}).winner==='player')w++;}return {id:p.name,winsVsBase:w,games:${games}}})()`));
+ process.exit(0);
+}
