@@ -172,6 +172,8 @@ function analyzeDeck(ids,options={}){
   if(k.status==='none')stats.issues.push({severity:'high',kind:k.kind,text:k.icon+k.label+'を使う札が'+k.dependents+'枚あるのに、'+k.label+'を作れる札が0枚です。'});
   else if(k.status==='low')stats.issues.push({severity:'mid',kind:k.kind,text:k.icon+k.label+'を使う札'+k.dependents+'枚に対して、起点の札が'+k.producers+'枚（目安'+k.wanted+'枚）。序盤に使えない札が出やすくなります。'});
  }
+ const manaHungry=list.filter(id=>/魔力を(?:全て|すべて)(?:支払|消費)|支払った魔力|残り魔力|余った魔力|魔力[0-9]+(?:を)?(?:支払|消費)/.test(cards[id].desc||'')).length;
+ if(manaHungry>=3&&stats.manaSources<3)stats.issues.push({severity:'info',kind:'mana',text:'魔力を使って強くなる札が'+manaHungry+'枚ありますが、魔力を増やす札は'+stats.manaSources+'枚です。序盤は魔力上限が低いので、「起点補完篇II」の魔力補給札（魔力を得る・次の自ターン魔力+）が助けになります。'});
  if(stats.avgCost>2.4)stats.issues.push({severity:'mid',kind:'curve',text:'平均コスト'+stats.avgCost+'は重めです。魔力が少ない序盤に動けない恐れがあります。'});
  if(stats.openPlayable<.9)stats.issues.push({severity:'mid',kind:'curve',text:'初手に魔力3以下で使える札がない確率が'+Math.round((1-stats.openPlayable)*100)+'%あります。'});
  if(Object.keys(stats.types).length<3)stats.issues.push({severity:'info',kind:'resonance',text:'カードタイプが少なく、共鳴（異なる3タイプ）を狙いにくい構成です。'});

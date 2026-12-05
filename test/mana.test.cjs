@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
-const modules=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','cards-confluence.js','cards-mana.js','cards-enabler.js','starter-kit-recipes.js','deck-building.js','persistence.js','journey.js'];
+const modules=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','cards-confluence.js','cards-mana.js','cards-enabler.js','cards-enabler2.js','starter-kit-recipes.js','deck-building.js','persistence.js','journey.js'];
 function runtime(){
  const data=new Map(),storage={getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,String(value)),removeItem:key=>data.delete(key)};
  const ctx=vm.createContext({console,Date,Math,JSON,crypto:require('node:crypto').webcrypto,localStorage:storage});
@@ -22,11 +22,11 @@ function runtime(){
 
 test('48 distinct mana cards append after confluence without moving any earlier ID',()=>{
  const r=runtime();
- assert.equal(r.run('cards.length'),4137);assert.equal(r.run('MANA_CARD_COUNT'),48);assert.equal(r.run('MANA_END'),4096);assert.equal(r.run('CATALOG_SIZE'),4137);
+ assert.equal(r.run('cards.length'),4163);assert.equal(r.run('MANA_CARD_COUNT'),48);assert.equal(r.run('MANA_END'),4096);assert.equal(r.run('CATALOG_SIZE'),4163);
  assert.equal(r.run('cards[0].name'),'炎の斬撃');assert.equal(r.run('cards[3999].name'),'熟成・全財産の流星雨');assert.equal(r.run('cards[4000].name'),'異種の呼び鈴');assert.equal(r.run('cards[4047].name'),'炉心の放流');
  const list=r.json('cards.slice(4048,4096).map(c=>({id:c.id,name:c.name,theme:c.theme,rarity:c.rarity,cost:c.cost,desc:c.desc,edition:c.edition,tags:c.tags}))');
  assert.deepEqual(list.map(c=>c.id),Array.from({length:48},(_,i)=>4048+i));
- assert.equal(new Set(list.map(c=>c.name)).size,48);assert.equal(r.run('new Set(cards.map(c=>c.name)).size'),4137);
+ assert.equal(new Set(list.map(c=>c.name)).size,48);assert.equal(r.run('new Set(cards.map(c=>c.name)).size'),4163);
  assert.equal(new Set(list.map(c=>c.desc)).size,48);
  for(const card of list){assert.equal(card.edition,'mana');assert.ok(card.tags.includes('mana'));assert.ok(card.desc.length>8&&card.desc.length<=90,card.name);assert.ok(card.cost>=0&&card.cost<=3);}
  assert.deepEqual(r.json('Object.fromEntries(Object.keys(RARITIES).map(r=>[r,cards.slice(4048,4096).filter(c=>c.rarity===r).length]))'),{normal:12,rare:18,epic:12,legend:6});
