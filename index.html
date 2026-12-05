@@ -987,7 +987,7 @@ function gain(a,key,n){if(key==='mana'||key==='energy')return mana(a,n);if(key==
 function spend(a,key,n){if(key==='minions'&&typeof sacrifice==='function')return sacrifice(a,n);const value=Math.min(a[key]||0,clamp(n,0,resourceLimit(a,key)));a[key]=Math.max(0,(a[key]||0)-value);return value;}
 function rule(a,event,effect,n,target='self'){const found=a.rules.find(x=>x.event===event&&x.effect===effect&&x.target===target);if(found)found.n=Math.max(found.n,n);else a.rules.push({event,effect,n:clamp(n),target});}
 function trigger(a,event){if(hookDepth||!a.hp)return;hookDepth++;try{for(const r of [...a.rules]){if(event==='resonance'&&(a.hp<=0||other(a)?.hp<=0))break;if(r.event!==event)continue;const target=r.target==='enemy'?other(a):a;if(!target||!target.hp)continue;if(r.effect==='force')force(target,r.n);else if(r.effect==='heal')heal(target,r.n);else gain(target,r.effect,r.n);}}finally{hookDepth--;}}
-function lost(a,old){if(a.hp>=old)return;const amount=old-a.hp;a.damageTaken+=amount;if(a.ledger)a.loss+=amount;if(a.masochism)gain(a,'power',1);if(a.insurance)gain(a,'shield',4);trigger(a,'hurt');}
+function lost(a,old){if(a.hp>=old)return;const amount=old-a.hp;a.damageTaken+=amount;if(a.ledger)a.loss+=amount;if(a.masochism)gain(a,'power',1);if(a.insurance)gain(a,'shield',4);trigger(a,'hurt');if(a===e&&battle?.enemyProfile?.boss&&typeof bossCheckPhase==='function')bossCheckPhase();}
 function setHP(a,n){if(a.hp<=0)return 0;const old=a.hp;a.hp=clamp(n,0,a.max);lost(a,old);return old-a.hp;}
 function force(a,n){n=clamp(n,0,COMBAT_INTEGER_MAX);if(!a.hp||!n)return 0;const old=a.hp;a.hp=Math.max(0,a.hp-n);if(a.hp===0&&a.forceGuard){a.forceGuard=0;a.hp=1;log(a.name+'：強制ダメージを耐えた');}lost(a,old);log(a.name+'に強制'+(old-a.hp));return old-a.hp;}
 function hurt(a,n){n=clamp(n,0,COMBAT_INTEGER_MAX);if(!a.hp||!n)return 0;const old=a.hp;a.hp=Math.max(0,a.hp-n);if(a.hp===0&&a.guard){a.guard=0;a.hp=1;log(a.name+'：不死鳥が発動');}lost(a,old);return old-a.hp;}
@@ -1016,9 +1016,9 @@ function begin(a){a.carried=handMarks(a,a.pendingRetained);a.pendingRetained=[];
  const extra=a===p?battle.upgrades.energy:Math.min(4,Math.floor((battle.stage-1)/5));
  a.cap=clamp(Math.min(7,battle.round+2)+extra+a.boost+(a.recycle?Math.min(3,Math.floor(a.discard.length/5)):0)+(a.crown&&a.hp<=10?3:0),0,resourceLimit(a,'energy'));
  const frostTax=Math.min(3,Math.floor(a.frost/3));a.frost=Math.max(0,a.frost-3);a.energy=clamp(a.cap-a.tax-frostTax,0,resourceLimit(a,'energy'));a.boost=0;a.tax=0;if(a.crown&&a.hp<=10)gain(a,'shield',10);
- trigger(a,'start');if(checkWinner())return;draw(a,Math.max(0,5-a.hand.length-a.freeze));a.freeze=0;normalize(a);checkWinner();
+ trigger(a,'start');if(checkWinner())return;if(battle.enemyProfile?.boss&&typeof bossTurnStart==='function'){bossTurnStart(a);normalize(a);normalize(other(a));if(checkWinner())return;}draw(a,Math.max(0,5-a.hand.length-a.freeze));a.freeze=0;normalize(a);checkWinner();
 }
-function finish(a){if(a.bank)a.boost+=Math.min(3,a.energy);trigger(a,'end');if(checkWinner())return;if(typeof resolveSummons==='function'){resolveSummons(a);if(checkWinner())return;}else if(a.minions>0&&a.hp&&other(a).hp){const b=other(a);const dmg=a.minions*2;const block=Math.min(b.shield,dmg);b.shield-=block;hurt(b,dmg-block);log(a.name+'の使い魔：'+(dmg-block)+'ダメージ');a.minions--;if(checkWinner())return;}if(a===e)a.held=chooseAIHolds(a,other(a));const keep=new Set(handMarks(a,a.held)),discarded=[];a.hand=a.hand.filter((id,index)=>{if(keep.has(index))return true;discarded.push(id);return false;});a.held=a.hand.map((_,i)=>i);a.pendingRetained=[...a.held];a.carried=[];for(const id of discarded){a.discard.push(id);a.discarded++;trigger(a,'discard');}if(a.hand.length)log(a.name+'：'+a.hand.length+'枚をキープ');if(a.weak)a.weak--;if(a.vuln)a.vuln--;}
+function finish(a){if(battle?.enemyProfile?.boss&&typeof bossTurnEnd==='function')bossTurnEnd(a);if(a.bank)a.boost+=Math.min(3,a.energy);trigger(a,'end');if(checkWinner())return;if(typeof resolveSummons==='function'){resolveSummons(a);if(checkWinner())return;}else if(a.minions>0&&a.hp&&other(a).hp){const b=other(a);const dmg=a.minions*2;const block=Math.min(b.shield,dmg);b.shield-=block;hurt(b,dmg-block);log(a.name+'の使い魔：'+(dmg-block)+'ダメージ');a.minions--;if(checkWinner())return;}if(a===e)a.held=chooseAIHolds(a,other(a));const keep=new Set(handMarks(a,a.held)),discarded=[];a.hand=a.hand.filter((id,index)=>{if(keep.has(index))return true;discarded.push(id);return false;});a.held=a.hand.map((_,i)=>i);a.pendingRetained=[...a.held];a.carried=[];for(const id of discarded){a.discard.push(id);a.discarded++;trigger(a,'discard');}if(a.hand.length)log(a.name+'：'+a.hand.length+'枚をキープ');if(a.weak)a.weak--;if(a.vuln)a.vuln--;}
 function canUse(a,id){const c=cards[id];return !!c&&a.hp>0&&c.cost<=a.energy&&!(id===42&&a.hp<9);}
 function distinctTurnTypes(a){return [...new Set((Array.isArray(a?.turnTypes)?a.turnTypes:[]).filter(type=>TYPE_NAMES.includes(type)))];}
 // Resolved card types count once. Card effects and their ordinary hooks finish
@@ -1027,23 +1027,43 @@ function resolveResonance(a,b,type){
  a.turnTypes=distinctTurnTypes(a);if(TYPE_NAMES.includes(type)&&!a.turnTypes.includes(type))a.turnTypes.push(type);
  if(a.resonated||a.turnTypes.length<RESONANCE_TYPE_GOAL||a.hp<=0||b.hp<=0)return false;
  a.resonated=true;mana(a,1);draw(a,1);
- if(a.hp>0&&b.hp>0)trigger(a,'resonance');
+ if(a.hp>0&&b.hp>0)trigger(a,'resonance');if(battle?.enemyProfile?.boss&&typeof bossAfterResonance==='function')bossAfterResonance(a);
  log(a.name+'：共鳴（魔力+1・1枚ドロー）');return true;
 }
 function use(a,b,index){if(battle?.phase==='done')return false;const id=a.hand[index],c=cards[id];if(!canUse(a,id))return false;a.energy-=c.cost;const retained=isCarried(a,index);removeHand(a,index);a.resolvingRetained=retained?id:null;log(a.name+'：'+c.name);try{c.fx(a,b);}finally{a.resolvingRetained=null;}a.combo=a.lastType===c.type?a.combo+1:1;a.lastType=c.type;a.prevCost=c.cost;a.played++;a.last=id;trackBattleProgress(a,'cardsPlayed');if(retained)trackBattleProgress(a,'retainedPlayed');
  if(c.type===X){a.exile.push(id);a.exiled++;trigger(a,'exile');}else a.discard.push(id);
- trigger(a,'card');normalize(a);normalize(b);resolveResonance(a,b,c.type);normalize(a);normalize(b);checkWinner();return true;}
-function createBattle(deck,stage,upgrades,trial=false,enemyDeck=null,seed=null){stage=clamp(stage,1,9999);const loadout=snapshotBattleLoadout(upgrades?.loadout),investment=Object.fromEntries(['hp','power','shield','energy'].map(key=>[key,clamp(upgrades?.[key],0,COMBAT_INTEGER_MAX)]));battle={round:1,phase:'player',winner:null,rewarded:false,trial,stage,upgrades:{...investment,loadout},economy:typeof snapshotEconomy==='function'?snapshotEconomy():null,loadout,progress:freshBattleProgress(),rng:seed||((Date.now()^Math.floor(Math.random()*0xffffffff))>>>0)||1,logs:[],enemyTheme:Object.keys(THEMES)[(stage-1)%16],cpuActions:0,mulliganUsed:false};
- p=fighter('あなた',deck);e=fighter('CPU',enemyDeck||BASE_DECK);p.permanent={...investment};p.max=p.hp=clamp(60+investment.hp*3+loadout.mods.maxHp,1,COMBAT_INTEGER_MAX);p.power=clamp(investment.power+loadout.mods.power,0,COMBAT_INTEGER_MAX);p.armor=investment.shield;e.max=e.hp=60+(stage-1)*6;e.power=Math.floor((stage-1)/3);e.armor=Math.floor((stage-1)/4);e.permanent={power:e.power,shield:e.armor,energy:Math.min(4,Math.floor((stage-1)/5))};battle.p=p;battle.e=e;log(trial?'試運転開始（報酬なし）':'第'+stage+'層の決闘');begin(p);
+ trigger(a,'card');if(battle?.enemyProfile?.boss&&typeof bossAfterCard==='function')bossAfterCard(a,b,c);normalize(a);normalize(b);resolveResonance(a,b,c.type);normalize(a);normalize(b);checkWinner();return true;}
+function createBattle(deck,stage,upgrades,trial=false,enemyDeck=null,seed=null,enemyProfile=null){stage=clamp(stage,1,9999);const loadout=snapshotBattleLoadout(upgrades?.loadout),investment=Object.fromEntries(['hp','power','shield','energy'].map(key=>[key,clamp(upgrades?.[key],0,COMBAT_INTEGER_MAX)]));battle={round:1,phase:'player',winner:null,rewarded:false,trial,stage,upgrades:{...investment,loadout},economy:typeof snapshotEconomy==='function'?snapshotEconomy():null,loadout,progress:freshBattleProgress(),rng:seed||((Date.now()^Math.floor(Math.random()*0xffffffff))>>>0)||1,logs:[],enemyTheme:Object.keys(THEMES)[(stage-1)%16],cpuActions:0,mulliganUsed:false};
+ p=fighter('あなた',deck);e=fighter('CPU',enemyDeck||BASE_DECK);p.permanent={...investment};p.max=p.hp=clamp(60+investment.hp*3+loadout.mods.maxHp,1,COMBAT_INTEGER_MAX);p.power=clamp(investment.power+loadout.mods.power,0,COMBAT_INTEGER_MAX);p.armor=investment.shield;e.max=e.hp=60+(stage-1)*6;e.power=Math.floor((stage-1)/3);e.armor=Math.floor((stage-1)/4);e.permanent={power:e.power,shield:e.armor,energy:Math.min(4,Math.floor((stage-1)/5))};battle.p=p;battle.e=e;battle.enemyProfile=null;if(enemyProfile&&typeof applyEnemyProfile==='function')applyEnemyProfile(enemyProfile,stage);log(trial?'試運転開始（報酬なし）':'第'+stage+'層の決闘');begin(p);
  // Opening bonuses are applied after normal turn setup and are never reapplied by begin().
  for(const key of ['shield','energy','focus','heat','omen'])if(loadout.mods[key])gain(p,key,loadout.mods[key]);
  if(loadout.mods.summonCount&&typeof summon==='function')summon(p,loadout.mods.summonRace,loadout.mods.summonCount);
  normalize(p);battle.progress=freshBattleProgress();return battle;}
 function valueState(a,b){const pressure=a.antidote?-0.4:1.3;return a.hp*1.4-b.hp*1.5+Math.min(a.shield,35)*.38-Math.min(b.shield,35)*.35+a.power*2.0-b.power*1.5+a.armor*.9-b.armor*.8-a.poison*pressure+b.poison*(b.antidote?-.4:1.2)-a.debt*.75+b.debt*.8-a.bomb*6+b.bomb*6+a.energy*1.3+a.hand.length*1.7+a.rules.length*3+RULE_FLAGS.reduce((s,k)=>s+(a[k]?2:0),0)+a.charge*.35+a.omen*.5+a.rift*.4+a.minions*2.8-a.heat*.15+b.frost*.4;}
-function chooseAI(a=e,b=p){const original=battle,oldP=p,oldE=e,oldSimulation=simulation,oldHookDepth=hookDepth;const isPlayer=a===p,base=valueState(a,b);let best=null;for(let index=0;index<a.hand.length;index++){const id=a.hand[index];if(!canUse(a,id))continue;const clone=copy(original);battle=clone;p=clone.p;e=clone.e;const me=isPlayer?p:e,foe=isPlayer?e:p;simulation=true;let score=-1e6;try{use(me,foe,index);score=valueState(me,foe)-base;if(foe.hp===0&&me.hp>0)score+=100000;if(me.hp===0)score-=200000;if(cards[id].role==='setup'&&a.hand.some(i=>i!==id&&cards[i].theme===cards[id].theme&&cards[i].role==='payoff'))score+=6;score+=cards[id].type===R&&a.turns<4?2:0;}finally{simulation=oldSimulation;hookDepth=oldHookDepth;battle=original;p=oldP;e=oldE;}if(!best||score>best.score)best={index,id,score};}return best&&best.score>-5?best:null;}
+// AI planning runs on clones. Depth 2 (enemies from stage 4) also looks one card
+// past the three best first moves, so setup→payoff chains are played on purpose.
+function withAIState(clone,fn){const original=battle,oldP=p,oldE=e,oldSimulation=simulation,oldHookDepth=hookDepth;battle=clone;p=clone.p;e=clone.e;simulation=true;try{return fn();}finally{simulation=oldSimulation;hookDepth=oldHookDepth;battle=original;p=oldP;e=oldE;}}
+function aiBias(me,foe){return battle?.enemyProfile&&typeof enemyAIBias==='function'?enemyAIBias(me,foe):0;}
+function aiDepth(a){return a===e&&battle?.enemyProfile&&typeof enemyAIDepth==='function'?enemyAIDepth():1;}
+function aiMoveScores(a,b,depth){
+ const isPlayer=a===p,base=valueState(a,b)+aiBias(a,b),moves=[];
+ for(let index=0;index<a.hand.length;index++){const id=a.hand[index];if(!canUse(a,id))continue;
+  const score=withAIState(copy(battle),()=>{const me=isPlayer?p:e,foe=isPlayer?e:p;let score=-1e6;use(me,foe,index);score=valueState(me,foe)+aiBias(me,foe)-base;if(foe.hp===0&&me.hp>0)score+=100000;if(me.hp===0)score-=200000;if(cards[id].role==='setup'&&a.hand.some(i=>i!==id&&cards[i].theme===cards[id].theme&&cards[i].role==='payoff'))score+=6;score+=cards[id].type===R&&a.turns<4?2:0;return score;});
+  moves.push({index,id,score,total:score});}
+ if(depth>1){
+  const top=moves.filter(m=>m.score>-5&&m.score<50000).sort((x,y)=>y.score-x.score||x.index-y.index).slice(0,3);
+  for(const m of top){const next=withAIState(copy(battle),()=>{const me=isPlayer?p:e,foe=isPlayer?e:p;use(me,foe,m.index);if(battle.phase==='done'||me.hp<=0||foe.hp<=0)return 0;const nx=aiMoveScores(me,foe,1).sort((x,y)=>y.score-x.score||x.index-y.index)[0];return nx?nx.score:0;});m.total=m.score+.7*Math.max(0,next);}
+ }
+ return moves;
+}
+function chooseAI(a=e,b=p,depth){
+ if(depth===undefined)depth=aiDepth(a);
+ let best=null;for(const m of aiMoveScores(a,b,depth))if(!best||m.total>best.total)best=m;
+ return best&&best.score>-5?{index:best.index,id:best.id,score:best.total}:null;
+}
 // Forecast the value of each remaining card next turn without touching live state.
 function chooseAIHolds(a=e,b=p){if(!battle||!a.hp||!a.hand.length)return[];const original=battle,oldP=p,oldE=e,oldSimulation=simulation,oldHookDepth=hookDepth,isPlayer=a===p;const ranked=[];for(let index=0;index<a.hand.length;index++){const id=a.hand[index],c=cards[id];if(!c)continue;const clone=copy(original);battle=clone;p=clone.p;e=clone.e;const me=isPlayer?p:e,foe=isPlayer?e:p;simulation=true;let score=-Infinity;try{battle.phase=isPlayer?'player':'cpu';const extra=isPlayer?battle.upgrades.energy:Math.min(4,Math.floor((battle.stage-1)/5));me.energy=clamp(Math.min(7,battle.round+3)+extra+me.boost-me.tax-Math.min(3,Math.floor(me.frost/3)),0,resourceLimit(me,'energy'));me.cap=me.energy;me.carried=[index];me.played=0;me.combo=0;me.prevCost=-1;me.lastType='';me.turnTypes=[];me.resonated=false;me.healed=0;me.damageTaken=0;me.discarded=0;me.exiled=0;me.drawn=0;me.startHP=me.hp;const before=valueState(me,foe);if(canUse(me,id)){use(me,foe,index);score=valueState(me,foe)-before;if(foe.hp===0&&me.hp>0)score+=100000;if(me.hp===0)score=-Infinity;if(c.role==='setup'&&a.hand.some((otherId,j)=>j!==index&&cards[otherId]?.theme===c.theme&&cards[otherId]?.role==='payoff'))score+=5;if(c.role==='payoff'&&a.hand.some((otherId,j)=>j!==index&&cards[otherId]?.theme===c.theme&&cards[otherId]?.role==='setup'))score+=3;}else if(c.cost<=me.energy+1&&c.role==='payoff')score=1;}finally{simulation=oldSimulation;hookDepth=oldHookDepth;battle=original;p=oldP;e=oldE;}if(score>0)ranked.push({index,score});}return ranked.sort((x,y)=>y.score-x.score||x.index-y.index).slice(0,HOLD_LIMIT).map(x=>x.index).sort((x,y)=>x-y);}
-function predictEnemyIntent(){if(!battle||battle.phase!=='player'||!p||!e)return null;const original=battle,oldP=p,oldE=e,oldSimulation=simulation,oldHookDepth=hookDepth;try{battle=copy(original);p=battle.p;e=battle.e;simulation=true;hookDepth=0;battle.phase='cpu';finish(p);if(!checkWinner()){begin(e);checkWinner();}if(battle.phase==='done')return{kind:'terminal',name:battle.winner==='player'?'決着予測：あなたの勝利':battle.winner==='enemy'?'決着予測：相手の勝利':'決着予測：相打ち',icon:'⚑',desc:'ターン終了・開始時の効果で、相手の行動前に決着します。'};const move=chooseAI(e,p);if(move){const c=cards[move.id];return{kind:'card',id:c.id,name:c.name,icon:c.icon,desc:c.desc};}if(canTacticalDraw(e))return{kind:'draw',name:'手札補充',icon:'↻',desc:'魔力'+tacticalDrawCost(e)+'を使って手札を1枚補充します。'};return{kind:'end',name:'ターン終了',icon:'⌛',desc:'現在の盤面では札を使わずターンを終える見込みです。'};}finally{simulation=oldSimulation;hookDepth=oldHookDepth;battle=original;p=oldP;e=oldE;}}
+function predictEnemyIntent(){if(!battle||battle.phase!=='player'||!p||!e)return null;const original=battle,oldP=p,oldE=e,oldSimulation=simulation,oldHookDepth=hookDepth;try{battle=copy(original);p=battle.p;e=battle.e;simulation=true;hookDepth=0;battle.phase='cpu';finish(p);if(!checkWinner()){begin(e);checkWinner();}if(battle.phase==='done')return{kind:'terminal',name:battle.winner==='player'?'決着予測：あなたの勝利':battle.winner==='enemy'?'決着予測：相手の勝利':'決着予測：相打ち',icon:'⚑',desc:'ターン終了・開始時の効果で、相手の行動前に決着します。'};const move=chooseAI(e,p);if(move){const c=cards[move.id],before={ph:p.hp,ps:p.shield,eh:e.hp,es:e.shield,en:e.energy};battle=copy(battle);p=battle.p;e=battle.e;use(e,p,move.index);const dealt=Math.max(0,before.ph-p.hp),gained=Math.max(0,e.shield-before.es),healed=Math.max(0,e.hp-before.eh),lethal=p.hp<=0&&e.hp>0,forecast=[];if(dealt)forecast.push('あなたに'+dealt+'ダメージ');if(gained)forecast.push('盾+'+gained);if(healed)forecast.push('HP+'+healed);return{kind:'card',id:c.id,name:c.name,icon:c.icon,desc:c.desc,label:c.type,forecast,lethal};}if(canTacticalDraw(e))return{kind:'draw',name:'手札補充',icon:'↻',desc:'魔力'+tacticalDrawCost(e)+'を使って手札を1枚補充します。'};return{kind:'end',name:'ターン終了',icon:'⌛',desc:'現在の盤面では札を使わずターンを終える見込みです。'};}finally{simulation=oldSimulation;hookDepth=oldHookDepth;battle=original;p=oldP;e=oldE;}}
 
 function cardOutcomeSnapshot(a){
  const out={};for(const key of ['hp','max','shield','energy','power','armor','focus','drawn','minions','poison','debt','heat','frost','charge','omen','rift'])out[key]=Number.isFinite(a[key])?a[key]:0;
@@ -2548,6 +2568,7 @@ function validateBattleSnapshot(b){
  for(const key of ['round','stage','rng','cpuActions'])bsFinite(b[key],key);
  if(!Number.isInteger(b.round)||b.round<1||!Number.isInteger(b.stage)||b.stage<1||b.stage>9999||!Number.isInteger(b.rng)||b.rng<=0||b.rng>4294967295)battleSaveFail('対戦の進行値が不正です');
  if(!Object.hasOwn(THEMES,b.enemyTheme))battleSaveFail('敵の系統が不正です');
+ if(b.enemyProfile!==undefined&&b.enemyProfile!==null){const profile=typeof sanitizeEnemyProfile==='function'?sanitizeEnemyProfile(b.enemyProfile):null;if(!profile)battleSaveFail('敵の流派データが不正です');b.enemyProfile=profile;}
  if(!Array.isArray(b.logs)||b.logs.length>200||b.logs.some(x=>typeof x!=='string'))battleSaveFail('ログが不正です');
  if(!b.progress||typeof b.progress!=='object'||!b.upgrades||typeof b.upgrades!=='object'||!b.loadout||typeof b.loadout!=='object')battleSaveFail('対戦の付随データが不正です');
  for(const key of BATTLE_PROGRESS_KEYS)bsFinite(b.progress[key],'progress.'+key);
@@ -2615,6 +2636,174 @@ function offerBattleResume(){
  // Dismissing the dialog is non-destructive: it resumes.
  $('modal').addEventListener('close',resume,{once:true});
  return true;
+}
+
+
+/* Enemy archetypes, boss rules and AI preferences.
+ * Battle math stays in engine.js. This file only (a) decides who you meet,
+ * (b) gives each enemy a small identity and AI taste, and (c) implements boss
+ * rules through hooks the engine calls. Everything stored on the battle is
+ * plain JSON: battle.enemyProfile = {id, boss, phase, traits, n}.
+ */
+const ENEMY_BOSS_EVERY=5;
+// weights: extra AI value per point of a resource (self = enemy's own, foe = yours).
+const ENEMY_ARCHETYPES=[
+ {id:'alchemist',name:'毒の錬金師',icon:'🧪',theme:'poison',themes:['poison','heal'],hint:'毒を撒き、受けた毒は盾に変える',trait:'ターン開始時、自分の毒を盾に変える',
+  weights:{foe:{poison:1.1,weak:.5},self:{toxicArmor:2}},apply:a=>{a.toxicArmor=1;},counter:d=>1-Math.min(1,d.heal*6)},
+ {id:'usurer',name:'借金の金貸し',icon:'⚖️',theme:'debt',themes:['debt','energy'],hint:'借金を押し付け、返済で力を得る',trait:'借金の返済で攻撃が上がる',
+  weights:{foe:{debt:1.3,tax:.8},self:{interest:2}},apply:a=>{a.interest=1;},counter:d=>Math.min(1,d.cost/3)},
+ {id:'fortress',name:'要塞の番人',icon:'🛡️',theme:'shield',themes:['shield','heal'],hint:'毎ターン盾を積み、固い守りから反撃',trait:'自分のターン開始時に盾4',
+  weights:{self:{shield:.32,armor:1}},apply:a=>{rule(a,'start','shield',4);},counter:d=>Math.min(1,d.attack*2)},
+ {id:'summoner',name:'幻獣使い',icon:'🦊',theme:'summon',themes:['summon','chain'],hint:'眷属を育て、数で押し切る',trait:'幻獣1体を連れて開始',
+  weights:{self:{minions:2.2}},apply:a=>{summon(a,'beast',1);},counter:d=>1-Math.min(1,d.defense*4)},
+ {id:'bomber',name:'時限爆弾屋',icon:'💣',theme:'bomb',themes:['bomb','heat'],hint:'爆弾と熱を仕込み、時間差で削る',trait:'HPを失うと盾4',
+  weights:{foe:{bomb:4,heat:.6},self:{insurance:2}},apply:a=>{a.insurance=1;},counter:d=>1-Math.min(1,d.defense*4)},
+ {id:'vampire',name:'魔力の吸血鬼',icon:'🩸',theme:'blood',themes:['blood','energy'],hint:'傷を力に変え、魔力を食らう',trait:'HPを失うと攻撃+1',
+  weights:{self:{masochism:2,energy:1,regen:.8},foe:{frost:.6}},apply:a=>{a.masochism=1;},counter:d=>Math.min(1,d.cost/3)},
+ {id:'glacier',name:'氷結の演算者',icon:'❄️',theme:'frost',themes:['frost','charge'],hint:'凍結を重ね、魔力と手札を奪う',trait:'攻撃するたび、あなたは凍結+1',
+  weights:{foe:{frost:1.1,freeze:1,tax:.8}},apply:a=>{rule(a,'attack','frost',1,'enemy');},counter:d=>Math.min(1,d.cost/3)},
+ {id:'seer',name:'予言の司書',icon:'🔮',theme:'omen',themes:['omen','chain'],hint:'予兆を積み、未来の手を読み切る',trait:'自分のターン開始時に予兆+1',
+  weights:{self:{omen:.9,charge:.5}},apply:a=>{rule(a,'start','omen',1);},counter:d=>1-Math.min(1,d.draw*5)}
+];
+const ENEMY_BOSSES=[
+ {id:'warden',name:'銀の審判者',icon:'⚔️',hint:'同じ種類の札は通さない',
+  rule1:'同じタイプのカードを続けて使うたび、ボスは盾6。',rule2:'第二形態：自分のターン開始時に反射8。最初の攻撃を跳ね返す。'},
+ {id:'debtking',name:'借財の王',icon:'👑',hint:'偶数ラウンドに借金を課す',
+  rule1:'偶数ラウンドの開始時、あなたに借金3。',rule2:'第二形態：毎ラウンド借金+4。ボスの開始時、あなたの借金×2のHPを回収（最大12）。'},
+ {id:'chronicler',name:'時の傍観者',icon:'⏳',hint:'重い札は時間を奪う',
+  rule1:'コスト3以上のカードを使うたび、あなたの次ターンの魔力-1。',rule2:'第二形態：3ラウンドごとにあなたはドロー減1。'},
+ {id:'marshal',name:'骨の指揮官',icon:'💀',hint:'不死者を従え、号令で砕く',
+  rule1:'不死者2体を連れて開始。',rule2:'第二形態：竜1体を召喚し盾10。ボスの開始時に不死者を1体生贄にして5の強制ダメージ。'},
+ {id:'devourer',name:'星喰らい',icon:'🌑',hint:'使わず余らせた魔力を喰う',
+  rule1:'あなたが魔力3以上を残してターンを終えると、ボスの攻撃+2（上限+10）。',rule2:'第二形態：ボスの開始時、あなたの次ターンの魔力-1。'},
+ {id:'voidking',name:'虚無の王',icon:'🕳️',hint:'共鳴を許さず、一度だけ倒れない',
+  rule1:'あなたが共鳴するたび、ボスはHP4回復。',rule2:'第二形態：盾12。通常の致死ダメージを一度だけ耐える。'}
+];
+const ENEMY_ARCHETYPE_IDS=ENEMY_ARCHETYPES.map(x=>x.id),ENEMY_BOSS_IDS=ENEMY_BOSSES.map(x=>x.id);
+function enemyArchetype(id){return ENEMY_ARCHETYPES.find(x=>x.id===id)||null;}
+function enemyBoss(id){return ENEMY_BOSSES.find(x=>x.id===id)||null;}
+function isBossStage(stage){return Number.isInteger(stage)&&stage>0&&stage%ENEMY_BOSS_EVERY===0;}
+function bossForStage(stage){return isBossStage(stage)?ENEMY_BOSSES[(stage/ENEMY_BOSS_EVERY-1)%ENEMY_BOSSES.length]:null;}
+// Fractions (0..1) of the player's deck, used only to bias who shows up.
+function enemyDeckProfile(ids){
+ const list=(Array.isArray(ids)?ids:[]).map(id=>cards[id]).filter(Boolean),n=Math.max(1,list.length),frac=f=>list.filter(f).length/n;
+ return{size:list.length,attack:frac(c=>c.type===A),defense:frac(c=>c.type===D||/盾/.test(c.desc)),heal:frac(c=>/回復|再生/.test(c.desc)),draw:frac(c=>/ドロー|引く/.test(c.desc)),cost:list.reduce((s,c)=>s+c.cost,0)/n};
+}
+// Counter-picks are likelier, never certain: weight is 1..3, plus a bonus for a matching theme.
+function enemyArchetypeWeights(stage,playerDeck,theme){
+ const d=enemyDeckProfile(playerDeck);
+ return ENEMY_ARCHETYPES.map(a=>{let counter=0;try{counter=Math.max(0,Math.min(1,a.counter(d)));}catch{}return{id:a.id,weight:1+2*counter+(a.theme===theme?2:0)};});
+}
+function pickEnemyArchetype(stage,playerDeck,theme,random=Math.random){
+ if(stage<=1)return 'alchemist';
+ const list=enemyArchetypeWeights(stage,playerDeck,theme),total=list.reduce((s,x)=>s+x.weight,0);let roll=random()*total;
+ for(const x of list){roll-=x.weight;if(roll<0)return x.id;}return list[list.length-1].id;
+}
+// The only object stored on the battle. Unknown ids are dropped, so saved data can't smuggle in new behaviour.
+function sanitizeEnemyProfile(raw){
+ if(!raw||typeof raw!=='object'||Array.isArray(raw))return null;
+ const id=ENEMY_ARCHETYPE_IDS.includes(raw.id)?raw.id:'',boss=ENEMY_BOSS_IDS.includes(raw.boss)?raw.boss:'';
+ if(!id&&!boss)return null;
+ return{id:id||'fortress',boss,phase:raw.phase===2&&boss?2:1,traits:raw.traits!==false,n:Number.isFinite(raw.n)?Math.max(0,Math.min(999,Math.floor(raw.n))):0};
+}
+function chooseEnemyProfile(stage,playerDeck,theme,random=Math.random){
+ const boss=bossForStage(stage);
+ return sanitizeEnemyProfile({id:pickEnemyArchetype(stage,playerDeck,theme,random),boss:boss?boss.id:'',traits:stage>=3});
+}
+function enemyProfileInfo(profile=battle?.enemyProfile){
+ const pr=sanitizeEnemyProfile(profile);if(!pr)return null;
+ const arch=enemyArchetype(pr.id),boss=enemyBoss(pr.boss);
+ return{archetype:arch,boss,phase:pr.phase,name:boss?boss.name:arch.name,icon:boss?boss.icon:arch.icon,hint:boss?boss.hint:arch.hint};
+}
+// Replace a few non-defensive cards with the archetype's themes so each enemy plays like itself.
+function tiltEnemyDeck(ids,profile,stage,random=Math.random){
+ const pr=sanitizeEnemyProfile(profile),arch=pr&&enemyArchetype(pr.id);if(!arch||stage<3)return ids;
+ const cap=stage<4?400:cards.length,out=[...ids],have=new Set(out),pool=cards.filter(c=>c.id<cap&&arch.themes.includes(c.theme)&&!have.has(c.id));
+ const swappable=[];out.forEach((id,i)=>{const c=cards[id];if(c&&c.type!==D&&c.cost>0)swappable.push(i);});
+ const swaps=Math.min(6,swappable.length,pool.length);
+ for(let k=0;k<swaps;k++){
+  const slot=swappable.splice(Math.floor(random()*swappable.length),1)[0],pick=pool.splice(Math.floor(random()*pool.length),1)[0];
+  out[slot]=pick.id;
+ }
+ return out;
+}
+function applyEnemyProfile(raw,stage){
+ const pr=sanitizeEnemyProfile(raw);if(!pr||!battle||!e)return null;
+ battle.enemyProfile=pr;
+ const arch=enemyArchetype(pr.id),boss=enemyBoss(pr.boss);
+ if(pr.traits&&arch)arch.apply(e);
+ if(boss){
+  e.max=e.hp=clamp(Math.floor(e.max*1.15),1,COMBAT_INTEGER_MAX);
+  if(boss.id==='marshal')summon(e,'undead',2);
+  normalize(e);
+ }
+ return pr;
+}
+function enemyAIDepth(){const pr=battle?.enemyProfile;return pr&&battle.stage>=4?2:1;}
+// Extra, archetype-flavoured value on top of valueState. Also a shared "stay alive" urge.
+function enemyAIBias(me,foe){
+ const pr=battle?.enemyProfile;if(!pr||me!==e)return 0;
+ const arch=enemyArchetype(pr.id);let s=0;
+ if(arch){for(const [k,w] of Object.entries(arch.weights.self||{}))s+=w*(me[k]||0);for(const [k,w] of Object.entries(arch.weights.foe||{}))s+=w*(foe[k]||0);}
+ if(me.hp<=Math.max(18,Math.min(40,(foe.power+foe.focus)*2+14)))s+=.8*me.hp+.2*Math.min(me.shield,35);
+ return s;
+}
+
+/* ---- boss hooks (called by engine.js only when battle.enemyProfile.boss is set) ---- */
+function bossLog(text){log('【'+bossName()+'】'+text);}
+function bossName(){return enemyBoss(battle?.enemyProfile?.boss)?.name||'';}
+function bossActive(){const pr=battle?.enemyProfile;return !!(pr&&pr.boss&&e&&e.hp>0&&p&&p.hp>0);}
+function bossCheckPhase(){
+ const pr=battle?.enemyProfile;if(!pr||!pr.boss||pr.phase!==1||!e||e.hp<=0||e.hp>e.max/2)return;
+ pr.phase=2;const boss=enemyBoss(pr.boss);log('【'+boss.name+'】第二形態：'+boss.rule2);
+ if(pr.boss==='marshal'){summon(e,'dragon',1);gain(e,'shield',10);}
+ else if(pr.boss==='voidking'){gain(e,'shield',12);e.guard=1;}
+}
+// After a card the player used (a===p).
+function bossAfterCard(a,b,c){
+ if(!bossActive()||a!==p)return;
+ const id=battle.enemyProfile.boss;
+ if(id==='warden'&&a.combo>=2){gain(e,'shield',6);bossLog('同種の連打を弾く。盾+6');}
+ else if(id==='chronicler'&&c.cost>=3){gain(a,'tax',1);bossLog('重い札が時間を奪う。次の魔力-1');}
+}
+function bossAfterResonance(a){
+ if(!bossActive()||a!==p||battle.enemyProfile.boss!=='voidking')return;
+ const healed=heal(e,4);if(healed)bossLog('共鳴を吸い取る。HP+'+healed);
+}
+function bossTurnEnd(a){
+ if(!bossActive()||a!==p||battle.enemyProfile.boss!=='devourer')return;
+ const base=e.permanent?.power||0;
+ if(a.energy>=3&&e.power<base+10){gain(e,'power',2);bossLog('余った魔力を喰らう。攻撃+2');}
+}
+// End of begin(a): a's turn setup is done.
+function bossTurnStart(a){
+ if(!bossActive())return;
+ const pr=battle.enemyProfile,id=pr.boss,phase2=pr.phase===2;
+ if(a===p){
+  if(id==='debtking'){const add=phase2?4:(battle.round%2===0?3:0);if(add){gain(p,'debt',add);bossLog('借金+'+add);}}
+  else if(id==='chronicler'&&phase2&&battle.round%3===0){gain(p,'freeze',1);bossLog('時が淀む。ドロー減1');}
+  return;
+ }
+ if(a!==e||!phase2)return;
+ if(id==='warden'){e.reflect=8;bossLog('反射8');}
+ else if(id==='debtking'){const n=Math.min(12,p.debt*2);if(n){const healed=heal(e,n);if(healed)bossLog('借金を回収。HP+'+healed);}}
+ else if(id==='marshal'&&summonCount(e,'undead')>0){sacrifice(e,1,'undead');force(p,5);bossLog('号令。不死者を砕き5の強制ダメージ');}
+ else if(id==='devourer'){gain(p,'tax',1);bossLog('星を喰らう。あなたの魔力-1');}
+}
+
+/* ---- display helpers (no battle math) ---- */
+function enemyDisplayName(){
+ const info=enemyProfileInfo();if(!info)return '';
+ const theme=THEMES[battle.enemyTheme]?.name||'';
+ return info.boss?'BOSS · '+info.boss.name:info.archetype.name+(theme?' · '+theme:'');
+}
+function enemyInfoHTML(){
+ const info=enemyProfileInfo();if(!info)return '';
+ const esc=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+ const arch=info.archetype;let html='<section class="enemy-profile"><h3>'+esc(info.icon)+' '+esc(info.name)+'</h3><p>'+esc(info.hint)+'</p>';
+ if(info.boss)html+='<p><strong>固有ルール</strong>　'+esc(info.boss.rule1)+'</p><p class="'+(info.phase===2?'':'muted')+'"><strong>'+(info.phase===2?'発動中':'HP半分で')+'</strong>　'+esc(info.boss.rule2)+'</p>';
+ if(battle.enemyProfile.traits!==false&&arch)html+='<p class="muted">傾向：'+esc(arch.trait)+'</p>';
+ return html+'</section>';
 }
 
 
@@ -2876,7 +3065,7 @@ function overviewCard(c,index,selected=false,attribute='overviewIndex'){
 function showHandOverview(notice=''){if(!p)return;const warning=typeof notice==='string'&&notice?`<p class="tactics-error" role="alert">${esc(notice)}</p>`:'';modal('手札を一覧から選ぶ',`${warning}<p class="hand-overview-note">選択後に効果を確認。カードはまだ使用しません。</p><div class="hand-overview-grid">${p.hand.map((id,i)=>overviewCard(cards[id],i,i===selectedHand)).join('')}</div>`,[{label:'閉じる'}]);}
 function showMulligan(reset=true){if(!canMulligan())return;if(reset)mulliganSelection=new Set();modal('初手を整える',`<p class="muted">交換する札を2枚まで選択。最初の行動前に1回だけ使えます。</p><div class="hand-overview-grid">${p.hand.map((id,i)=>overviewCard(cards[id],i,mulliganSelection.has(i),'mulliganIndex')).join('')}</div>`,[{label:'戻る'},{label:mulliganSelection.size+'枚を引き直す',primary:true,disabled:!mulliganSelection.size,run:()=>{if(mulligan([...mulliganSelection])){selectedHand=-1;renderBattle();toast('初手を引き直しました');}else toast('今は初手の交換ができません');}}]);}
 function drawTactically(){if(!p||!tacticalDraw(p)){toast('魔力・手札の空き・補充回数を確認してください');return;}renderBattle();if(battle.phase==='done')refreshAll();}
-function showEnemyIntent(){const prediction=predictEnemyIntent();if(!prediction)return;modal('次の一手の予測',`<h3>${esc(prediction.icon||'')} ${esc(prediction.name)}</h3><p>${esc(prediction.desc)}</p><p class="muted">今の盤面でターンを終了した場合の最初の行動です。あなたの行動で予測も変わります。</p>`,[{label:'閉じる'}]);}
+function showEnemyIntent(){const prediction=predictEnemyIntent();if(!prediction)return;modal('次の一手の予測',`<h3>${esc(prediction.icon||'')} ${esc(prediction.name)}${prediction.label?' <small>'+esc(prediction.label)+'</small>':''}</h3><p>${esc(prediction.desc)}</p>${prediction.forecast?.length?'<p><strong>'+(prediction.lethal?'致死の見込み：':'見込み：')+'</strong>'+prediction.forecast.map(esc).join(' / ')+'</p>':''}<p class="muted">今の盤面でターンを終了した場合の最初の行動です。あなたの行動で予測も変わります。</p>`,[{label:'閉じる'}]);}
 function renderStrategicControls(){const cost=p?tacticalDrawCost(p):null;$('tactical-draw').textContent=cost===null?'補充済み':'補充 '+cost+'✦';$('tactical-draw').disabled=!p||!canTacticalDraw(p);$('tactical-draw').title='1→2→3魔力で1枚ずつ補充。各ターン3回まで。';$('mulligan').hidden=!canMulligan();$('mulligan').disabled=!canMulligan();$('hand-overview').disabled=!p||!p.hand.length;const intent=predictEnemyIntent();$('enemy-preview').textContent=intent?intent.name:battle?.phase==='cpu'?'相手の行動中':'—';$('enemy-intent-detail').disabled=!intent;renderSummonStrips();const pending=getPendingReward();$('claim-reward').hidden=!pending;$('claim-reward').textContent=pending?.boss?'UR報酬を選ぶ':'未受取の報酬を選ぶ';}
 function renderSummonStrips(){for(const [actor,id,interactive]of[[p,'player-summons',true],[e,'enemy-summons',false]]){const host=$(id);if(!actor||typeof SUMMON_RACES==='undefined'){host.innerHTML='<span class="summon-empty-label">召喚なし</span>';continue;}syncSummons(actor);host.innerHTML=Object.entries(SUMMON_RACES).filter(([race])=>summonCount(actor,race)>0).map(([race,meta])=>{const content=`<span aria-hidden="true">${meta.icon}</span><b>${summonCount(actor,race)}</b>`;return interactive?`<button type="button" class="summon-chip ${actor.sacrificePriority===race?'is-priority':''}" data-summon-race="${race}" aria-label="${esc(meta.name)} ${summonCount(actor,race)}体、種族の効果を見る">${content}</button>`:`<span class="summon-chip" title="${esc(meta.name)}">${content}</span>`;}).join('')||'<span class="summon-empty-label">召喚なし</span>';}}
 function showSummonRace(race){const info=SUMMON_RACES[race];if(!info||!p)return;modal(info.icon+' '+info.name,`<p>${esc(info.description||info.desc||'')}</p><p class="muted">召喚は合計12体まで。ターン終了の働きのあと、1体が帰還します。生贄を要求するカードでは指定した種族を先に消費します。</p>`,[{label:'閉じる'},{label:p.sacrificePriority===race?'生贄の優先対象に指定済み':'生贄の優先対象にする',primary:true,disabled:battle?.phase!=='player'||!summonCount(p,race),run:()=>{if(setSacrificePriority(p,race)){renderBattle();toast(info.name+'を生贄の優先対象にしました');}}}]);}
@@ -3789,7 +3978,7 @@ function compactStatus(a){const priorities=['poison','debt','bomb','heat','frost
 function battleCardTags(c){if(!c)return[];const tags=[c.type,THEMES[c.theme].name,'魔力 '+c.cost];if(c.type===X)tags.push('使用後に除外');const checks=[['強制ダメージ','強制'],['回復','回復'],['毒','毒'],['借金','借金'],['盾','盾'],['ドロー','ドロー'],['魔力','魔力'],['爆弾','爆弾'],['熱','熱'],['凍結','凍結'],['眷属','召喚'],['裂隙','裂隙']];for(const [word,label] of checks){if(tags.length>=5)break;if(c.desc.includes(word)&&!tags.includes(label))tags.push(label);}return tags.slice(0,5);}
 function showStatus(which){const a=which==='player'?p:e;if(!a)return;const flags={antidote:'毒を回復に変換',masochism:'HP損失で攻撃+1',insurance:'HP損失で盾+4',weakGift:'弱体中は攻撃+6',vulnGift:'脆弱中は被攻撃-3',recycle:'捨て札から魔力',invertHeal:'回復を敵への強制ダメージへ',crown:'HP10以下で追加魔力と盾',forceGuard:'強制ダメージを一度耐える',guard:'通常致死ダメージを一度耐える',ledger:'HP損失を記録',interest:'借金返済で攻撃上昇',overheal:'超過回復を盾へ',toxicArmor:'ターン開始時に毒を盾へ',bank:'余った魔力を持ち越す'};
  const eventNames={start:'開始時',end:'終了時',hurt:'HP損失時',heal:'回復時',draw:'1枚ドロー時',discard:'1枚廃棄時',exile:'1枚除外時',attack:'攻撃時',card:'カード使用時'};const effectNames={mana:'魔力',shield:'盾',power:'攻撃',poison:'毒',heat:'熱',frost:'凍結',charge:'蓄電',omen:'予兆',minions:'眷属',rift:'裂隙',heal:'回復',force:'強制ダメージ'};
- modal(a.name+'の状態',`<div class="status-grid">${statusList(a).map(s=>`<div><span>${s.label}</span><strong>${s.value}</strong></div>`).join('')}</div><h3>有効な法則</h3><ul class="rule-list">${Object.entries(flags).filter(([k])=>a[k]).map(([,v])=>'<li>'+v+'</li>').join('')}${a.rules.map(r=>`<li>${eventNames[r.event]}：${r.target==='self'?'自分':'相手'}に${effectNames[r.effect]} ${r.n}</li>`).join('')}</ul><p class="muted">このターン ${a.played}枚使用 / HP損失 ${a.damageTaken} / 回復 ${a.healed}</p>`,[{label:'閉じる'}]);
+ modal(a.name+'の状態',`${a===e?enemyInfoHTML():''}<div class="status-grid">${statusList(a).map(s=>`<div><span>${s.label}</span><strong>${s.value}</strong></div>`).join('')}</div><h3>有効な法則</h3><ul class="rule-list">${Object.entries(flags).filter(([k])=>a[k]).map(([,v])=>'<li>'+v+'</li>').join('')}${a.rules.map(r=>`<li>${eventNames[r.event]}：${r.target==='self'?'自分':'相手'}に${effectNames[r.effect]} ${r.n}</li>`).join('')}</ul><p class="muted">このターン ${a.played}枚使用 / HP損失 ${a.damageTaken} / 回復 ${a.healed}</p>`,[{label:'閉じる'}]);
 }
 // Floating HP deltas and a hit flash. Display only: never touches battle state.
 let hpSeen={battle:null,p:0,e:0};
@@ -3803,7 +3992,7 @@ function hpFeedback(a,prefix){
  if(delta<0){panel.classList.remove('is-hit');void panel.offsetWidth;panel.classList.add('is-hit');setTimeout(()=>panel.classList.remove('is-hit'),450);}
 }
 function renderBattle(){if(!battle){for(const prefix of ['p','e']){$(prefix+'hp').textContent='—';$(prefix+'hp-bar').style.width='0%';$(prefix+'status').innerHTML='';}$('enemy-name').textContent='次の対戦相手';$('player-name').textContent='あなた';if($('player-title')){$('player-title').textContent='';$('player-title').hidden=true;}$('round-label').textContent='READY';$('phase-label').textContent='デッキを設定してください';$('enemy-intent').textContent='20〜40枚のデッキで新しい決闘へ';$('pile-counts').textContent='';$('hand-count').textContent='0 / 9枚';$('energy-bar').textContent='魔力 —';$('hand').innerHTML=Array.from({length:9},(_,i)=>`<div class="hand-placeholder" aria-hidden="true"><span>${i+1}</span></div>`).join('');$('selected-name').textContent='デッキを準備';$('selected-desc').textContent='デッキ工房でカードを選び、使用デッキに設定してください。';$('selected-meta').textContent='';$('selected-icon').textContent='✦';$('selected-tags').innerHTML='<span class="selected-tag">20〜40枚のデッキ</span><span class="selected-tag">ガチャで新カード獲得</span>'; $('play-card').disabled=true;$('end-turn').disabled=true;if($('hold-card')){$('hold-card').disabled=true;$('hold-card').textContent='キープ';$('hold-card').setAttribute('aria-pressed','false');}if($('retain-count'))$('retain-count').textContent='キープ 0 / 2';$('battle-result').hidden=true;$('combat-log').innerHTML='';renderStrategicControls();renderTacticsUI();return;}for(const [a,prefix] of [[p,'p'],[e,'e']]){$(prefix+'hp').textContent=displayNumber(a.hp,100000)+' / '+displayNumber(a.max,100000);$(prefix+'hp').title=a.hp.toLocaleString()+' / '+a.max.toLocaleString();$(prefix+'hp').classList.toggle('hp-compact',(a.hp+' / '+a.max).length>10);$(prefix+'hp-bar').style.width=100*a.hp/a.max+'%';$(prefix+'status').innerHTML=compactStatus(a);hpFeedback(a,prefix);}
- $('enemy-name').textContent='深淵の術師 · '+THEMES[battle.enemyTheme].name;$('player-name').textContent='あなた · Lv.'+(1+Math.floor(profile.xp/100));if($('player-title')){const title=battle.loadout?.title||'';$('player-title').textContent=title;$('player-title').hidden=!title;}$('round-label').textContent='ROUND '+String(battle.round).padStart(2,'0');$('phase-label').textContent=battle.phase==='done'?'決闘終了':battle.phase==='cpu'?'相手が思考中':'あなたのターン';$('phase-label').classList.toggle('thinking',battle.phase==='cpu');$('enemy-intent').textContent=THEMES[battle.enemyTheme].hint;
+ $('enemy-name').textContent=enemyDisplayName()||'深淵の術師 · '+THEMES[battle.enemyTheme].name;$('player-name').textContent='あなた · Lv.'+(1+Math.floor(profile.xp/100));if($('player-title')){const title=battle.loadout?.title||'';$('player-title').textContent=title;$('player-title').hidden=!title;}$('round-label').textContent='ROUND '+String(battle.round).padStart(2,'0');$('phase-label').textContent=battle.phase==='done'?'決闘終了':battle.phase==='cpu'?'相手が思考中':'あなたのターン';$('phase-label').classList.toggle('thinking',battle.phase==='cpu');$('enemy-intent').textContent=enemyProfileInfo()?.hint||THEMES[battle.enemyTheme].hint;
  $('energy-bar').innerHTML=`<span class="energy-number">${displayNumber(p.energy,100000)}<small> / ${displayNumber(p.cap,100000)}</small></span><span class="energy-orbs">${Array.from({length:Math.min(10,Math.max(p.energy,p.cap))},(_,i)=>`<i class="${i<p.energy?'filled':''}"></i>`).join('')}</span><span class="muted">魔力</span>`;
  $('hand-count').textContent=p.hand.length+' / 9枚';$('pile-counts').textContent=`山札 ${p.deck.length} · 捨て札 ${p.discard.length} · 除外 ${p.exile.length} · 手札 ${p.hand.length}/9`;
  if(selectedHand>=p.hand.length)selectedHand=p.hand.length-1;
@@ -3829,8 +4018,8 @@ function buildOpponentDeck(theme,coreNames=[],count=30,ownedOnly=false,random=se
  const compatible=randomize(pool.filter(c=>c.tags&&c.tags.includes(theme)),random);for(const c of compatible)add(c);
  for(const c of randomize(pool,random))add(c);return ids;
 }
-function enemyDeckFor(stage){const keys=Object.keys(THEMES),theme=keys[(stage-1)%keys.length];const preset=PRESETS.find(x=>x.theme===theme);const ids=buildOpponentDeck(theme,preset?.core||[],stage<4?24:30,false,secureRandom,stage<4?400:cards.length);if(stage===1)return buildOpponentDeck('poison',['炎の斬撃','氷の障壁','月の癒し','毒の呪印','猛毒中毒','毒の転売'],24,false,secureRandom,400);return ids;}
-function startGame(ids=activeDeck().cards,trial=false){if(battle?.phase==='done'&&!battle.rewarded){try{awardBattle();}catch(err){toast(err.message);renderBattle();return;}}if(!trial&&getPendingReward()){renderBattle();showRewardPicker(()=>startGame(ids,trial));return;}const err=validateDeck(ids,!trial);if(err){toast(err);showView('decks');return;}cpuToken++;selectedHand=-1;createBattle(ids,profile.stage,{hp:profile.hp,power:profile.power,shield:profile.shield,energy:profile.energy,loadout:getJourneyLoadout()},trial,enemyDeckFor(profile.stage));showView('battle');renderBattle();}
+function enemyDeckFor(stage,profile=null){const keys=Object.keys(THEMES),theme=keys[(stage-1)%keys.length];const preset=PRESETS.find(x=>x.theme===theme);const ids=buildOpponentDeck(theme,preset?.core||[],stage<4?24:30,false,secureRandom,stage<4?400:cards.length);if(stage===1)return buildOpponentDeck('poison',['炎の斬撃','氷の障壁','月の癒し','毒の呪印','猛毒中毒','毒の転売'],24,false,secureRandom,400);return profile?tiltEnemyDeck(ids,profile,stage,secureRandom):ids;}
+function startGame(ids=activeDeck().cards,trial=false){if(battle?.phase==='done'&&!battle.rewarded){try{awardBattle();}catch(err){toast(err.message);renderBattle();return;}}if(!trial&&getPendingReward()){renderBattle();showRewardPicker(()=>startGame(ids,trial));return;}const err=validateDeck(ids,!trial);if(err){toast(err);showView('decks');return;}cpuToken++;selectedHand=-1;const enemyKit=chooseEnemyProfile(profile.stage,ids,Object.keys(THEMES)[(profile.stage-1)%16],secureRandom);createBattle(ids,profile.stage,{hp:profile.hp,power:profile.power,shield:profile.shield,energy:profile.energy,loadout:getJourneyLoadout()},trial,enemyDeckFor(profile.stage,enemyKit),null,enemyKit);showView('battle');renderBattle();}
 function requestStart(ids=activeDeck().cards,trial=false){if(battle&&battle.phase!=='done'&&battle.round>1){modal('新しい決闘を始めますか？','<p>進行中の決闘は終了します。育成とデッキは保存されています。</p>',[{label:'戻る'},{label:trial?'試運転を始める':'始める',primary:true,run:()=>startGame(ids,trial)}]);}else startGame(ids,trial);}
 function playSelected(){if(!battle||battle.phase!=='player'||selectedHand<0)return;const id=p.hand[selectedHand];if(use(p,e,selectedHand)){selectedHand=-1;renderBattle();if(battle.phase==='done')refreshAll();}}
 async function endPlayerTurn(){if(!battle||battle.phase!=='player')return;const token=++cpuToken;battle.phase='cpu';selectedHand=-1;finish(p);if(checkWinner()){renderBattle();return;}begin(e);renderBattle();if(battle.phase==='done')return;
@@ -3869,7 +4058,7 @@ async function importSave(file){
  }catch(err){toast('読み込めません：'+err.message);}finally{$('import-file').value='';}
 }
 
-function rulesDialog(){modal('遊び方と用語',`<div class="help-copy"><h3>決闘</h3><p>手札を選び「このカードを使う」で発動。HPを0にすれば勝利です。魔力はターン開始時に補充。手札は最大9枚。「次へキープ」で2枚まで温存でき、それ以外は終了時に捨て札へ。次の開始時、キープした札を含めて5枚まで補充します（ドロー減があれば減少）。キープは毎ターン選び直します。カード効果による強制廃棄・除外は防げません。山札が空になると捨て札を再利用します。</p><h3>引き直しと補充</h3><p>初手は最初の行動前に2枚まで、1回だけ交換できます。補充は魔力1→2→3で1枚ずつ、各ターン3回まで。敵の「次の一手」は、今の盤面でターンを終了した場合の予測です。</p><h3>共鳴</h3><p>自分のターンに異なるタイプのカードを3種類使うと、1ターンに1度だけ魔力＋1と1枚ドロー。同じタイプの連打では進みません。敵にも同じルールが適用されます。カードの効果と法則を解決した後、生存中に発動します。</p><h3>召喚と生贄</h3><p>精霊は回復と予兆、幻獣は攻撃、不死者は生贄時の裂隙と盾、機械兵は盾、竜は高火力と熱。合計12体まで。終了時の働きのあと1体が帰還します。種族アイコンを選ぶと効果を確認し、生贄の優先対象を指定できます。個々のカードに書かれた条件・必要な数を満たすと儀式が発動します。</p><h3>カードとコンボ</h3><p>特殊は使用後に除外。それ以外は繰り返し使えます。法則は戦闘中有効。新カードの同じイベント・効果・対象の法則は強い値で更新し、重複加算しません。法則から別の法則は連鎖発動しません。</p><h3>強制ダメージ</h3><p>盾・反射・不死鳥を無視します。「無理心中の拒否」などの強制耐性で一度耐えられます。HPを直接書き換える効果はダメージ耐性の対象外です。効果の処理後に両者HP0なら引き分けです。</p><h3>危険な資源</h3><p>毒：自分の開始時にその値のHP損失、残量−1。借金：開始時に全額の強制ダメージ。爆弾：開始時に1個10の強制ダメージ。熱：開始時に半分の強制ダメージを受け、熱も半分に。凍結：開始時に3ごとに魔力−1（最大−3）、凍結−3。</p><h3>新しい資源</h3><p>蓄電・予兆・裂隙：カードで獲得・消費。種族指定のない眷属は幻獣です。召喚の働きは種族で異なり、終了時に合計1体が帰還します（合計上限12）。召喚には通常の攻撃強化が乗りません。育成で増やした魔力・攻撃・装甲は戦闘中にも全量反映されます。カード効果で増やせる量は、育成分に加えて魔力20・攻撃200までです。</p><h3>収集と育成</h3><p>勝利で星石・XP・強化ポイントを獲得。以前の112種類は最初から所持、残り${(cards.length-112).toLocaleString()}種類を召喚や欠片作成で集めます。共鳴篇には48種類の新カードと6つの構築済みデッキを追加。追加3,600種類は16系統・240の基本効果・15の契約条件を組み合わせたカードです。「熟成」の追加効果は前ターンからキープしたその札を使ったときに発動します。未所持のカードを含むデッキは試運転で使用できます（報酬なし）。育成の段階上限はありません。通常勝利で${ECONOMY.winPoints}Pt、5階層ごとの勝利で${ECONOMY.bossPoints}Pt、敗北・相打ちでも${ECONOMY.lossPoints}Pt。1Ptにつき1段階を強化でき、10段階ずつ・全ポイントの一括投入もできます。強化とデッキ変更は次の戦闘から反映します。</p><h3>カードの獲得</h3><p>通常勝利で星石${(ECONOMY.winBaseGems+ECONOMY.winGemsPerStage).toLocaleString()}〜${ECONOMY.winGemsCap.toLocaleString()}と欠片${ECONOMY.winDust}、さらにR/SR候補3枚から1枚。5階層ごとの勝利は星石${ECONOMY.bossGems.toLocaleString()}・欠片${ECONOMY.bossDust}・UR選択報酬。敗北も星石${ECONOMY.lossGems}と欠片${ECONOMY.lossDust}。召喚10回は${ECONOMY.tenCost}星石、100回は${gachaPrice(100).toLocaleString()}星石。100回は10枚ごとにSR以上を1枚保証し、URは最大20回で保証。同じレア度・収録セットの未所持を優先して召喚します。構築支援は最初に2セット、以降2勝ごとに1セット。コンボが揃った24枚をまとめて獲得でき、旧セットの受取済みテーマも強化版を一度受け取れます。</p><h3>ミッションと実績</h3><p>育成画面で毎日の星石と達成報酬を受け取れます。毎日300星石、累計7日ごとに追加700星石。連続ログインは不要です。日次は日本時間0時、週次は月曜0時、月次は1日0時に更新。通常決闘を最後まで終えると、その終了時の期間に進捗が反映されます。試運転は対象外です。実績で得た称号と祝福はそれぞれ1つ装備でき、次の対戦から反映されます。</p><h3>保存</h3><p>育成・所持カード・保存した12枠のデッキをこのブラウザに保存します。進行中の戦闘は保存対象外です。別端末や別ファイルへ移すときは「育成」のセーブ書き出し・読み込みを使ってください。</p></div>`,[{label:'わかった',primary:true}]);}
+function rulesDialog(){modal('遊び方と用語',`<div class="help-copy"><h3>決闘</h3><p>手札を選び「このカードを使う」で発動。HPを0にすれば勝利です。魔力はターン開始時に補充。手札は最大9枚。「次へキープ」で2枚まで温存でき、それ以外は終了時に捨て札へ。次の開始時、キープした札を含めて5枚まで補充します（ドロー減があれば減少）。キープは毎ターン選び直します。カード効果による強制廃棄・除外は防げません。山札が空になると捨て札を再利用します。</p><h3>引き直しと補充</h3><p>初手は最初の行動前に2枚まで、1回だけ交換できます。補充は魔力1→2→3で1枚ずつ、各ターン3回まで。敵の「次の一手」は、今の盤面でターンを終了した場合の予測です。</p><h3>敵の種類とボス</h3><p>敵は8つの流派から現れ、あなたのデッキの弱点を突く流派ほど選ばれやすくなります（必ずではありません）。第4層からは、1手先まで読んで行動します。5階層ごとのボスは、HPの半分で第二形態に変わり、固有ルールで戦い方に反応します。敵の「＋」から流派とボスのルールを確認できます。</p><h3>共鳴</h3><p>自分のターンに異なるタイプのカードを3種類使うと、1ターンに1度だけ魔力＋1と1枚ドロー。同じタイプの連打では進みません。敵にも同じルールが適用されます。カードの効果と法則を解決した後、生存中に発動します。</p><h3>召喚と生贄</h3><p>精霊は回復と予兆、幻獣は攻撃、不死者は生贄時の裂隙と盾、機械兵は盾、竜は高火力と熱。合計12体まで。終了時の働きのあと1体が帰還します。種族アイコンを選ぶと効果を確認し、生贄の優先対象を指定できます。個々のカードに書かれた条件・必要な数を満たすと儀式が発動します。</p><h3>カードとコンボ</h3><p>特殊は使用後に除外。それ以外は繰り返し使えます。法則は戦闘中有効。新カードの同じイベント・効果・対象の法則は強い値で更新し、重複加算しません。法則から別の法則は連鎖発動しません。</p><h3>強制ダメージ</h3><p>盾・反射・不死鳥を無視します。「無理心中の拒否」などの強制耐性で一度耐えられます。HPを直接書き換える効果はダメージ耐性の対象外です。効果の処理後に両者HP0なら引き分けです。</p><h3>危険な資源</h3><p>毒：自分の開始時にその値のHP損失、残量−1。借金：開始時に全額の強制ダメージ。爆弾：開始時に1個10の強制ダメージ。熱：開始時に半分の強制ダメージを受け、熱も半分に。凍結：開始時に3ごとに魔力−1（最大−3）、凍結−3。</p><h3>新しい資源</h3><p>蓄電・予兆・裂隙：カードで獲得・消費。種族指定のない眷属は幻獣です。召喚の働きは種族で異なり、終了時に合計1体が帰還します（合計上限12）。召喚には通常の攻撃強化が乗りません。育成で増やした魔力・攻撃・装甲は戦闘中にも全量反映されます。カード効果で増やせる量は、育成分に加えて魔力20・攻撃200までです。</p><h3>収集と育成</h3><p>勝利で星石・XP・強化ポイントを獲得。以前の112種類は最初から所持、残り${(cards.length-112).toLocaleString()}種類を召喚や欠片作成で集めます。共鳴篇には48種類の新カードと6つの構築済みデッキを追加。追加3,600種類は16系統・240の基本効果・15の契約条件を組み合わせたカードです。「熟成」の追加効果は前ターンからキープしたその札を使ったときに発動します。未所持のカードを含むデッキは試運転で使用できます（報酬なし）。育成の段階上限はありません。通常勝利で${ECONOMY.winPoints}Pt、5階層ごとの勝利で${ECONOMY.bossPoints}Pt、敗北・相打ちでも${ECONOMY.lossPoints}Pt。1Ptにつき1段階を強化でき、10段階ずつ・全ポイントの一括投入もできます。強化とデッキ変更は次の戦闘から反映します。</p><h3>カードの獲得</h3><p>通常勝利で星石${(ECONOMY.winBaseGems+ECONOMY.winGemsPerStage).toLocaleString()}〜${ECONOMY.winGemsCap.toLocaleString()}と欠片${ECONOMY.winDust}、さらにR/SR候補3枚から1枚。5階層ごとの勝利は星石${ECONOMY.bossGems.toLocaleString()}・欠片${ECONOMY.bossDust}・UR選択報酬。敗北も星石${ECONOMY.lossGems}と欠片${ECONOMY.lossDust}。召喚10回は${ECONOMY.tenCost}星石、100回は${gachaPrice(100).toLocaleString()}星石。100回は10枚ごとにSR以上を1枚保証し、URは最大20回で保証。同じレア度・収録セットの未所持を優先して召喚します。構築支援は最初に2セット、以降2勝ごとに1セット。コンボが揃った24枚をまとめて獲得でき、旧セットの受取済みテーマも強化版を一度受け取れます。</p><h3>ミッションと実績</h3><p>育成画面で毎日の星石と達成報酬を受け取れます。毎日300星石、累計7日ごとに追加700星石。連続ログインは不要です。日次は日本時間0時、週次は月曜0時、月次は1日0時に更新。通常決闘を最後まで終えると、その終了時の期間に進捗が反映されます。試運転は対象外です。実績で得た称号と祝福はそれぞれ1つ装備でき、次の対戦から反映されます。</p><h3>保存</h3><p>育成・所持カード・保存した12枠のデッキをこのブラウザに保存します。進行中の戦闘は保存対象外です。別端末や別ファイルへ移すときは「育成」のセーブ書き出し・読み込みを使ってください。</p></div>`,[{label:'わかった',primary:true}]);}
 function refreshAll(){renderHeader();renderBattle();if(currentView==='collection')renderCollection();if(currentView==='decks')renderDecks();if(currentView==='gacha')renderGacha();if(currentView==='growth')renderGrowth();}
 function fillOptions(){$('gacha-set').innerHTML=gachaSetOptions().filter(option=>option.available).map(option=>`<option value="${option.id}">${esc(option.name)}</option>`).join('');if($('aspect-filter'))$('aspect-filter').innerHTML='<option value="all">全ての契約条件</option><option value="original">旧作400種類</option><option value="confluence">共鳴篇48種類</option><option value="mana">魔力解放篇48種類</option>'+EXPANSION_ASPECTS.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');const themes='<option value="all">全系統</option>'+Object.entries(THEMES).map(([k,t])=>`<option value="${k}">${t.icon} ${t.name}</option>`).join('');for(const id of ['theme-filter','deck-theme','gacha-banner'])$(id).innerHTML=themes;$('type-filter').innerHTML='<option value="all">全タイプ</option>'+TYPE_NAMES.map(v=>`<option>${v}</option>`).join('');$('rarity-filter').innerHTML='<option value="all">全レア度</option>'+Object.entries(RARITIES).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('');for(const id of ['owned-filter','deck-owned'])$(id).innerHTML='<option value="all">すべて</option><option value="owned">所持のみ</option><option value="missing">未所持のみ</option><option value="new">拡張3,600種類</option><option value="confluence">共鳴篇48種類</option><option value="mana">魔力解放篇48種類</option><option value="favorites">★ お気に入り</option>';$('preset-select').innerHTML=PRESETS.map((x,i)=>`<option value="${i}">${esc(x.name)}</option>`).join('');}
 function bindUI(){bindStrategicUI();bindJourneyUI();bindInboxUI();bindTacticsUI();bindSummonUI();document.querySelector('.brand')?.addEventListener('click',ev=>{ev.preventDefault();showView('battle')});document.addEventListener('click',event=>{const el=event.target.closest('button');if(!el)return;if(inboxClick(el))return;if(typeof pilesClick==='function'&&pilesClick(el))return;if(journeyClick(el))return;if(strategicClick(el))return;if(tacticsClick(el))return;if(summonClick(el))return;if(collectionClick(el))return;if(el.dataset.view)showView(el.dataset.view);if(el.dataset.handIndex!==undefined){selectHand(Number(el.dataset.handIndex));}if(el.dataset.inspect!==undefined)cardDetail(Number(el.dataset.inspect));if(el.dataset.deckToggle!==undefined)toggleDraft(Number(el.dataset.deckToggle));if(el.dataset.page){if(el.dataset.page==='deck'){deckPage+=Number(el.dataset.delta);renderDecks();$('deck-library').scrollIntoView({block:'start',behavior:'smooth'});}else{collectionPage+=Number(el.dataset.delta);renderCollection();$('collection-grid').scrollIntoView({block:'start',behavior:'smooth'});}}

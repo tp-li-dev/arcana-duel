@@ -53,6 +53,7 @@ function validateBattleSnapshot(b){
  for(const key of ['round','stage','rng','cpuActions'])bsFinite(b[key],key);
  if(!Number.isInteger(b.round)||b.round<1||!Number.isInteger(b.stage)||b.stage<1||b.stage>9999||!Number.isInteger(b.rng)||b.rng<=0||b.rng>4294967295)battleSaveFail('対戦の進行値が不正です');
  if(!Object.hasOwn(THEMES,b.enemyTheme))battleSaveFail('敵の系統が不正です');
+ if(b.enemyProfile!==undefined&&b.enemyProfile!==null){const profile=typeof sanitizeEnemyProfile==='function'?sanitizeEnemyProfile(b.enemyProfile):null;if(!profile)battleSaveFail('敵の流派データが不正です');b.enemyProfile=profile;}
  if(!Array.isArray(b.logs)||b.logs.length>200||b.logs.some(x=>typeof x!=='string'))battleSaveFail('ログが不正です');
  if(!b.progress||typeof b.progress!=='object'||!b.upgrades||typeof b.upgrades!=='object'||!b.loadout||typeof b.loadout!=='object')battleSaveFail('対戦の付随データが不正です');
  for(const key of BATTLE_PROGRESS_KEYS)bsFinite(b.progress[key],'progress.'+key);
