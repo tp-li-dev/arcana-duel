@@ -17,7 +17,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
-const FILES=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','cards-confluence.js','cards-mana.js','cards-enabler.js','cards-hp.js','cards-slayer-a.js','cards-slayer-b.js','cards-fiend-a.js','cards-fiend-b.js','cards-enabler2.js','cards-apex.js','starter-kit-recipes.js','deck-building.js','persistence.js','enemies.js','draw-assist-data.js','draw-assist.js'];
+const FILES=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','cards-confluence.js','cards-mana.js','cards-enabler.js','cards-hp.js','cards-slayer-a.js','cards-slayer-b.js','cards-fiend-a.js','cards-fiend-b.js','cards-enabler2.js','cards-apex.js','faction-kits.js','starter-kit-recipes.js','deck-building.js','persistence.js','enemies.js','draw-assist-data.js','draw-assist.js'];
 
 function runtime(extraFiles=[]){
  const store=new Map();

@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
-const source=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','cards-confluence.js','cards-mana.js','cards-enabler.js','cards-enabler2.js','starter-kit-recipes.js','deck-building.js','persistence.js','journey.js','inbox.js'].map(name=>fs.readFileSync(path.join(root,'src',name),'utf8')).join('\n');
+const source=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','cards-confluence.js','cards-mana.js','cards-enabler.js','cards-hp.js','cards-slayer-a.js','cards-slayer-b.js','cards-fiend-a.js','cards-fiend-b.js','cards-enabler2.js','faction-kits.js','starter-kit-recipes.js','deck-building.js','persistence.js','journey.js','inbox.js'].map(name=>fs.readFileSync(path.join(root,'src',name),'utf8')).join('\n');
 function runtime(){
  const data=new Map(),storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,String(v))};
  const ctx=vm.createContext({console,localStorage:storage,TextEncoder,TextDecoder,AbortController,location:{protocol:'https:',href:'https://example.test/'},setTimeout:()=>0,clearTimeout:()=>{}});
@@ -15,8 +15,8 @@ function runtime(){
 
 test('every kit recipe is fixed data: 24 unique existing ids below 4096 (revision-4 kits may use 起点補完篇II cards) that contain the six core cards',()=>{
  const r=runtime();
- const rows=r.json(`starterKitPresets().map(p=>{const core=p.core.map(n=>cards.find(c=>c.name===n).id),fixed=starterKitRecipeIds(core,starterKitId(p));return {id:starterKitId(p),ok:!!fixed&&fixed.length===24&&new Set(fixed).size===24&&fixed.every(i=>Number.isInteger(i)&&i<(starterKitRevision(starterKitId(p))===4?4163:4096)&&cards[i])&&core.every(i=>fixed.includes(i))}})`);
- assert.equal(rows.length,33);
+ const rows=r.json(`starterKitPresets().map(p=>{const core=p.core.map(n=>cards.find(c=>c.name===n).id),fixed=starterKitRecipeIds(core,starterKitId(p));return {id:starterKitId(p),ok:!!fixed&&fixed.length===24&&new Set(fixed).size===24&&fixed.every(i=>Number.isInteger(i)&&i<(starterKitRevision(starterKitId(p))===4?cards.length:FACTION_PRESETS.some(f=>f.id===starterKitId(p))?cards.length:4096)&&cards[i])&&core.every(i=>fixed.includes(i))}})`);
+ assert.equal(rows.length,37);
  for(const row of rows)assert.ok(row.ok,row.id);
 });
 
