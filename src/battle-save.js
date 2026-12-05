@@ -127,7 +127,7 @@ function offerBattleResume(){
  const label=(when.getMonth()+1)+'/'+when.getDate()+' '+pad(when.getHours())+':'+pad(when.getMinutes());
  let decided=false;
  const resume=()=>{if(decided)return;decided=true;restoreBattleSave(record);selectedHand=-1;showView('battle');renderBattle();toast('前回の対戦を再開しました');};
- const discard=()=>{if(decided)return;decided=true;clearBattleSave();startGame();};
+ const discard=()=>{if(decided)return;decided=true;clearBattleSave();enterIdle();};
  modal('前回の対戦を再開しますか？','<p>'+(b.trial?'試運転':'第'+b.stage+'層')+' · ラウンド '+b.round+' · あなた '+b.p.hp+'/'+b.p.max+' · 敵 '+b.e.hp+'/'+b.e.max+'</p><p class="muted">'+label+' に自動保存された対戦です。破棄すると新しい決闘を始めます。</p>',[{label:'破棄して新しく始める',run:discard},{label:'再開する',primary:true,run:resume}]);
  // Dismissing the dialog is non-destructive: it resumes.
  $('modal').addEventListener('close',resume,{once:true});

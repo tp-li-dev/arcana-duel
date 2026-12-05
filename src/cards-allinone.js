@@ -15,32 +15,32 @@ const AIO_CARD_COUNT=40;
 
  // ---- 神殺し 20 (theme slayer): 罪を刻んで、その場で神罰・貫通・盾へ変える ----
  // normal 6
- add('slayer','烙印の審問','🔥',1,A,'敵に罪2を刻み、神罰（基礎1）。',(a,b)=>{gain(b,'sin',2);smite(a,b,1,2);},'normal','setup',['sin','smite']);
+ add('slayer','烙印の審問','🔥',1,A,'敵に罪2を刻み、神罰（基礎4）。',(a,b)=>{gain(b,'sin',2);smite(a,b,4,2);},'normal','setup',['sin','smite']);
  add('slayer','聖光の突き','🗡️',1,A,'敵の盾を2剥ぎ、貫通4ダメージ。',(a,b)=>{spend(b,'shield',2);hit(a,b,4,true);},'normal','setup',['shield','pierce']);
  add('slayer','罪の鎖縛り','⛓️',0,S,'敵に罪1を刻み、盾3。',(a,b)=>{gain(b,'sin',1);gain(a,'shield',3);},'normal','setup',['sin','shield']);
  add('slayer','祓いの鐘','🔔',2,S,'敵に罪2を刻んだ後、敵の罪1につきHP1回復（最大6）。',(a,b)=>{gain(b,'sin',2);heal(a,Math.min(6,b.sin));},'normal','setup',['sin','heal']);
  add('slayer','神殺しの突撃','🏇',2,A,'敵の軽減を全て剥ぎ、剥いだ軽減10％につき+1ダメージ（最大+9）。6ダメージ。',(a,b)=>{const cut=spend(b,'resist',b.resist);hit(a,b,6+Math.min(9,Math.floor(cut/10)));},'normal','payoff',['resist','attack']);
- add('slayer','聖盾の構え','🛡️',2,D,'敵に罪2を刻み、神罰（基礎1）。盾3。',(a,b)=>{gain(b,'sin',2);smite(a,b,1,2);gain(a,'shield',3);},'normal','payoff',['sin','smite','shield']);
+ add('slayer','聖盾の構え','🛡️',2,D,'敵に罪2を刻み、神罰（基礎4）。盾3。',(a,b)=>{gain(b,'sin',2);smite(a,b,4,2);gain(a,'shield',3);},'normal','payoff',['sin','smite','shield']);
 
  // rare 7
- add('slayer','罪人の審判','⚖️',2,A,'敵に罪3を刻み、神罰（基礎2）。',(a,b)=>{gain(b,'sin',3);smite(a,b,2,2);},'rare','setup',['sin','smite']);
+ add('slayer','罪人の審判','⚖️',2,A,'敵に罪3を刻み、神罰（基礎5）。',(a,b)=>{gain(b,'sin',3);smite(a,b,5,2);},'rare','setup',['sin','smite']);
  add('slayer','聖域の守護霊','👼',2,S,'不死者1体を召喚。敵に罪2を刻む。盾4。',(a,b)=>{summon(a,'undead',1);gain(b,'sin',2);gain(a,'shield',4);},'rare','setup',['summon','sin','shield']);
  add('slayer','狩りの号令','📯',2,S,'幻獣2体を召喚。敵に罪1を刻む。',(a,b)=>{summon(a,'beast',2);gain(b,'sin',1);},'rare','setup',['summon','sin']);
- add('slayer','吸命の聖罰','🩸',3,A,'敵に罪2を刻み、神罰（基礎2）。与えた分だけHP回復（最大12）。',(a,b)=>{gain(b,'sin',2);heal(a,Math.min(12,smite(a,b,2,2)));},'rare','payoff',['sin','smite','heal']);
+ add('slayer','吸命の聖罰','🩸',3,A,'敵に罪2を刻み、神罰（基礎5）。与えた分だけHP回復（最大12）。',(a,b)=>{gain(b,'sin',2);heal(a,Math.min(12,smite(a,b,5,2)));},'rare','payoff',['sin','smite','heal']);
  add('slayer','聖鋼の大槌','🔨',3,A,'敵の盾を全て消費し、消費量の固定ダメージ（最大10）。敵に罪2を刻む。',(a,b)=>{force(b,Math.min(10,spend(b,'shield',b.shield)));gain(b,'sin',2);},'rare','setup',['shield','sin']);
  add('slayer','剥ぎ取りの陣','🏯',3,D,'敵の盾を3剥ぎ、剥いだ量と同じ盾を得る。装甲2。',(a,b)=>{gain(a,'shield',spend(b,'shield',3));gain(a,'armor',2);},'rare','payoff',['shield','armor']);
  add('slayer','竜の目覚め','🐲',3,A,'竜1体を召喚。敵に罪2を刻み、貫通3ダメージ。',(a,b)=>{summon(a,'dragon',1);gain(b,'sin',2);hit(a,b,3,true);},'rare','setup',['summon','sin','pierce']);
 
  // epic 5
  add('slayer','神殺しの軍勢','🪖',4,S,'精霊1体と幻獣1体を召喚。敵に罪4を刻み、HP2回復。',(a,b)=>{summon(a,'spirit',1);summon(a,'beast',1);gain(b,'sin',4);heal(a,2);},'epic','setup',['summon','sin','heal']);
- add('slayer','討神の号砲','🎺',4,A,'敵に罪4を刻み、神罰（基礎4）。',(a,b)=>{gain(b,'sin',4);smite(a,b,4,2);},'epic','payoff',['sin','smite']);
+ add('slayer','討神の号砲','🎺',4,A,'敵に罪4を刻み、神罰（基礎7）。',(a,b)=>{gain(b,'sin',4);smite(a,b,7,2);},'epic','payoff',['sin','smite']);
  add('slayer','剥がれの大剣','🗡️',4,A,'敵の軽減を全て剥ぎ、3ダメージ＋剥いだ軽減10％につき+3（最大+27）。貫通。',(a,b)=>{const cut=spend(b,'resist',b.resist);hit(a,b,3+Math.min(27,Math.floor(cut/10)*3),true);},'epic','payoff',['resist','pierce']);
- add('slayer','聖域の鎧','🏛️',3,D,'敵に罪2を刻み、神罰（基礎2）。盾8と装甲2。',(a,b)=>{gain(b,'sin',2);smite(a,b,2,2);gain(a,'shield',8);gain(a,'armor',2);},'epic','payoff',['sin','smite','shield','armor']);
+ add('slayer','聖域の鎧','🏛️',3,D,'敵に罪2を刻み、神罰（基礎5）。盾8と装甲2。',(a,b)=>{gain(b,'sin',2);smite(a,b,5,2);gain(a,'shield',8);gain(a,'armor',2);},'epic','payoff',['sin','smite','shield','armor']);
  add('slayer','不滅の誓約','📜',3,S,'精霊1体と不死者1体を召喚。HP3回復。敵に罪2を刻む。',(a,b)=>{summon(a,'spirit',1);summon(a,'undead',1);heal(a,3);gain(b,'sin',2);},'epic','setup',['summon','heal','sin']);
 
  // legend 2
- add('slayer','神殺しの大審判','⚖️',5,A,'敵に罪5を刻み、神罰（基礎5）。敵の盾を全て消費し、消費量だけ盾を得る（最大20）。',(a,b)=>{gain(b,'sin',5);smite(a,b,5,2);gain(a,'shield',Math.min(20,spend(b,'shield',b.shield)));},'legend','payoff',['sin','smite','shield']);
- add('slayer','聖竜の裁き','🐉',4,A,'竜1体を召喚。敵に罪4を刻み、貫通4ダメージ。神罰（基礎3）。',(a,b)=>{summon(a,'dragon',1);gain(b,'sin',4);hit(a,b,4,true);smite(a,b,3,2);},'legend','payoff',['summon','sin','pierce','smite']);
+ add('slayer','神殺しの大審判','⚖️',5,A,'敵に罪5を刻み、神罰（基礎8）。敵の盾を全て消費し、消費量だけ盾を得る（最大20）。',(a,b)=>{gain(b,'sin',5);smite(a,b,8,2);gain(a,'shield',Math.min(20,spend(b,'shield',b.shield)));},'legend','payoff',['sin','smite','shield']);
+ add('slayer','聖竜の裁き','🐉',4,A,'竜1体を召喚。敵に罪4を刻み、貫通4ダメージ。神罰（基礎6）。',(a,b)=>{summon(a,'dragon',1);gain(b,'sin',4);hit(a,b,4,true);smite(a,b,6,2);},'legend','payoff',['summon','sin','pierce','smite']);
 
  // ---- 邪神 20 (theme fiend): 自傷・負債・毒で自分に罪を積み、そのまま罪で殴る・守る・癒す ----
  // normal 6
