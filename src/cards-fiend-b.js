@@ -15,21 +15,21 @@ const FIEND_B_COUNT=50;
  const sinAt=(a,cap)=>clamp(a.sin,0,cap);
 
  // ---- ダメージ 17 (role support) ----
- add('罪縛りの鞭','🪢',1,A,'敵に4ダメージ。自分の罪1につき+1（最大+10）。',(a,b)=>hit(a,b,4+sinAt(a,10)),'normal','support',['sin','attack']);
- add('堕ちた爪','🦂',0,A,'敵に2ダメージ。自分の罪1につき+1（最大+4）。',(a,b)=>hit(a,b,2+sinAt(a,4)),'normal','support',['sin','attack']);
- add('影の重打','🔨',2,A,'敵に5ダメージ。自分の罪1につき+2（最大+10）。',(a,b)=>hit(a,b,5+sinAt(a,5)*2),'rare','support',['sin','attack']);
- add('咎人の拳','🥊',1,A,'敵に3ダメージ。自分に罪1。',(a,b)=>{hit(a,b,3);gain(a,'sin',1);},'normal','support',['sin','attack']);
- add('堕天の光矢','🏹',3,A,'敵に6ダメージ。自分の罪が5以上なら、さらに6ダメージ。',(a,b)=>{hit(a,b,6);if(a.sin>=5)hit(a,b,6);},'rare','support',['sin','attack']);
+ add('罪縛りの鞭','🪢',1,A,'敵に5ダメージ。自分の罪1につき+1（最大+10）。',(a,b)=>hit(a,b,5+sinAt(a,10)),'normal','support',['sin','attack']);
+ add('堕ちた爪','🦂',0,A,'敵に3ダメージ。自分の罪1につき+1（最大+4）。',(a,b)=>hit(a,b,3+sinAt(a,4)),'normal','support',['sin','attack']);
+ add('影の重打','🔨',2,A,'敵に6ダメージ。自分の罪1につき+2（最大+10）。',(a,b)=>hit(a,b,6+sinAt(a,5)*2),'rare','support',['sin','attack']);
+ add('咎人の拳','🥊',1,A,'敵に4ダメージ。自分に罪1。',(a,b)=>{hit(a,b,4);gain(a,'sin',1);},'normal','support',['sin','attack']);
+ add('堕天の光矢','🏹',3,A,'敵に7ダメージ。自分の罪が5以上なら、さらに7ダメージ。',(a,b)=>{hit(a,b,7);if(a.sin>=5)hit(a,b,7);},'rare','support',['sin','attack']);
  add('邪神の呼び声','📣',1,S,'敵に自分の罪1につき1ダメージ（最大8）。盾を貫く。',(a,b)=>{force(b,sinAt(a,8));},'normal','support',['sin','pierce']);
- add('深淵の一撃','🌑',5,A,'敵に12ダメージ。自分の罪1につき+2（最大+20）。',(a,b)=>hit(a,b,12+sinAt(a,10)*2),'epic','support',['sin','attack']);
- add('背信の刃','🗡️',2,A,'敵に8ダメージ。自分のHPが半分以下なら+4。',(a,b)=>hit(a,b,8+(a.hp<=a.max/2?4:0)),'rare','support',['attack','lowhp']);
- add('貪る闇','🦇',3,A,'敵に6ダメージ。与えた分だけ自分のHPを回復。自分に罪1。',(a,b)=>{const d=hit(a,b,6);heal(a,d);gain(a,'sin',1);},'rare','support',['sin','heal']);
- add('飢えの牙','🦷',1,A,'敵に4ダメージ。与えた分の半分（切り捨て）を回復。',(a,b)=>{const d=hit(a,b,4);heal(a,Math.floor(d/2));},'normal','support',['heal','attack']);
- add('罪人の断罪','⚖️',4,A,'敵に自分の罪×2ダメージ（最大30）。自分の罪を半分（端数切り捨て）にする。',(a,b)=>{hit(a,b,sinAt(a,15)*2);const s=sinAt(a,999);spend(a,'sin',s-Math.floor(s/2));},'legend','support',['sin','attack']);
- add('闇の雷','⚡',5,A,'敵に10ダメージ。自分の罪1につき+1（最大+20）。',(a,b)=>hit(a,b,10+sinAt(a,20)),'epic','support',['sin','attack']);
- add('虚無の穿孔','🕳️',4,A,'敵に8ダメージ（盾を貫く）。自分の罪1につき+1（最大+8）。',(a,b)=>hit(a,b,8+sinAt(a,8),true),'epic','support',['sin','pierce']);
- add('血と罪の契約','🩸',3,A,'自分のHPを3支払う（1未満にはならない）。敵に4ダメージ。自分の罪1につき+1（最大+10）。',(a,b)=>{payLife(a,3);hit(a,b,4+sinAt(a,10));},'epic','support',['sin','lifecost']);
- add('獄炎の一閃','🔥',2,A,'敵に6ダメージ。自分の罪が10以上なら盾を貫く。',(a,b)=>hit(a,b,6,a.sin>=10),'rare','support',['sin','pierce']);
+ add('深淵の一撃','🌑',5,A,'敵に14ダメージ。自分の罪1につき+2（最大+20）。',(a,b)=>hit(a,b,14+sinAt(a,10)*2),'epic','support',['sin','attack']);
+ add('背信の刃','🗡️',2,A,'敵に9ダメージ。自分のHPが半分以下なら+4。',(a,b)=>hit(a,b,9+(a.hp<=a.max/2?4:0)),'rare','support',['attack','lowhp']);
+ add('貪る闇','🦇',3,A,'敵に7ダメージ。与えた分だけ自分のHPを回復。自分に罪1。',(a,b)=>{const d=hit(a,b,7);heal(a,d);gain(a,'sin',1);},'rare','support',['sin','heal']);
+ add('飢えの牙','🦷',1,A,'敵に5ダメージ。与えた分の半分（切り捨て）を回復。',(a,b)=>{const d=hit(a,b,5);heal(a,Math.floor(d/2));},'normal','support',['heal','attack']);
+ add('罪人の断罪','⚖️',4,A,'敵に自分の罪×3ダメージ（最大45）。自分の罪を半分（端数切り捨て）にする。',(a,b)=>{hit(a,b,sinAt(a,15)*3);const s=sinAt(a,999);spend(a,'sin',s-Math.floor(s/2));},'legend','support',['sin','attack']);
+ add('闇の雷','⚡',5,A,'敵に12ダメージ。自分の罪1につき+1（最大+20）。',(a,b)=>hit(a,b,12+sinAt(a,20)),'epic','support',['sin','attack']);
+ add('虚無の穿孔','🕳️',4,A,'敵に10ダメージ（盾を貫く）。自分の罪1につき+1（最大+8）。',(a,b)=>hit(a,b,10+sinAt(a,8),true),'epic','support',['sin','pierce']);
+ add('血と罪の契約','🩸',3,A,'自分のHPを3支払う（1未満にはならない）。敵に6ダメージ。自分の罪1につき+1（最大+10）。',(a,b)=>{payLife(a,3);hit(a,b,6+sinAt(a,10));},'epic','support',['sin','lifecost']);
+ add('獄炎の一閃','🔥',2,A,'敵に7ダメージ。自分の罪が10以上なら盾を貫く。',(a,b)=>hit(a,b,7,a.sin>=10),'rare','support',['sin','pierce']);
  add('堕ちた神の裁き','🌩️',6,S,'敵に自分の罪×3ダメージ（最大45）。敵の盾を0にする。',(a,b)=>{force(b,sinAt(a,15)*3);spend(b,'shield',b.shield);},'legend','support',['sin','force']);
  add('冥府の大鎌','☠️',8,A,'敵に12＋自分の罪1につき+2（最大+60）。自分のHPを5支払う（1未満にはならない）。',(a,b)=>{hit(a,b,12+sinAt(a,30)*2);payLife(a,5);},'legend','support',['sin','lifecost']);
 
