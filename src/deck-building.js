@@ -120,7 +120,7 @@ const DECK_COMMON_ENGINE=Object.freeze(['魔力吸収','星の契約','時間停
 const DECK_SAFE_FALLBACK=Object.freeze(['魔力吸収','星の契約','時間停止','鉄壁の心得','戦士の覚醒','連撃','集中','再生の泉','未来の横領','呪縛','破滅の刻印','聖域','氷の障壁','反射結界','吸血の刃','精霊の加護','不死鳥','浄化','隕石召喚','貫通槍','雷鳴','竜の咆哮','炎の斬撃','月の癒し','処刑','防御税','強欲の罰','毒の呪印','解呪','魔力解放','強制節約','廃棄物発電','空っぽの王','墓地の巨人','小数点の悪魔','強制終了','奇数禁止令','素数裁判','健康税','恩を仇で返す','端数切り捨て','奇跡の端数','手札ルーレット','手札没収']);
 
 function deckPlanFor(theme,coreNames=[]){
- const confluence=typeof CONFLUENCE_PRESETS==='undefined'?null:CONFLUENCE_PRESETS.find(preset=>preset.core.length===6&&preset.core.every(name=>coreNames.includes(name)));
+ const confluence=[...(typeof CONFLUENCE_PRESETS==='undefined'?[]:CONFLUENCE_PRESETS),...(typeof MANA_PRESETS==='undefined'?[]:MANA_PRESETS)].find(preset=>preset.core.length===6&&preset.core.every(name=>coreNames.includes(name)));
  if(confluence)return {key:confluence.id,theme:confluence.theme,race:null,focus:confluence.focus,note:confluence.note,essential:[...confluence.core],support:[...confluence.support]};
  const names=new Set(coreNames),racePreset=typeof EXPANSION_PRESETS!=='undefined'?EXPANSION_PRESETS.find(preset=>preset.race&&preset.core.every(name=>names.has(name))):null;
  const key=racePreset?'summon-'+racePreset.race:DECK_PLANS[theme]?theme:'chain',plan=DECK_PLANS[key];
