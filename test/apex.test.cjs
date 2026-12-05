@@ -5,9 +5,12 @@ const root=path.resolve(__dirname,'..');
 const build=fs.readFileSync(path.join(root,'build.py'),'utf8');
 // Same module list as build.py, minus UI/app files. cards-apex.js is inserted right after cards-enabler2.js (not yet in build.py).
 const order=[...build.match(/scripts = \[(.*?)\]/s)[1].matchAll(/'([^']+\.js)'/g)].map(m=>m[1]).filter(f=>!/-ui\.js$|^fx\.js$|^app\.js$|^tab-sync\.js$/.test(f));
-const at=order.indexOf('cards-enabler2.js');
-assert.ok(at>=0,'cards-enabler2.js must be in build.py');
-order.splice(at+1,0,'cards-apex.js');
+// Once build.py lists cards-apex.js itself, the insertion below is skipped (no double load).
+if(!order.includes('cards-apex.js')){
+ const at=order.indexOf('cards-enabler2.js');
+ assert.ok(at>=0,'cards-enabler2.js must be in build.py');
+ order.splice(at+1,0,'cards-apex.js');
+}
 // persistence.js checks the catalog size and name uniqueness at load time. The APEX cards are not in CATALOG_SIZE yet,
 // so those two statements are removed for this test only (the source file is not changed).
 const guard=/if\(cards\.length!==CATALOG_SIZE\)throw Error\([^;]*\);if\(new Set\(cards\.map\(c=>c\.name\)\)\.size!==CATALOG_SIZE\)throw Error\('カード名が重複しています'\);/;
