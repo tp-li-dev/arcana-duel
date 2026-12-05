@@ -23,10 +23,10 @@ const HP_CARD_COUNT=32;
  add('heal','脈打つ城壁','🧱',2,D,'最大HP+8。その後、最大HPの10%（切り捨て）の盾。',a=>{growMax(a,8);gain(a,'shield',pct(a.max,10))},['hp','grow','shield'],'rare','setup');
  add('heal','満ちる潮','🌊',2,S,'最大HP+4。使用前にHPが最大なら2枚引く。',a=>{const full=a.hp>=a.max;growMax(a,4);if(full)draw(a,2)},['hp','grow','draw'],'rare','payoff');
  add('heal','巨人の血','💪',3,B,'最大HP+12。その後、攻撃力+（最大HPの20分の1、切り捨て、最大15）。',a=>{growMax(a,12);gain(a,'power',Math.min(15,Math.floor(a.max/20)))},['hp','grow','attack'],'epic','setup');
- add('heal','大樹の誓い','🌳',3,U,'最大HP+（5と最大HPの10%のうち大きい方）。HPを全回復。',a=>{const n=Math.max(5,pct(a.max,10));growMax(a,n);heal(a,a.max)},['hp','grow','heal'],'epic','setup');
+ add('heal','大樹の誓い','🌳',3,X,'最大HP+（5と最大HPの10%のうち大きい方）。HPを全回復。',a=>{const n=Math.max(5,pct(a.max,10));growMax(a,n);heal(a,a.max)},['hp','grow','heal'],'epic','setup');
  add('heal','再生の種','🌰',1,D,'最大HP+3。使用前にHPが最大の半分以下ならHP10回復。',a=>{const low=a.hp<=Math.floor(a.max/2);growMax(a,3);if(low)heal(a,10)},['hp','grow','heal'],'normal','payoff');
  add('heal','不死鳥の血','🔥',3,D,'現在HPの半分（切り捨て）を支払い、最大HP+10。不死鳥（通常攻撃の致死を1度HP1で耐える）。',a=>{payLife(a,Math.floor(a.hp/2));growMax(a,10);gain(a,'guard',1)},['hp','grow','guard'],'epic','setup');
- add('heal','命の大聖堂','⛪',5,U,'最大HP+30。HPを全回復。軽減40%。',a=>{growMax(a,30);heal(a,a.max);gain(a,'resist',40)},['hp','grow','heal','resist'],'legend','setup');
+ add('heal','命の大聖堂','⛪',5,X,'最大HP+30。HPを全回復。軽減40%。',a=>{growMax(a,30);heal(a,a.max);gain(a,'resist',40)},['hp','grow','heal','resist'],'legend','setup');
 
  // 10–18 HP→盾・資源への変換 (theme blood)
  add('blood','血の盾','🩸',0,D,'HPを4支払う。支払った量×2の盾。',a=>{const paid=payLife(a,4);gain(a,'shield',paid*2)},['hp','shield'],'normal','setup');
@@ -44,7 +44,7 @@ const HP_CARD_COUNT=32;
  add('blood','窮地の剣','⚔️',2,A,'8ダメージ。HPが最大の3分の1以下なら24ダメージ。',(a,b)=>{hit(a,b,a.hp<=Math.floor(a.max/3)?24:8)},['hp','attack'],'rare','payoff');
  add('blood','死に際の閃き','✨',1,S,'HPが最大の半分以下なら2枚引き魔力+1。それ以外は1枚引く。',a=>{if(a.hp<=Math.floor(a.max/2)){draw(a,2);mana(a,1)}else draw(a,1)},['hp','draw','energy'],'normal','payoff');
  add('blood','崖っぷち','🧗',2,D,'HPが最大の4分の1以下なら盾30、それ以外は盾8。',a=>{gain(a,'shield',a.hp<=Math.floor(a.max/4)?30:8)},['hp','shield'],'rare','payoff');
- add('blood','不屈の鼓動','💓',2,U,'HPが最大の半分以下なら軽減50%と再生3、それ以外は軽減20%。',a=>{if(a.hp<=Math.floor(a.max/2)){gain(a,'resist',50);gain(a,'regen',3)}else gain(a,'resist',20)},['hp','resist','heal'],'epic','payoff');
+ add('blood','不屈の鼓動','💓',2,X,'HPが最大の半分以下なら軽減50%と再生3、それ以外は軽減20%。',a=>{if(a.hp<=Math.floor(a.max/2)){gain(a,'resist',50);gain(a,'regen',3)}else gain(a,'resist',20)},['hp','resist','heal'],'epic','payoff');
  add('blood','逆境の聖域','🕊️',3,X,'HPが最大の3分の1以下ならHP25回復と盾25、それ以外は軽減30%。',a=>{if(a.hp<=Math.floor(a.max/3)){heal(a,25);gain(a,'shield',25)}else gain(a,'resist',30)},['hp','heal','shield','resist'],'epic','payoff');
  add('blood','瀕死の咆哮','📯',1,A,'失ったHP（最大HP−HP）の25%（切り捨て、最低3）ダメージ。',(a,b)=>{hit(a,b,Math.max(3,pct(lostHP(a),25)))},['hp','attack'],'normal','payoff');
  add('blood','満ちた杯','🏆',2,A,'HPが最大なら最大HPの25%（切り捨て）ダメージ、それ以外は6ダメージ。',(a,b)=>{hit(a,b,a.hp>=a.max?pct(a.max,25):6)},['hp','attack'],'rare','payoff');
@@ -55,7 +55,7 @@ const HP_CARD_COUNT=32;
  add('blood','苦痛の対価','🧾',2,B,'HPを8支払い、支払えたら攻撃力+5、盾8。',a=>{if(payLife(a,8)>0){gain(a,'power',5);gain(a,'shield',8)}},['hp','attack','shield'],'rare','setup');
  add('blood','脈動する傷','💠',2,D,'失ったHPの50%（切り捨て、最大40）の盾。HPが最大の半分以下なら最大HP+5。',a=>{const low=a.hp<=Math.floor(a.max/2);gain(a,'shield',Math.min(40,pct(lostHP(a),50)));if(low)growMax(a,5)},['hp','shield','grow'],'epic','payoff');
  add('blood','生贄の祭壇','🕯️',2,X,'HPを10支払い、支払えたら3枚引き魔力+2。',a=>{if(payLife(a,10)>0){draw(a,3);mana(a,2)}},['hp','draw','energy'],'epic','setup');
- add('blood','命の天秤','⚖️',3,U,'最大HPの20%（切り捨て）を支払い、支払えたら支払った量×2だけ最大HPを増やす（HPは回復しない）。同量の盾を得る。',a=>{const paid=payLife(a,pct(a.max,20));if(paid>0){const grown=growMax(a,paid*2,false);gain(a,'shield',grown)}},['hp','grow','shield'],'legend','setup');
+ add('blood','命の天秤','⚖️',3,X,'最大HPの20%（切り捨て）を支払い、支払えたら支払った量×2だけ最大HPを増やす（HPは回復しない）。同量の盾を得る。',a=>{const paid=payLife(a,pct(a.max,20));if(paid>0){const grown=growMax(a,paid*2,false);gain(a,'shield',grown)}},['hp','grow','shield'],'legend','setup');
 
  if(cards.length-start!==HP_CARD_COUNT)throw Error('HPコンボ篇の枚数が一致しません');
 }
