@@ -10,6 +10,7 @@ State: hp,max,shield,power,armor,poison,regen,weak,vuln,focus,reflect,boost,guar
 Helpers:
 - `hit(a,b,n,pierce=false)` normal attack incl power/focus/weak/vuln and shield, guard/reflect. returns HP loss.
 - `resist` (軽減%, cap 90) cuts every normal `hurt` by that percent (min 1 damage) after shield; `force` ignores it; halves at own turn start. `sin` (罪) has no innate effect; `smite(a,b,base,per=2,keep=false)` spends b.sin and deals base+sin*per via `force` (神罰).
+- `growMax(a,n,fill=true)` raises max HP mid-battle (fills HP too by default; per-battle only, not saved to profile); `shrinkMax(a,n)`; `payLife(a,n,keep=1)` pays HP via `force` but never below `keep` (returns HP paid). Low-HP conditions use `a.hp<=a.max/k`.
 - `force(target,n)` fixed true damage ignores shield/reflect/ordinary guard; forceGuard may prevent death. returns HP loss.
 - `hurt(target,n)` direct non-attack damage, ordinary guard applies.
 - `heal(a,n)` normal heal; legacy invertHeal sends full requested heal to foe as true damage; overheal converts overflow to shield. returns actual heal.

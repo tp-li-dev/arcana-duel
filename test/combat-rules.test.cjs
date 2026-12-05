@@ -51,3 +51,11 @@ test('resetEffects clears them and the AI sees them',()=>{
  assert.ok(r.run("fresh();(()=>{const b0=valueState(p,e);p.resist=50;return valueState(p,e)>b0})()"));
  assert.ok(r.run("fresh();(()=>{const b0=valueState(p,e);e.sin=5;return valueState(p,e)>b0})()"));
 });
+test('growMax raises max HP (and fills), shrinkMax and payLife stay sane',()=>{
+ const r=runtime();
+ assert.equal(r.run("fresh();p.hp=30;growMax(p,10);p.max+':'+p.hp"),'70:40');
+ assert.equal(r.run("fresh();p.hp=30;growMax(p,10,false);p.max+':'+p.hp"),'70:30');
+ assert.equal(r.run("fresh();shrinkMax(p,200);p.max+':'+p.hp"),'1:1');
+ assert.equal(r.run("fresh();p.hp=5;payLife(p,99);p.hp"),1,'payLife never kills');
+ assert.equal(r.run("fresh();growMax(p,Number.MAX_SAFE_INTEGER);Number.isSafeInteger(p.max)&&p.hp<=p.max"),true);
+});
