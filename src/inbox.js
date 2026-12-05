@@ -1,7 +1,7 @@
 /* Plain-data announcements, one-time compensation and a small live economy feed. */
 const INBOX_FEED_URL='./live/updates.json';
 const INBOX_MAX_FEED_BYTES=128*1024,INBOX_SYNC_INTERVAL=5*60*1000,INBOX_SYNC_TIMEOUT=5000;
-const INBOX_APOLOGY_ID='builtin:v4-apology',INBOX_KIT_ID='builtin:v4-kit-replenishment',INBOX_KIT_V3_ID='builtin:kit-revision-3',INBOX_ENABLER_ID='builtin:enabler-pack',INBOX_KIT_V4_ID='builtin:kit-revision-4',INBOX_ENABLER2_ID='builtin:enabler-pack-2',INBOX_UPDATE_ID='builtin:update-2026-12';
+const INBOX_APOLOGY_ID='builtin:v4-apology',INBOX_KIT_ID='builtin:v4-kit-replenishment',INBOX_KIT_V3_ID='builtin:kit-revision-3',INBOX_ENABLER_ID='builtin:enabler-pack',INBOX_KIT_V4_ID='builtin:kit-revision-4',INBOX_ENABLER2_ID='builtin:enabler-pack-2',INBOX_UPDATE_ID='builtin:update-2026-12',INBOX_UPDATE_BONUS_ID='builtin:update-2026-12-bonus';
 const LIVE_ECONOMY_BOUNDS=Object.freeze({singleCost:[1,100000],tenCost:[1,1000000],winBaseGems:[0,1000000],winGemsPerStage:[0,10000],winGemsCap:[0,1000000],winDust:[0,100000],winXP:[0,1000000],winPoints:[0,10000],lossGems:[0,1000000],lossDust:[0,100000],lossXP:[0,1000000],lossPoints:[0,10000],bossGems:[0,1000000],bossDust:[0,100000],bossXP:[0,1000000],bossPoints:[0,10000]});
 let inboxSyncPromise=null,inboxLastAttemptAt=0,inboxSyncCode='idle',inboxSyncStatus='端末内のお知らせ';
 const inboxKitRecipeCache=new Map();
@@ -77,6 +77,11 @@ function inboxMessages(state,now=Date.now()){
  }
  // Built into the app, never fed remotely. One gift for each player who has already played (wins or progress), so a brand-new profile starts with an empty inbox; the id keeps it single-claim.
  if((profile.wins||0)>0||(profile.stage||1)>1||state.claimedIds.includes(INBOX_UPDATE_ID))items.push({id:INBOX_UPDATE_ID,title:'大型アップデート記念：召喚の石と欠片をお届けします',body:'神殺し・邪神の2つの新しい系統（各100種類）、HPと最大HPを操る「HPコンボ篇」、コスト9以上の最上位カード、起点補完篇II、軽減%・罪・神罰といった新しい戦いのルール、そして難易度選択を追加しました。\n\nお祝いとして、召喚の石4,000と欠片500をお送りします。新しい系統の召喚は「召喚」画面でセットを選べます。\n\n受取は一度きりで、二重には付与されません。保存したデッキは変更しません。',rewards:{gems:4000,dust:500,points:0,cards:[]},kind:'update',alreadyCompleted:false});
+ if((profile.wins||0)>0||(profile.stage||1)>1||state.claimedIds.includes(INBOX_UPDATE_BONUS_ID)){
+  // Built into the app, never fed remotely. 神殺し・邪神の上位カード（エピック以上）を未所持分だけ付与する。
+  const godCards=cards.filter(card=>(card.edition==='slayer'||card.edition==='fiend')&&(card.rarity==='epic'||card.rarity==='legend')&&!isOwned(card.id)).map(card=>card.id);
+  items.push({id:INBOX_UPDATE_BONUS_ID,title:'【増量】大型アップデートのお詫びと記念：石3万・欠片3,000・神域の上位カード',body:'神殺し・邪神は思ったほど強くない、というご指摘を受け、お詫びと記念の増量分をお送りします。\n\n召喚の石30,000、欠片3,000、ポイント100に加え、神殺し・邪神のエピック以上のカードを、所持していないものすべて1枚ずつ付与します（所持済みは重ねません）。\n\n受取は一度きりで、二重には付与されません。保存したデッキは変更しません。',rewards:{gems:30000,dust:3000,points:100,cards:godCards},kind:'update',alreadyCompleted:false});
+ }
  for(const message of state.feed?.messages||[]){if(message.audience==='pre-v4'&&profile.originVersion>=4)continue;items.push({...message,id:'campaign:'+message.id,rewards:{...message.rewards,cards:[]},kind:'campaign'});}
  return items.map((item,index)=>{const receipt=state.receipts[item.id],claimed=state.claimedIds.includes(item.id)||!!item.alreadyCompleted,read=state.readIds.includes(item.id),upcoming=!!item.startsAt&&now<Date.parse(item.startsAt),expired=!!item.endsAt&&now>=Date.parse(item.endsAt),active=!upcoming&&!expired,rewards=receipt?{gems:receipt.gems,dust:receipt.dust,points:receipt.points,cards:[...receipt.cards]}:item.rewards,hasReward=!!(rewards.gems||rewards.dust||rewards.points||rewards.cards.length||item.kitIds?.length);return {...item,rewards,claimed,read,upcoming,expired,active,claimable:!claimed&&active&&hasReward,claimedAt:receipt?.claimedAt||0,index};}).sort((a,b)=>{const rank=item=>item.claimable?0:item.claimed?3:item.active?1:2;return rank(a)-rank(b)||Number(a.read)-Number(b.read)||a.index-b.index;});
 }

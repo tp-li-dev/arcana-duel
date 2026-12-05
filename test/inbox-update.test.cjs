@@ -41,3 +41,18 @@ test('a brand-new profile does not see the gift; a played one does',()=>{
  r.run('profile=freshProfile();');assert.equal(r.run("getInboxView().items.some(i=>i.id===INBOX_UPDATE_ID)"),false);
  r.run('profile.wins=1;');assert.equal(r.run("getInboxView().items.some(i=>i.id===INBOX_UPDATE_ID)"),true);
 });
+test('the bonus gift gives gems, dust, points and every unowned epic+ 神殺し/邪神 card once',()=>{
+ const r=runtime();r.run('saveProfile();');
+ const item=r.json('getInboxView().items.find(i=>i.id===INBOX_UPDATE_BONUS_ID)');
+ assert.ok(item&&item.claimable);
+ assert.deepEqual({g:item.rewards.gems,d:item.rewards.dust,p:item.rewards.points},{g:30000,d:3000,p:100});
+ assert.ok(item.rewards.cards.length>20,'cards '+item.rewards.cards.length);
+ assert.ok(r.json('(()=>{const ids=getInboxView().items.find(i=>i.id===INBOX_UPDATE_BONUS_ID).rewards.cards;return ids.every(id=>(cards[id].edition==="slayer"||cards[id].edition==="fiend")&&["epic","legend"].includes(cards[id].rarity))})()'));
+ const gems=r.run('profile.gems');
+ r.run('claimInboxMessage(INBOX_UPDATE_BONUS_ID)');
+ assert.equal(r.run('profile.gems'),gems+30000);
+ assert.ok(r.json(`${JSON.stringify(item.rewards.cards)}.every(id=>profile.owned.includes(id))`));
+ assert.throws(()=>r.run('claimInboxMessage(INBOX_UPDATE_BONUS_ID)'),/受取済み/);
+ r.run('profile=loadProfile(localStorage);');
+ assert.throws(()=>r.run('claimInboxMessage(INBOX_UPDATE_BONUS_ID)'),/受取済み/);
+});
