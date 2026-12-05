@@ -38,7 +38,7 @@ python3 build.py --check    # コミット済み生成物が src と一致する
 python3 build.py --package  # デプロイ用 zip を dist/ に作成
 ```
 JS の読み込み順（`build.py` の `scripts`、1 本のスクリプトに連結される）:
-`legacy-cards → engine → summons → cards-a → cards-b → cards-expansion → cards-confluence → cards-mana → cards-enabler → starter-kit-recipes → deck-building → persistence → battle-save → enemies → challenge → journey → inbox → strategy-ui → journey-ui → inbox-ui → tactics-ui → piles-ui → summon-ui → collection-ui → fx → challenge-ui → app`
+`legacy-cards → engine → summons → cards-a → cards-b → cards-expansion → cards-confluence → cards-mana → cards-enabler → cards-enabler2 → starter-kit-recipes → deck-building → persistence → battle-save → enemies → challenge → journey → inbox → strategy-ui → journey-ui → inbox-ui → tactics-ui → piles-ui → summon-ui → collection-ui → fx → challenge-ui → app`
 CSS は `styles.css` → `tactics.css`、HTML は `shell.html`、PWA は `pwa.js` / `sw-template.js`。すべて同一グローバルスコープなので、トップレベル識別子（カード種別定数 `A` `D` `B` `S` `X` `U` `R` を含む）の重複に注意。
 **カードを追加したら** `node scripts/draw-analysis.cjs --table` で前提表 `src/draw-assist-data.js`（引きの補正が使う生成物）を再生成してコミットする（古いと `test/draw-assist.test.cjs` が落ちる。詳細は `docs/draw-design.md`）。
 カード API と状態フィールドは `CONTRACT.md`、共鳴篇は `docs/confluence-design.md`、配信は `docs/live-updates.md`。

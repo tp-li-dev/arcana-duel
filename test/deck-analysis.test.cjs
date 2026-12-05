@@ -102,7 +102,7 @@ test('repair removes preset deficits when owned cards allow it, and reports hone
 test('starter kits come from the fixed revision-3 recipe list, never from the runtime repair path',()=>{
  const r=runtime();
  const rows=r.json(`(()=>{profile=freshProfile();return EXPANSION_PRESETS.map(pr=>{const core=pr.core.map(n=>cards.find(c=>c.name===n).id),fixed=starterKitRecipeIds(core,starterKitId(pr)),kit=buildStarterKitRecipe(core,pr.theme,starterKitId(pr));
-  return {name:pr.name,fixed:!!fixed,same:!!fixed&&JSON.stringify(fixed)===JSON.stringify(kit),len:kit.length,uniq:new Set(kit).size,core:core.every(id=>kit.includes(id)),low:kit.every(id=>id<4096)}})})()`);
+  return {name:pr.name,fixed:!!fixed,same:!!fixed&&JSON.stringify(fixed)===JSON.stringify(kit),len:kit.length,uniq:new Set(kit).size,core:core.every(id=>kit.includes(id)),low:kit.every(id=>id<(starterKitRevision(starterKitId(pr))===4?4395:4096))}})})()`);
  for(const row of rows){assert.ok(row.fixed&&row.same,row.name);assert.equal(row.len,24,row.name);assert.equal(row.uniq,24,row.name);assert.ok(row.core&&row.low,row.name);}
 });
 

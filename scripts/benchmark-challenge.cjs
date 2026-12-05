@@ -4,7 +4,7 @@
 // builds a combo on purpose. Usage: node scripts/benchmark-challenge.cjs [--seeds=12] [--growth] [--vows=a,b]
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
-const FILES=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','cards-confluence.js','cards-mana.js','cards-enabler.js','cards-hp.js','cards-slayer-a.js','cards-slayer-b.js','cards-fiend-a.js','cards-fiend-b.js','starter-kit-recipes.js','deck-building.js','persistence.js','battle-save.js','enemies.js','challenge.js','journey.js'];
+const FILES=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','cards-confluence.js','cards-mana.js','cards-enabler.js','cards-hp.js','cards-slayer-a.js','cards-slayer-b.js','cards-fiend-a.js','cards-fiend-b.js','cards-enabler2.js','starter-kit-recipes.js','deck-building.js','persistence.js','battle-save.js','enemies.js','challenge.js','journey.js'];
 function runtime(){
  const store=new Map();
  const ctx=vm.createContext({console,Date,Math,JSON,Uint32Array,crypto:require('node:crypto').webcrypto,localStorage:{getItem:key=>store.has(key)?store.get(key):null,setItem:(key,value)=>store.set(key,String(value)),removeItem:key=>store.delete(key)}});
