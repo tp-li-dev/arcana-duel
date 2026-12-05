@@ -9,7 +9,7 @@ const root=path.resolve(__dirname,'..');
 function runtime(){
  const store=new Map();
  const ctx=vm.createContext({console,Date,Math,JSON,crypto:require('node:crypto').webcrypto,localStorage:{getItem:key=>store.get(key)||null,setItem:(key,value)=>store.set(key,value)}});
- for(const file of ['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','cards-confluence.js','cards-mana.js','persistence.js','deck-building.js','deck-analysis.js'])vm.runInContext(fs.readFileSync(path.join(root,'src',file),'utf8'),ctx,{filename:file});
+ for(const file of ['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','cards-confluence.js','cards-mana.js','cards-enabler.js','persistence.js','deck-building.js','deck-analysis.js'])vm.runInContext(fs.readFileSync(path.join(root,'src',file),'utf8'),ctx,{filename:file});
  vm.runInContext(`
  initializeCatalog();profile=freshProfile();
  function referenceKit(coreIds,theme){const permitted=new Set([...Array.from({length:112},(_,i)=>i),...coreIds]),ids=[],add=id=>{if(permitted.has(id)&&cards[id]&&!ids.includes(id)&&ids.length<24)ids.push(id)};for(const id of coreIds)add(id);for(const id of [7,9,18,15,8,0,1,3,13,20,24,25])add(id);for(const c of cards.slice(0,112).filter(c=>c.theme===theme))add(c.id);for(const id of BASE_DECK)add(id);for(let id=0;id<112;id++)add(id);return ids;}
