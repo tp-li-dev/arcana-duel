@@ -623,6 +623,10 @@ label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color:
 
       <section id="view-growth" class="view" aria-labelledby="growth-heading" hidden>
         <div class="view-heading"><div><p class="eyebrow">THE AWAKENING</p><h1 id="growth-heading">術師の覚醒</h1></div><p class="heading-note">積み重ねた戦いが、次の力になる。</p></div>
+        <div id="growth-stats" class="growth-stats"></div>
+        <div class="section-caption"><h2>PERMANENT UPGRADES</h2><span>強化は次の対戦から</span></div>
+        <p id="growth-note" class="growth-note">強化の上限なし · 1 Pt＝1段階 · 勝利5 Pt／節目10 Pt／敗北2 Pt</p>
+        <div id="growth-upgrades" class="growth-upgrades"></div>
         <section class="journey-hub" aria-labelledby="journey-heading">
           <div class="journey-heading"><div><p class="eyebrow">DAILY JOURNEY</p><h2 id="journey-heading">日々の挑戦</h2></div><button id="journey-claim-all" class="btn-secondary" type="button" data-journey-action="claim-all" disabled>まとめて受け取る</button></div>
           <div id="journey-login" class="journey-login panel"></div>
@@ -638,10 +642,6 @@ label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color:
           </div>
           <details id="journey-loadout" class="details-panel journey-loadout"><summary><span>称号と加護</span><span id="journey-loadout-summary" class="journey-loadout-summary">未装備</span><span class="details-chevron" aria-hidden="true">⌄</span></summary><div class="details-content"><p class="journey-equipment-note">称号と加護をそれぞれ1つ装備。加護は次の対戦から有効です。</p><div class="journey-equipment-grid"><div class="journey-equipment"><label>称号<select id="journey-title-select" aria-describedby="journey-title-preview"><option value="">称号なし</option></select></label><p id="journey-title-preview" class="journey-equipment-preview"></p><button type="button" class="btn-secondary" id="journey-equip-title" data-journey-action="equip-title">称号を装備</button></div><div class="journey-equipment"><label>加護<select id="journey-blessing-select" aria-describedby="journey-blessing-preview"><option value="">加護なし</option></select></label><p id="journey-blessing-preview" class="journey-equipment-preview"></p><button type="button" class="btn-secondary" id="journey-equip-blessing" data-journey-action="equip-blessing">加護を装備</button></div></div></div></details>
         </section>
-        <div id="growth-stats" class="growth-stats"></div>
-        <div class="section-caption"><h2>PERMANENT UPGRADES</h2><span>強化は次の対戦から</span></div>
-        <p id="growth-note" class="growth-note">強化の上限なし · 1 Pt＝1段階 · 勝利5 Pt／節目10 Pt／敗北2 Pt</p>
-        <div id="growth-upgrades" class="growth-upgrades"></div>
         <div class="panel save-panel"><div><p class="eyebrow">YOUR JOURNEY</p><h2>データの引き継ぎ</h2><p>別の端末でも、集めたカードと育成を続けられます。</p></div><div class="save-actions"><button id="export-save" class="btn-secondary" type="button">セーブを書き出す</button><button id="import-save" class="btn-secondary" type="button">セーブを読み込む</button><input id="import-file" type="file" accept="application/json,.json" hidden></div></div>
       <div class="panel" id="pwa-panel"><h2>アプリとして使う</h2><p id="pwa-status" role="status">オフライン機能を確認中…</p><div class="pwa-actions"><button id="pwa-install" class="btn-primary" type="button">ホーム画面に追加</button><button id="pwa-update" class="btn-secondary" type="button" hidden>更新版を適用</button></div><p id="pwa-help" hidden>iPhone / iPad：Safariの共有メニューから「ホーム画面に追加」。Android / PC：ブラウザのメニューからアプリをインストール。</p></div></section>
     </main>
