@@ -99,11 +99,11 @@ test('repair removes preset deficits when owned cards allow it, and reports hone
  assert.equal(out.none.length,out.ids.length);
 });
 
-test('fixed starter-kit recipes never use the repair path',()=>{
+test('starter kits come from the fixed revision-3 recipe list, never from the runtime repair path',()=>{
  const r=runtime();
- const rows=r.json(`(()=>{profile=freshProfile();return EXPANSION_PRESETS.map(pr=>{const core=pr.core.map(n=>cards.find(c=>c.name===n).id),kit=buildStarterKitRecipe(core,pr.theme),raw=strategicDeckBuild(pr.theme,pr.core.map(n=>n),24,()=>true,()=>0);
-  return {name:pr.name,same:JSON.stringify(kit)===JSON.stringify(strategicDeckBuild(pr.theme,core.map(id=>cards[id].name),24,()=>true,()=>0,{repair:false}))}})})()`);
- for(const row of rows)assert.ok(row.same,row.name);
+ const rows=r.json(`(()=>{profile=freshProfile();return EXPANSION_PRESETS.map(pr=>{const core=pr.core.map(n=>cards.find(c=>c.name===n).id),fixed=starterKitRecipeIds(core,starterKitId(pr)),kit=buildStarterKitRecipe(core,pr.theme,starterKitId(pr));
+  return {name:pr.name,fixed:!!fixed,same:!!fixed&&JSON.stringify(fixed)===JSON.stringify(kit),len:kit.length,uniq:new Set(kit).size,core:core.every(id=>kit.includes(id)),low:kit.every(id=>id<4096)}})})()`);
+ for(const row of rows){assert.ok(row.fixed&&row.same,row.name);assert.equal(row.len,24,row.name);assert.equal(row.uniq,24,row.name);assert.ok(row.core&&row.low,row.name);}
 });
 
 test('recommendations use owned cards, keep the player\'s payoffs, and say so when no source is owned',()=>{

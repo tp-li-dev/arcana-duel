@@ -6,7 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const source = path.join(__dirname, '..', 'src');
-const modules = ['legacy-cards.js', 'engine.js', 'summons.js', 'cards-a.js', 'cards-b.js', 'cards-expansion.js', 'cards-confluence.js','cards-mana.js', 'cards-enabler.js', 'deck-building.js', 'persistence.js','journey.js'];
+const modules = ['legacy-cards.js', 'engine.js', 'summons.js', 'cards-a.js', 'cards-b.js', 'cards-expansion.js', 'cards-confluence.js','cards-mana.js', 'cards-enabler.js', 'starter-kit-recipes.js','deck-building.js', 'persistence.js','journey.js'];
 const sourceText = modules.map(name => fs.readFileSync(path.join(source, name), 'utf8')).join('\n');
 function runtime(initial = {}) {
   const data = new Map(Object.entries(initial));

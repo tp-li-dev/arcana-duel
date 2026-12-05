@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
-const FILES=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','cards-confluence.js','deck-building.js','persistence.js','battle-save.js','draw-assist-data.js','draw-assist.js'];
+const FILES=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','cards-confluence.js','starter-kit-recipes.js','deck-building.js','persistence.js','battle-save.js','draw-assist-data.js','draw-assist.js'];
 function load(){
  const memory=new Map(),flags={failSet:false,failRemove:false,toasts:[]};
  const localStorage={getItem:k=>memory.has(k)?memory.get(k):null,setItem(k,v){if(flags.failSet)throw Error('quota');memory.set(k,String(v));},removeItem(k){if(flags.failRemove)throw Error('blocked');memory.delete(k);}};

@@ -7,7 +7,7 @@ const GACHA_HISTORY_LIMIT=200;
 // New catalog IDs and preferences must not be normalized away by an older open tab.
 const SAVE_KEY='arcana-nexus-4000-v5', V4_SAVE_KEY='arcana-nexus-4000-v4', PREVIOUS_SAVE_KEY='arcana-nexus-4000-v3', EARLIER_SAVE_KEY='arcana-nexus-4000-v2', ORIGINAL_SAVE_KEY='arcana-nexus-400-v1', LEGACY_KEY='arcana-ascension-1';
 const UPGRADE_KEYS=Object.freeze(['hp','power','shield','energy']);
-const STARTER_KIT_REVISION=2;
+const STARTER_KIT_REVISION=3;
 const ECONOMY_DEFAULTS=Object.freeze({singleCost:50,tenCost:400,urPity:20,startingGems:2400,migrationGift:800,rarityRates:Object.freeze({normal:40,rare:30,epic:22,legend:8}),winBaseGems:1200,winGemsPerStage:20,winGemsCap:2000,winDust:120,winXP:150,winPoints:5,lossGems:300,lossDust:40,lossXP:50,lossPoints:2,bossEvery:5,bossGems:2400,bossDust:300,bossXP:250,bossPoints:10,startingKits:2,kitEveryWins:2});
 const LIVE_ECONOMY_KEYS=Object.freeze(['singleCost','tenCost','winBaseGems','winGemsPerStage','winGemsCap','winDust','winXP','winPoints','lossGems','lossDust','lossXP','lossPoints','bossGems','bossDust','bossXP','bossPoints']);
 const ECONOMY=Object.freeze(Object.defineProperties({},Object.fromEntries(Object.entries(ECONOMY_DEFAULTS).map(([key,value])=>[key,{enumerable:true,get:()=>LIVE_ECONOMY_KEYS.includes(key)&&typeof liveEconomyValue==='function'?liveEconomyValue(key,value):value}]))));
@@ -104,7 +104,7 @@ function claimStarterKit(selection){
  const preset=starterKitPreset(selection);if(!preset)throw Error('受け取る構築セットを選んでください');const kitId=starterKitId(preset),upgraded=(profile.claimedKits||[]).includes(kitId);
  if(upgraded&&profile.kitRevisions?.[kitId]===STARTER_KIT_REVISION)throw Error('この構築セットは受取済みです');if(!upgraded&&getStarterKitStatus().newAvailable<1)throw Error('構築セットは2勝ごとに追加で受け取れます');
  const coreIds=preset.core.map(name=>cards.find(c=>c.name===name)?.id);if(coreIds.length!==6||coreIds.some(id=>!Number.isInteger(id)))throw Error('構築セットのカードを確認してください');
- const deck=buildStarterKitRecipe(coreIds,preset.theme);if(deck.length!==24||new Set(deck).size!==24||deck.some(id=>!Number.isInteger(id)||!cards[id]))throw Error('構築済みデッキに必要なカードがありません');
+ const deck=buildStarterKitRecipe(coreIds,preset.theme,kitId);if(deck.length!==24||new Set(deck).size!==24||deck.some(id=>!Number.isInteger(id)||!cards[id]))throw Error('構築済みデッキに必要なカードがありません');
  const ids=[...deck],grantedIDs=ids.filter(id=>!isOwned(id)),dust=upgraded?0:Math.min(1e9-profile.dust,ids.filter(id=>isOwned(id)).reduce((sum,id)=>sum+RARITIES[cards[id].rarity].dust,0));
  return profileTransaction(()=>{profile.owned.push(...grantedIDs);profile.dust+=dust;if(!upgraded)profile.claimedKits=[...(profile.claimedKits||[]),kitId];profile.kitRevisions={...(profile.kitRevisions||{}),[kitId]:STARTER_KIT_REVISION};return {id:kitId,theme:preset.theme,name:preset.name,cards:ids,grantedIDs,dust,deck,upgraded,remaining:getStarterKitStatus().available};});
 }

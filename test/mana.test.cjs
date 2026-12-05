@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
-const modules=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','cards-confluence.js','cards-mana.js','cards-enabler.js','deck-building.js','persistence.js','journey.js'];
+const modules=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','cards-confluence.js','cards-mana.js','cards-enabler.js','starter-kit-recipes.js','deck-building.js','persistence.js','journey.js'];
 function runtime(){
  const data=new Map(),storage={getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,String(value)),removeItem:key=>data.delete(key)};
  const ctx=vm.createContext({console,Date,Math,JSON,crypto:require('node:crypto').webcrypto,localStorage:storage});
@@ -124,7 +124,7 @@ test('4048-card saves load unchanged: owned cards, decks, claimed kits and revis
  assert.deepEqual(loaded.owned.filter(id=>id>=400),[400,3999,4000,4047]);assert.ok(loaded.owned.every(id=>id<4048));assert.ok(!loaded.owned.some(id=>id>=4048));
  assert.deepEqual(loaded.decks[0].cards,[0,112,399,400,3999,4000,4047]);assert.deepEqual(loaded.favorites,[4047]);
  for(const key of ['gems','dust','points','wins','pity'])assert.equal(loaded[key],old[key]);
- assert.deepEqual(loaded.claimedKits,['confluence-chimera','summon']);assert.equal(loaded.kitRevisions['confluence-chimera'],2);
+ assert.deepEqual(loaded.claimedKits,['confluence-chimera','summon']);assert.equal(loaded.kitRevisions['confluence-chimera'],undefined,'revision-2 receipts do not count as the current revision, so the improved kit is offered once');
  assert.equal(loaded.history.length,1);
  // The profile round-trips through storage and can still claim every new mana kit.
  r.run('localStorage.setItem(SAVE_KEY,JSON.stringify(validateProfile('+JSON.stringify(old)+')));profile=loadProfile(localStorage);profile.wins=100;');
