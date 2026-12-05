@@ -33,7 +33,7 @@ function runtime(options={}){
   modal(title,body,actions){node('modal-title').textContent=title;node('modal-body').innerHTML=body;node('modal').open=true;state.actions=actions},
   toast:message=>state.toasts.push(message),refreshAll(){state.refreshes++;vm.runInContext('renderInboxBadge()',context)},renderHeader(){vm.runInContext('renderInboxBadge()',context)},
   renderGacha(){state.renderedViews.push('gacha')},renderGrowth(){state.renderedViews.push('growth')},renderBattle(){throw Error('Sync must not render battle')},renderDecks(){throw Error('Sync must not render an unfinished deck')},
-  window:{addEventListener:(event,callback)=>{if(!events.has(event))events.set(event,[]);events.get(event).push(callback)}}
+  window:{matchMedia:options.wide?()=>({matches:true}):undefined,addEventListener:(event,callback)=>{if(!events.has(event))events.set(event,[]);events.get(event).push(callback)}}
  });
  vm.runInContext(source,context);
  return{state,nodes,events,view,run:code=>vm.runInContext(code,context),html:()=>node('modal-body').innerHTML,action:label=>state.actions.find(action=>action.label===label||action.label.startsWith(label)),ids:()=>[...node('modal-body').innerHTML.matchAll(/data-inbox-message="([^"]+)"/g)].map(match=>match[1])};
@@ -151,4 +151,29 @@ test('successful feed sync refreshes visible prices and reward rates while prese
   assert.equal(r.html(),'<p>確認中のカード</p>');assert.equal(r.run('JSON.stringify({battle,draft,draftName,draftDirty})'),before);
   assert.equal(r.state.refreshes,0);
  }
+});
+
+test('wide screens show list and detail together, previewing the first row without marking it read',()=>{
+ const r=runtime({wide:true});r.run('showInbox()');
+ assert.deepEqual(r.ids(),['gift','news','read','received']);assert.match(r.html(),/class="inbox-split"/);
+ assert.match(r.html(),/これまで遊んでくれてありがとう/);assert.deepEqual(r.state.reads,[]);
+ assert.match(r.html(),/inbox-item is-ready is-active/);assert.equal(r.action('プレゼントを受け取る').disabled,false);
+ assert.equal(r.html().split('新着を確認').length<=3,true);
+});
+
+test('wide screens keep the list on selection, mark only that notice read and claim from the detail pane once',()=>{
+ const r=runtime({wide:true});r.run('showInbox();inboxClick({dataset:{inboxMessage:"news"}})');
+ assert.deepEqual(r.state.reads,['news']);assert.deepEqual(r.ids(),['gift','news','read','received']);
+ assert.match(r.html(),/新しい機能が届きました/);assert.equal(r.action('プレゼントを受け取る'),undefined);
+ assert.equal(r.action('まとめて受取').disabled,false);
+ r.run('inboxClick({dataset:{inboxMessage:"gift"}})');r.action('プレゼントを受け取る').run();
+ assert.deepEqual(r.state.claims,['gift']);assert.equal(r.action('受取済み').disabled,true);
+ r.run('receiveInboxReward("gift")');assert.deepEqual(r.state.claims,['gift']);assert.equal(r.run('profile.gems'),20010);
+});
+
+test('wide screens still surface read-save failures and escape content',()=>{
+ const items=fixtures();items[2].title='<img src=x>';
+ const r=runtime({wide:true,items});r.state.failRead=true;r.run('showInboxMessage("gift")');
+ assert.match(r.html(),/role="alert">既読を保存できません/);assert.match(r.html(),/&lt;img/);assert.doesNotMatch(r.html(),/<img/);
+ const empty=runtime({wide:true,items:[]});empty.run('showInbox()');assert.match(empty.html(),/お知らせを選ぶと/);assert.equal(empty.action('まとめて受取'),undefined);
 });

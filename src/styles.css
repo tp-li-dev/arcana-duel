@@ -393,3 +393,14 @@ label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color:
 @keyframes hp-float { 0% { opacity: 0; transform: translateY(6px); } 15% { opacity: 1; } 100% { opacity: 0; transform: translateY(-26px); } }
 .combatant.is-hit { animation: hit-shake .4s; }
 @keyframes hit-shake { 0%,100% { transform: none; } 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+/* Inbox two-pane layout (wide screens): list on the left, selected notice on the right. */
+@media (min-width: 900px) {
+  .modal:has(.inbox-split) { width: min(980px, calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px) - 48px)); }
+  .inbox-split { display: grid; grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); gap: 0; margin: -4px; min-height: min(440px, 52dvh); }
+  .inbox-pane { min-width: 0; padding: 4px 18px; }
+  .inbox-pane-list { padding-left: 4px; border-right: 1px solid var(--line); }
+  .inbox-pane-detail { padding-right: 4px; }
+  .inbox-pane-detail .inbox-detail-title { margin-top: 4px; }
+  .inbox-item.is-active { border-color: var(--violet); box-shadow: inset 3px 0 0 var(--violet); background: var(--violet-tint); }
+  .inbox-item.is-active.is-ready { border-color: var(--gold); box-shadow: inset 3px 0 0 var(--gold); background: var(--gold-tint); }
+}

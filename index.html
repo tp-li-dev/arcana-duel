@@ -407,6 +407,17 @@ label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color:
 @keyframes hp-float { 0% { opacity: 0; transform: translateY(6px); } 15% { opacity: 1; } 100% { opacity: 0; transform: translateY(-26px); } }
 .combatant.is-hit { animation: hit-shake .4s; }
 @keyframes hit-shake { 0%,100% { transform: none; } 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+/* Inbox two-pane layout (wide screens): list on the left, selected notice on the right. */
+@media (min-width: 900px) {
+  .modal:has(.inbox-split) { width: min(980px, calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px) - 48px)); }
+  .inbox-split { display: grid; grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); gap: 0; margin: -4px; min-height: min(440px, 52dvh); }
+  .inbox-pane { min-width: 0; padding: 4px 18px; }
+  .inbox-pane-list { padding-left: 4px; border-right: 1px solid var(--line); }
+  .inbox-pane-detail { padding-right: 4px; }
+  .inbox-pane-detail .inbox-detail-title { margin-top: 4px; }
+  .inbox-item.is-active { border-color: var(--violet); box-shadow: inset 3px 0 0 var(--violet); background: var(--violet-tint); }
+  .inbox-item.is-active.is-ready { border-color: var(--gold); box-shadow: inset 3px 0 0 var(--gold); background: var(--gold-tint); }
+}
 
 /* Battle controls keep the same footprint as cards enter and leave the hand. */
 .tactics-tools { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 2px 0 8px; }
@@ -2723,28 +2734,44 @@ function inboxStatusHTML(view){
  const checked=inboxDateLabel(view.lastCheckedAt);
  return '<div class="inbox-sync"><div class="inbox-sync-copy" role="status"><span>'+esc(status)+'</span>'+(checked?'<small>最終確認 '+checked+'（日本時間）</small>':'')+'</div><button type="button" class="btn-secondary" data-inbox-action="sync" '+(inboxSyncBusy?'disabled':'')+'>'+(inboxSyncBusy?'確認中…':'新着を確認')+'</button></div>';
 }
-function inboxListHTML(view){
+function inboxWide(){try{return !!(typeof window!=='undefined'&&window.matchMedia?.('(min-width: 900px)').matches);}catch{return false;}}
+function inboxListHTML(view,activeId=''){
  const items=orderedInboxItems(view.items),pages=Math.max(1,Math.ceil(items.length/INBOX_PAGE_SIZE));
  inboxPage=Number.isFinite(inboxPage)?Math.max(0,Math.min(pages-1,Math.floor(inboxPage))):0;
  const shown=items.slice(inboxPage*INBOX_PAGE_SIZE,(inboxPage+1)*INBOX_PAGE_SIZE);
  const summary=[view.claimableCount?'受取可能 '+view.claimableCount+'件':'',view.unreadCount?'未読 '+view.unreadCount+'件':''].filter(Boolean).join(' · ')||'新しいお知らせはありません';
  const rows=shown.map(item=>{
   const state=inboxItemState(item),reward=inboxRewardChips(item.rewards);
-  return '<button type="button" class="inbox-item '+(item.claimable?'is-ready':item.claimed?'is-claimed':!item.read?'is-unread':'')+'" data-inbox-message="'+esc(item.id)+'" aria-label="'+esc(item.title)+'、'+state+'"><span class="inbox-item-heading"><span class="inbox-item-state">'+state+'</span><strong>'+esc(item.title)+'</strong></span>'+(reward?'<span class="inbox-rewards">'+reward+'</span>':'')+'<span class="inbox-item-arrow" aria-hidden="true">›</span></button>';
+  return '<button type="button" class="inbox-item '+(item.claimable?'is-ready':item.claimed?'is-claimed':!item.read?'is-unread':'')+(item.id===activeId?' is-active':'')+'" '+(item.id===activeId?'aria-current="true" ':'')+'data-inbox-message="'+esc(item.id)+'" aria-label="'+esc(item.title)+'、'+state+'"><span class="inbox-item-heading"><span class="inbox-item-state">'+state+'</span><strong>'+esc(item.title)+'</strong></span>'+(reward?'<span class="inbox-rewards">'+reward+'</span>':'')+'<span class="inbox-item-arrow" aria-hidden="true">›</span></button>';
  }).join('');
  const pagination=pages>1?'<div class="inbox-pagination"><button type="button" class="btn-secondary" data-inbox-page="-1" '+(inboxPage===0?'disabled':'')+'>前へ</button><span>'+(inboxPage+1)+' / '+pages+'</span><button type="button" class="btn-secondary" data-inbox-page="1" '+(inboxPage>=pages-1?'disabled':'')+'>次へ</button></div>':'';
  return '<div class="inbox-view" data-inbox-root="list">'+inboxActionErrorHTML()+'<p class="inbox-summary">'+summary+'</p>'+inboxStatusHTML(view)+'<div class="inbox-list">'+(rows||'<p class="inbox-empty">今はお知らせがありません。<br>届いたプレゼントもここで受け取れます。</p>')+'</div>'+pagination+'</div>';
 }
-function inboxDetailHTML(item,view){
+function inboxDetailHTML(item,view,withStatus=true){
  const rewards=inboxRewardChips(item.rewards),cardIds=Array.isArray(item.rewards?.cards)?[...new Set(item.rewards.cards)]:[];
  const rewardCards=cardIds.length?'<details class="inbox-card-details"><summary>対象カード '+cardIds.length.toLocaleString()+'種類を確認</summary><div class="inbox-card-names">'+cardIds.map(id=>'<span>'+esc(typeof cards!=='undefined'&&cards[id]?cards[id].name:'カード '+id)+'</span>').join('')+'</div></details>':'';
  const date=item.expired?'受取期限は終了しました':item.upcoming?'配布開始 '+inboxDateLabel(item.startsAt):item.endsAt&&!item.claimed?'受取期限 '+inboxDateLabel(item.endsAt)+'（日本時間）':'';
- return '<div class="inbox-view" data-inbox-root="detail">'+inboxActionErrorHTML()+'<p class="inbox-detail-state '+(item.claimable?'is-ready':'')+'">'+inboxItemState(item)+'</p><h3 class="inbox-detail-title">'+esc(item.title)+'</h3><p class="inbox-message-body">'+esc(item.body)+'</p>'+(rewards?'<section class="inbox-gifts" aria-label="プレゼント"><span class="inbox-gifts-title">'+(item.claimed?'受け取ったプレゼント':'プレゼント')+'</span><div class="inbox-rewards">'+rewards+'</div>'+rewardCards+'</section>':'')+(date?'<p class="inbox-expiry">'+esc(date)+'</p>':'')+inboxStatusHTML(view)+'</div>';
+ return '<div class="inbox-view" data-inbox-root="detail">'+inboxActionErrorHTML()+'<p class="inbox-detail-state '+(item.claimable?'is-ready':'')+'">'+inboxItemState(item)+'</p><h3 class="inbox-detail-title">'+esc(item.title)+'</h3><p class="inbox-message-body">'+esc(item.body)+'</p>'+(rewards?'<section class="inbox-gifts" aria-label="プレゼント"><span class="inbox-gifts-title">'+(item.claimed?'受け取ったプレゼント':'プレゼント')+'</span><div class="inbox-rewards">'+rewards+'</div>'+rewardCards+'</section>':'')+(date?'<p class="inbox-expiry">'+esc(date)+'</p>':'')+(withStatus?inboxStatusHTML(view):'')+'</div>';
 }
+function inboxSplitHTML(view,item){
+ const detail=item?inboxDetailHTML(item,view,false):'<div class="inbox-view" data-inbox-root="detail"><p class="inbox-empty">お知らせを選ぶと、ここに内容が表示されます。</p></div>';
+ return '<div class="inbox-split"><div class="inbox-pane inbox-pane-list">'+inboxListHTML(view,item?.id||'')+'</div><div class="inbox-pane inbox-pane-detail">'+detail+'</div></div>';
+}
+function inboxClaimAction(item){return {label:item.claimed?'受取済み':item.expired?'受取期限終了':item.upcoming?'配布前':'プレゼントを受け取る',primary:true,disabled:!item.claimable,close:false,run:()=>receiveInboxReward(item.id)};}
 function renderInboxModal(){
  const view=getInboxView();renderInboxBadge(view);
  const selected=view.items.find(item=>item.id===inboxSelectedId);
  if(inboxSelectedId&&!selected)inboxSelectedId='';
+ if(inboxWide()){
+  // Two panes: the list stays visible. Without a selection the first row is only previewed (never marked read).
+  const ordered=orderedInboxItems(view.items),pages=Math.max(1,Math.ceil(ordered.length/INBOX_PAGE_SIZE));
+  inboxPage=Number.isFinite(inboxPage)?Math.max(0,Math.min(pages-1,Math.floor(inboxPage))):0;
+  const shown=selected||ordered[inboxPage*INBOX_PAGE_SIZE]||null;
+  const actions=[{label:'閉じる'}];
+  if(shown&&(shown.claimable||inboxRewardChips(shown.rewards)))actions.push(inboxClaimAction(shown));
+  if(view.claimableCount>0&&!(view.claimableCount===1&&shown?.claimable))actions.push({label:'まとめて受取 · '+view.claimableCount+'件',primary:!shown||!shown.claimable,disabled:!view.claimableCount,close:false,run:()=>receiveInboxReward()});
+  modal('受信箱',inboxSplitHTML(view,shown),actions);return;
+ }
  if(selected){
   const actions=[{label:'一覧へ',close:false,run:()=>{inboxSelectedId='';inboxActionError='';renderInboxModal();$('modal').scrollTop=0;}}];
   if(selected.claimable||inboxRewardChips(selected.rewards))actions.push({label:selected.claimed?'受取済み':selected.expired?'受取期限終了':selected.upcoming?'配布前':'プレゼントを受け取る',primary:true,disabled:!selected.claimable,close:false,run:()=>receiveInboxReward(selected.id)});
