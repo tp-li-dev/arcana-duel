@@ -98,7 +98,7 @@ function applyEnemyProfile(raw,stage){
  }
  return pr;
 }
-function enemyAIDepth(){const pr=battle?.enemyProfile;return pr&&battle.stage>=4?2:1;}
+function enemyAIDepth(){const pr=battle?.enemyProfile;return pr&&(battle.stage>=4||battle.difficulty>=2)?2:1;}
 // Extra, archetype-flavoured value on top of valueState. Also a shared "stay alive" urge.
 function enemyAIBias(me,foe){
  const pr=battle?.enemyProfile;if(!pr||me!==e)return 0;
