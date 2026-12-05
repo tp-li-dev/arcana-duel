@@ -38,7 +38,7 @@ function requestPull(count){
 }
 async function pull(count){
  if(pullBusy)return;pullBusy=true;renderGacha();
- try{const results=gachaDraw(count,$('gacha-banner').value,secureRandom,$('gacha-set').value||'all');lastPulls=results;pullResultFilter='all';pullResultPage=0;renderPullResults();renderHeader();const summary=pullSummary(results);toast(`${count}回召喚 · 新規 ${summary.fresh}枚 · 欠片 +${summary.dust.toLocaleString()}`);await new Promise(resolve=>setTimeout(resolve,220));}
+ try{const results=gachaDraw(count,$('gacha-banner').value,secureRandom,$('gacha-set').value||'all');lastPulls=results;pullResultFilter='all';pullResultPage=0;renderPullResults();renderHeader();const summary=pullSummary(results);typeof fxPullReveal==='function'&&fxPullReveal(results,count);toast(`${count}回召喚 · 新規 ${summary.fresh}枚 · 欠片 +${summary.dust.toLocaleString()}`);await new Promise(resolve=>setTimeout(resolve,220));}
  catch(err){toast(err.message);}finally{pullBusy=false;renderGacha();if(currentView==='collection')renderCollection();}
 }
 function summonClick(el){

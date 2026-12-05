@@ -57,7 +57,7 @@ function renderBattle(){if(!battle){for(const prefix of ['p','e']){$(prefix+'hp'
   result.innerHTML=`<strong>${label}</strong>`+(rewardError?`<span>${esc(rewardError)}</span><button type="button" class="btn-primary" data-action="retry-reward">報酬の保存を再試行</button>`:`<span>${battle.trial?'試運転完了 · 報酬なし':`星石 +${r.gems} · 欠片 +${r.dust||0} · XP +${r.xp} · 強化 +${r.points} Pt`}</span>${getPendingReward()?'<button id="claim-battle-reward" type="button" data-action="claim-reward" class="btn-primary">報酬カードを選ぶ</button>':''}`);
  }
 
- renderStrategicControls();renderTacticsUI();renderHeader();autosaveBattle();
+ renderStrategicControls();renderTacticsUI();renderHeader();typeof fxAfterBattleRender==='function'&&fxAfterBattleRender();autosaveBattle();
 }
 // Keep opponent composition stable while improving player presets.
 function buildOpponentDeck(theme,coreNames=[],count=30,ownedOnly=false,random=secureRandom,maxId=cards.length){count=clamp(count,20,40);const owned=ownedSet(),pool=cards.filter(c=>c.id<maxId&&(!ownedOnly||owned.has(c.id)));const ids=[],add=c=>{if(c&&!ids.includes(c.id)&&ids.length<count)ids.push(c.id);};
