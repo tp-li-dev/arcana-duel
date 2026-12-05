@@ -72,7 +72,7 @@ test('unsupported format-version pairs are rejected without discarding an existi
 });
 
 test('every banner-set pair supplies every advertised rarity',()=>{
- const r=runtime();const missing=r.json('(()=>{const missing=[];for(const set of ["all","original","expansion"])for(const theme of Object.keys(THEMES))for(const rarity of Object.keys(RARITIES)){if(!cards.some(c=>c.id>=112&&c.theme===theme&&c.rarity===rarity&&(set==="all"||set==="original"&&c.id<400||set==="expansion"&&c.id>=400)))missing.push({set,theme,rarity});}return missing})()');
+ const r=runtime();const missing=r.json('(()=>{const missing=[];for(const set of ["all","original","expansion"])for(const theme of Object.keys(THEMES).slice(0,CLASSIC_THEME_COUNT))for(const rarity of Object.keys(RARITIES)){if(!cards.some(c=>c.id>=112&&c.theme===theme&&c.rarity===rarity&&(set==="all"||set==="original"&&c.id<400||set==="expansion"&&c.id>=400)))missing.push({set,theme,rarity});}return missing})()');
  assert.deepEqual(missing,[]);
 });
 

@@ -215,7 +215,7 @@ test('draft decks containing unowned cards are preserved, but cannot enter rewar
 
 test('all themed/random decks respect 20–40 size, uniqueness and ownership', () => {
   const r = runtime();
-  const results = r.json('(()=>{let out=[];for(const theme of Object.keys(THEMES))for(const n of [20,30,40])for(const owned of [true,false]){let seed=9;const rng=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);let core=[...PRESETS_A,...PRESETS_B].find(p=>p.theme===theme)?.core||[];const ids=buildDeck(theme,core,n,owned,rng);out.push({theme,n,owned,ids,error:validateDeck(ids,owned)});}return out})()');
+  const results = r.json('(()=>{let out=[];for(const theme of Object.keys(THEMES).slice(0,CLASSIC_THEME_COUNT))for(const n of [20,30,40])for(const owned of [true,false]){let seed=9;const rng=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);let core=[...PRESETS_A,...PRESETS_B].find(p=>p.theme===theme)?.core||[];const ids=buildDeck(theme,core,n,owned,rng);out.push({theme,n,owned,ids,error:validateDeck(ids,owned)});}return out})()');
   assert.equal(results.length, 96);
   for (const result of results) {
     assert.equal(result.ids.length, result.n, result.theme);

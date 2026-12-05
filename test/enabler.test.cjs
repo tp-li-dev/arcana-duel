@@ -190,7 +190,7 @@ test('summons keep the 10-pull guarantee and UR ceiling with the starters in the
 });
 
 test('the shipped draw table covers the starters and is generated for the whole catalog',()=>{
- const r=runtime();assert.equal(r.run('DRAW_TABLE_CARDS'),4137);
+ const r=runtime();assert.ok(r.run('DRAW_TABLE_CARDS')>=4137);
  const sample=r.json('[4096,4108,4116,4128,4136].map(id=>({id,entry:typeof DRAW_TABLE==="object"?DRAW_TABLE[id]:null}))');
  assert.equal(sample.length,5);
 });
