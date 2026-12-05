@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
-const source=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','deck-building.js','persistence.js','journey.js'].map(name=>fs.readFileSync(path.join(__dirname,'..','src',name),'utf8')).join('\n');
+const source=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','starter-kit-recipes.js','deck-building.js','persistence.js','journey.js'].map(name=>fs.readFileSync(path.join(__dirname,'..','src',name),'utf8')).join('\n');
 const SAVE='arcana-nexus-4000-v5', PREVIOUS_V4='arcana-nexus-4000-v4', PREVIOUS='arcana-nexus-4000-v2', ORIGINAL='arcana-nexus-400-v1';
 function runtime(now='2026-12-04T03:00:00Z',data=new Map()){
  let clock=Date.parse(now),fail=false;

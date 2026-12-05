@@ -1,7 +1,7 @@
 /* Plain-data announcements, one-time compensation and a small live economy feed. */
 const INBOX_FEED_URL='./live/updates.json';
 const INBOX_MAX_FEED_BYTES=128*1024,INBOX_SYNC_INTERVAL=5*60*1000,INBOX_SYNC_TIMEOUT=5000;
-const INBOX_APOLOGY_ID='builtin:v4-apology',INBOX_KIT_ID='builtin:v4-kit-replenishment';
+const INBOX_APOLOGY_ID='builtin:v4-apology',INBOX_KIT_ID='builtin:v4-kit-replenishment',INBOX_KIT_V3_ID='builtin:kit-revision-3',INBOX_ENABLER_ID='builtin:enabler-pack';
 const LIVE_ECONOMY_BOUNDS=Object.freeze({singleCost:[1,100000],tenCost:[1,1000000],winBaseGems:[0,1000000],winGemsPerStage:[0,10000],winGemsCap:[0,1000000],winDust:[0,100000],winXP:[0,1000000],winPoints:[0,10000],lossGems:[0,1000000],lossDust:[0,100000],lossXP:[0,1000000],lossPoints:[0,10000],bossGems:[0,1000000],bossDust:[0,100000],bossXP:[0,1000000],bossPoints:[0,10000]});
 let inboxSyncPromise=null,inboxLastAttemptAt=0,inboxSyncCode='idle',inboxSyncStatus='端末内のお知らせ';
 const inboxKitRecipeCache=new Map();
@@ -51,9 +51,10 @@ function normalizeInbox(raw,owner){
  return {version:1,readIds,claimedIds,receipts,legacyKitIds,feed,lastCheckedAt:inboxTimestamp(source.lastCheckedAt)};
 }
 function liveEconomyValue(key,fallback){const value=profile?.inbox?.feed?.economy?.[key],bounds=LIVE_ECONOMY_BOUNDS[key];return bounds&&Number.isSafeInteger(value)&&value>=bounds[0]&&value<=bounds[1]?value:fallback;}
-function inboxKitReplenishment(state){
- const kitIds=state.legacyKitIds.filter(id=>profile.kitRevisions?.[id]!==STARTER_KIT_REVISION),allCards=[];
- for(const id of kitIds){let recipe=inboxKitRecipeCache.get(id);if(!recipe){const preset=starterKitPreset(id);if(!preset)continue;const core=preset.core.map(name=>cards.find(card=>card.name===name)?.id);recipe=buildStarterKitRecipe(core,preset.theme);if(recipe.length!==24||new Set(recipe).size!==24||recipe.some(card=>!Number.isInteger(card)||!cards[card]))throw Error('構築セットの補填内容を確認できません');inboxKitRecipeCache.set(id,Object.freeze([...recipe]));}allCards.push(...recipe);}
+function inboxOutdatedKits(){return (profile.claimedKits||[]).filter(id=>profile.kitRevisions?.[id]!==STARTER_KIT_REVISION&&starterKitPresets().some(p=>starterKitId(p)===id));}
+function inboxKitReplenishment(state,sourceIds=state.legacyKitIds){
+ const kitIds=sourceIds.filter(id=>profile.kitRevisions?.[id]!==STARTER_KIT_REVISION),allCards=[];
+ for(const id of kitIds){let recipe=inboxKitRecipeCache.get(id);if(!recipe){const preset=starterKitPreset(id);if(!preset)continue;const core=preset.core.map(name=>cards.find(card=>card.name===name)?.id);recipe=buildStarterKitRecipe(core,preset.theme,id);if(recipe.length!==24||new Set(recipe).size!==24||recipe.some(card=>!Number.isInteger(card)||!cards[card]))throw Error('構築セットの補填内容を確認できません');inboxKitRecipeCache.set(id,Object.freeze([...recipe]));}allCards.push(...recipe);}
  return {kitIds,cards:[...new Set(allCards)].filter(id=>!isOwned(id))};
 }
 function inboxMessages(state,now=Date.now()){
@@ -61,6 +62,12 @@ function inboxMessages(state,now=Date.now()){
  if(profile.originVersion<4){
   items.push({id:INBOX_APOLOGY_ID,title:'お詫びとゲームバランス改善のお知らせ',body:'プリセットの組み合わせや、カード収集・育成の進みやすさが十分でなく、遊びにくい状態になっていました。申し訳ありません。\n\n今回、コンボがつながる構築へ見直し、召喚・作成・決闘報酬を改善し、育成の上限を解放しました。これまで遊んでくださった方へ、お詫びとして星石20,000・欠片3,000・強化ポイント50をお送りします。\n\n「受け取る」からお受け取りください。以前の構築セットは別のお知らせから補填できます。',rewards:{gems:20000,dust:3000,points:50,cards:[]},kind:'apology'});
   if(state.legacyKitIds.length){const grant=inboxKitReplenishment(state);items.push({id:INBOX_KIT_ID,title:'受取済み構築セットの強化版をお届けします',body:'以前受け取った構築セットについて、強化版の24枚構成に必要な未所持カードをまとめて補填します。\n\n所持済みのカードは重ねて付与せず、構築セットの受取回数も消費しません。保存したデッキは変更しませんので、受取後にプリセットを読み込んでお試しください。\n\n召喚画面ですでに強化版を受け取ったセットは補填済みとして扱います。',rewards:{gems:0,dust:0,points:0,cards:grant.cards},kind:'kits',kitIds:grant.kitIds,alreadyCompleted:grant.kitIds.length===0});}
+ }
+ if(profile.originVersion>=4){const outdated=inboxOutdatedKits();if(outdated.length||state.claimedIds.includes(INBOX_KIT_V3_ID)){const grant=inboxKitReplenishment(state,outdated);items.push({id:INBOX_KIT_V3_ID,title:'構築セットを作り直しました（お詫びと強化版のお届け）',body:'これまでの構築セットは、眷属や下準備が必要なカードに対して、それを用意するカードが手札に来にくい構成になっていました。遊びにくく、申し訳ありません。\n\n各セットの24枚を見直し、前提を作るカードとそれを使うカードが揃いやすい構成にしました。決闘での強さは落とさないことを確認した上で入れ替えています。\n\nすでに受け取った構築セットの強化版に必要な未所持カードを、まとめて補填します。所持済みカードは重ねて付与せず、セットの受取回数も消費しません。保存したデッキは変更しないので、受取後にプリセットを読み込んでお試しください。',rewards:{gems:0,dust:0,points:0,cards:grant.cards},kind:'kits',kitIds:grant.kitIds,alreadyCompleted:grant.kitIds.length===0});}}
+ if(typeof ENABLER_CARD_COUNT!=='undefined'){
+  // Built into the app, never fed remotely: remote messages cannot grant cards. One copy of each starter card, for every player.
+  const missing=cards.filter(card=>card.edition==='enabler'&&!isOwned(card.id)).map(card=>card.id);
+  items.push({id:INBOX_ENABLER_ID,title:'起点補完パックをお届けします',body:'「眷属が必要なのに、眷属を出す札が来ない」「熱や蓄電、予兆を使う札だけが手札に残る」といった、コンボの起点札が足りない問題を解消するため、新カード「起点補完篇」41種類を追加しました。\n\n熱・凍結・蓄電・予兆・裂隙・各種族の眷属・借金・毒・自傷などの起点になりつつ、単体でも盾やドロー、小さな攻撃として使えるカードです。すべて軽いコストです。\n\n全員に各1枚をお送りします。所持済みのカードは重ねて付与しません。受取後は図鑑の「起点補完篇」から確認でき、デッキ画面の診断で足りない起点を補えます。保存したデッキは変更しません。',rewards:{gems:0,dust:0,points:0,cards:missing},kind:'enabler',alreadyCompleted:missing.length===0});
  }
  for(const message of state.feed?.messages||[]){if(message.audience==='pre-v4'&&profile.originVersion>=4)continue;items.push({...message,id:'campaign:'+message.id,rewards:{...message.rewards,cards:[]},kind:'campaign'});}
  return items.map((item,index)=>{const receipt=state.receipts[item.id],claimed=state.claimedIds.includes(item.id)||!!item.alreadyCompleted,read=state.readIds.includes(item.id),upcoming=!!item.startsAt&&now<Date.parse(item.startsAt),expired=!!item.endsAt&&now>=Date.parse(item.endsAt),active=!upcoming&&!expired,rewards=receipt?{gems:receipt.gems,dust:receipt.dust,points:receipt.points,cards:[...receipt.cards]}:item.rewards,hasReward=!!(rewards.gems||rewards.dust||rewards.points||rewards.cards.length||item.kitIds?.length);return {...item,rewards,claimed,read,upcoming,expired,active,claimable:!claimed&&active&&hasReward,claimedAt:receipt?.claimedAt||0,index};}).sort((a,b)=>{const rank=item=>item.claimable?0:item.claimed?3:item.active?1:2;return rank(a)-rank(b)||Number(a.read)-Number(b.read)||a.index-b.index;});

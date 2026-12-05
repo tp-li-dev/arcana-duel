@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const source=path.join(__dirname,'..','src');
-const sourceText=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','deck-building.js','persistence.js','journey.js'].map(name=>fs.readFileSync(path.join(source,name),'utf8')).join('\n');
+const sourceText=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','starter-kit-recipes.js','deck-building.js','persistence.js','journey.js'].map(name=>fs.readFileSync(path.join(source,name),'utf8')).join('\n');
 const CURRENT='arcana-nexus-4000-v5',PREVIOUS='arcana-nexus-400-v1',LEGACY='arcana-ascension-1';
 function runtime(initial={}){
  const data=new Map(Object.entries(initial));

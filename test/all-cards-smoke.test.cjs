@@ -5,7 +5,7 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..'),memory=new Map();
 const ctx=vm.createContext({console,assert,localStorage:{getItem:k=>memory.get(k)||null,setItem:(k,v)=>memory.set(k,v)},crypto:require('node:crypto').webcrypto,performance,Date,Math,JSON,Uint32Array});
-for(const name of ['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','cards-confluence.js','deck-building.js','persistence.js','journey.js'])vm.runInContext(fs.readFileSync(path.join(root,'src',name),'utf8'),ctx,{filename:name});
+for(const name of ['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','cards-confluence.js','starter-kit-recipes.js','deck-building.js','persistence.js','journey.js'])vm.runInContext(fs.readFileSync(path.join(root,'src',name),'utf8'),ctx,{filename:name});
 const report=vm.runInContext(`
 initializeCatalog();profile=freshProfile();
 const SMOKE={cards:cards.length,executions:0,unplayable:0,failures:[]};

@@ -141,19 +141,44 @@ function strategicDeckBuild(theme,coreNames,count,allowed,random,options={}){
  for(const name of support)add(name);
  const fallback=options.randomized?DECK_SAFE_FALLBACK.slice(0,4).concat(randomize(DECK_SAFE_FALLBACK.slice(4),random)):DECK_SAFE_FALLBACK;
  for(const name of fallback)add(name);
+ // Automatic builds only: swap stuck cards for starters so dependent cards are not dead draws.
+ // Fixed starter-kit recipes call this without `repair`, so granted kits never change.
+ if(options.repair&&typeof repairDeckPrereqs==='function'&&ids.length>=20){
+  const locked=new Set();
+  for(const name of [...coreNames,...plan.essential,...DECK_COMMON_ENGINE]){const card=byName.get(name);if(card)locked.add(card.id);}
+  return [...repairDeckPrereqs(ids,{allowed,locked,random:options.randomized?random:null})];
+ }
  return ids;
 }
 
 function buildStrategicDeck(theme,coreNames=[],count=24,ownedOnly=false,random=secureRandom,maxId=cards.length,options={}){
  const owned=new Set(profile?.owned||[]),max=Number.isFinite(maxId)?Math.max(0,maxId):cards.length;
- return strategicDeckBuild(theme,coreNames,count,card=>card.id<max&&(!ownedOnly||owned.has(card.id)),random,options);
+ return strategicDeckBuild(theme,coreNames,count,card=>card.id<max&&(!ownedOnly||owned.has(card.id)),random,{repair:true,...options});
 }
 
-function buildStarterKitRecipe(coreIds,theme){
- if(!Array.isArray(coreIds)||coreIds.some(id=>!Number.isInteger(id)||!cards[id]))throw Error('構築セットのカードを確認してください');
+// Revision 2 recipe: the first twenty-four cards of the plan in list order. Kept as the fallback and as the
+// reference the revision-3 kits are measured against (scripts/starter-kits.cjs --variant=legacy).
+function legacyStarterKitRecipe(coreIds,theme){
  const recipe=strategicDeckBuild(theme,coreIds.map(id=>cards[id].name),24,()=>true,()=>0);
  if(recipe.length!==24)throw Error('構築セットのレシピを確認してください');
  return recipe;
+}
+// Revision 3 recipes are fixed card lists (src/starter-kit-recipes.js, generated). A list is matched by kit id, or by
+// its six core cards when the id is not known. Anything that does not resolve to 24 distinct existing cards that
+// include every core card is ignored, so a stale list can never hand out a broken kit.
+let starterKitRecipeNameIndex=null;
+function starterKitRecipeIds(coreIds,kitId){
+ if(typeof STARTER_KIT_RECIPES==='undefined')return null;
+ if(!starterKitRecipeNameIndex||starterKitRecipeNameIndex.size!==cards.length)starterKitRecipeNameIndex=new Map(cards.map(card=>[card.name,card.id]));
+ const resolve=names=>{const ids=names.map(name=>starterKitRecipeNameIndex.get(name));return ids.length===24&&new Set(ids).size===24&&ids.every(id=>Number.isInteger(id)&&cards[id])&&coreIds.every(id=>ids.includes(id))?ids:null;};
+ if(typeof kitId==='string'&&Object.hasOwn(STARTER_KIT_RECIPES,kitId))return resolve(STARTER_KIT_RECIPES[kitId]);
+ const coreNames=coreIds.map(id=>cards[id].name);
+ for(const names of Object.values(STARTER_KIT_RECIPES))if(coreNames.every((name,i)=>names[i]===name))return resolve(names);
+ return null;
+}
+function buildStarterKitRecipe(coreIds,theme,kitId){
+ if(!Array.isArray(coreIds)||coreIds.some(id=>!Number.isInteger(id)||!cards[id]))throw Error('構築セットのカードを確認してください');
+ return starterKitRecipeIds(coreIds,kitId)||legacyStarterKitRecipe(coreIds,theme);
 }
 
 function buildStrategicStarterDeck(coreIds,theme){

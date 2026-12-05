@@ -1,4 +1,4 @@
-# ARCANA DUEL card API (4,096 cards)
+# ARCANA DUEL card API (4,137 cards)
 
 New card files are standalone JS fragments concatenated after original 112 definitions. Register each with:
 `N(name, icon, cost, type, shortDescription, (a,b)=>{...}, {theme,rarity,role,tags})`.
@@ -81,3 +81,16 @@ Load `journey.js` after persistence, and `journey-ui.js` before app. Optional `p
 `predictCardOutcome(index)` returns null for an invalid selection, or `{playable,reason,player:{before,after,delta},enemy:{before,after,delta},drawn,handDelta,resonanceTriggered,playerDied,enemyDied,winner,terminal,randomEffect}`. It must restore live actor/battle references, RNG, logs, hook state and progress.
 
 `profile.favorites` stores valid card IDs. Settings include `handLayout: fan|grid`, `confirmEndTurn: boolean`, and `collectionLayout: cards|compact`. Changes use `profileTransaction` for rollback and concurrent-save protection. Battle UI calls `renderTacticsUI`, `bindTacticsUI`, `tacticsClick`; end-turn buttons call `requestEndPlayerTurn`. Build order and artifacts are authoritative in `build.py`.
+
+## Draw assist and the swap action
+
+Load order: ... persistence, battle-save, enemies, `draw-assist-data.js` (generated), `draw-assist.js`, journey, ... strategy-ui, ... app.
+
+`draw(a,n)` calls `drawAssistReorder(a)` before each card for the PLAYER only (`drawAssistActive(a)`): among the top `DRAW_ASSIST.look` (3) deck cards it brings the one that helps the current hand most to the top, with probability `chance` (0.7; 1 for the opening hand). It swaps cards inside the top of the deck only (the deck keeps its contents), spends exactly one `rand()` when there is a choice, and never touches the enemy. `DRAW_ASSIST.enabled=false` restores plain draws.
+
+`src/draw-assist-data.js` is GENERATED: `node scripts/draw-analysis.cjs --table`. It lists per card the kinds it `need`s (does nothing without any one of them), and the kinds it `give`s. Add cards → regenerate (the test samples ~210 cards and fails when stale; `--check` verifies all). `drawProfile(id)`, `drawKindSatisfied(kind,a,b)`, `drawCardStatus(a,b,index)` expose the classification (`dead` = needs a kind that is absent, not creatable from an affordable hand card, and not a timing kind).
+
+`canCycle(a,index)` / `cycleCard(a,index)`: pay `tacticalDrawCost` (1→2→3, shared with refills, 3 per own turn), remove the hand card, draw 1, put the card on the discard pile. Works with a full hand. New card effects must not add fields to the fighter for this; `refills` is the only counter.
+
+## 起点補完篇 (IDs 4096–4136, `src/cards-enabler.js`)
+41 cheap (cost 0–2) starter cards that create prerequisites (heat/frost/charge/omen/rift/minion races/debt/poison/pile/hp) from an empty board. Delivered once through the built-in inbox message `builtin:enabler-pack` (missing cards only); not a gacha set (the 10-pull guarantee needs SR+ candidates).

@@ -1,12 +1,13 @@
 const BASE_CATALOG_SIZE=4000;
 const CONFLUENCE_END=BASE_CATALOG_SIZE+(typeof CONFLUENCE_CARD_COUNT!=='undefined'?CONFLUENCE_CARD_COUNT:0);
-const CATALOG_SIZE=CONFLUENCE_END+(typeof MANA_CARD_COUNT!=='undefined'?MANA_CARD_COUNT:0);
+const MANA_END=CONFLUENCE_END+(typeof MANA_CARD_COUNT!=='undefined'?MANA_CARD_COUNT:0);
+const CATALOG_SIZE=MANA_END+(typeof ENABLER_CARD_COUNT!=='undefined'?ENABLER_CARD_COUNT:0);
 const GACHA_SET_KEYS=Object.freeze(['all','original','expansion','confluence','mana']);
 const GACHA_HISTORY_LIMIT=200;
 // New catalog IDs and preferences must not be normalized away by an older open tab.
 const SAVE_KEY='arcana-nexus-4000-v5', V4_SAVE_KEY='arcana-nexus-4000-v4', PREVIOUS_SAVE_KEY='arcana-nexus-4000-v3', EARLIER_SAVE_KEY='arcana-nexus-4000-v2', ORIGINAL_SAVE_KEY='arcana-nexus-400-v1', LEGACY_KEY='arcana-ascension-1';
 const UPGRADE_KEYS=Object.freeze(['hp','power','shield','energy']);
-const STARTER_KIT_REVISION=2;
+const STARTER_KIT_REVISION=3;
 const ECONOMY_DEFAULTS=Object.freeze({singleCost:50,tenCost:400,urPity:20,startingGems:2400,migrationGift:800,rarityRates:Object.freeze({normal:40,rare:30,epic:22,legend:8}),winBaseGems:1200,winGemsPerStage:20,winGemsCap:2000,winDust:120,winXP:150,winPoints:5,lossGems:300,lossDust:40,lossXP:50,lossPoints:2,bossEvery:5,bossGems:2400,bossDust:300,bossXP:250,bossPoints:10,startingKits:2,kitEveryWins:2});
 const LIVE_ECONOMY_KEYS=Object.freeze(['singleCost','tenCost','winBaseGems','winGemsPerStage','winGemsCap','winDust','winXP','winPoints','lossGems','lossDust','lossXP','lossPoints','bossGems','bossDust','bossXP','bossPoints']);
 const ECONOMY=Object.freeze(Object.defineProperties({},Object.fromEntries(Object.entries(ECONOMY_DEFAULTS).map(([key,value])=>[key,{enumerable:true,get:()=>LIVE_ECONOMY_KEYS.includes(key)&&typeof liveEconomyValue==='function'?liveEconomyValue(key,value):value}]))));
@@ -58,8 +59,8 @@ function activeDeck(){return profile.decks.find(d=>d.id===profile.activeDeck)||p
 function validateDeck(ids,requireOwned=true){if(ids.length<20||ids.length>40)return 'デッキは20〜40枚にしてください';if(new Set(ids).size!==ids.length)return '同名カードは1枚までです';if(ids.some(id=>!Number.isInteger(id)||!cards[id]))return '不明なカードが含まれています';if(requireOwned&&ids.some(id=>!isOwned(id)))return '未所持カードが含まれています。試運転で試せます';return '';}
 function acquisitionRandom(random){if(typeof random!=='function')throw Error('抽選の設定が不正です');const n=random();if(!Number.isFinite(n)||n<0||n>=1)throw Error('抽選の値が不正です');return n;}
 function gachaPrice(count){if(![1,10,100].includes(count))throw Error('引く回数が不正です');return count===1?ECONOMY.singleCost:ECONOMY.tenCost*(count/10);}
-function gachaSetIncludes(card,set){const id=card?.id;if(!Number.isInteger(id)||id<112||id>=cards.length)return false;return set==='all'||set==='original'&&id<400||set==='expansion'&&id>=400&&id<BASE_CATALOG_SIZE||set==='confluence'&&id>=BASE_CATALOG_SIZE&&id<CONFLUENCE_END||set==='mana'&&id>=CONFLUENCE_END;}
-function gachaSetOptions(){const counts={all:0,original:0,expansion:0,confluence:0,mana:0};for(const card of cards){if(card.id<112)continue;counts.all++;counts[card.id<400?'original':card.id<BASE_CATALOG_SIZE?'expansion':card.id<CONFLUENCE_END?'confluence':'mana']++;}const names={all:'すべて',original:'旧作',expansion:'拡張',confluence:'共鳴篇',mana:'魔力解放篇'};return GACHA_SET_KEYS.map(id=>({id,name:names[id]+' '+counts[id].toLocaleString()+'種類',count:counts[id],available:counts[id]>0}));}
+function gachaSetIncludes(card,set){const id=card?.id;if(!Number.isInteger(id)||id<112||id>=cards.length)return false;return set==='all'||set==='original'&&id<400||set==='expansion'&&id>=400&&id<BASE_CATALOG_SIZE||set==='confluence'&&id>=BASE_CATALOG_SIZE&&id<CONFLUENCE_END||set==='mana'&&id>=CONFLUENCE_END&&id<MANA_END;}
+function gachaSetOptions(){const counts={all:0,original:0,expansion:0,confluence:0,mana:0};for(const card of cards){if(card.id<112)continue;counts.all++;if(card.id>=MANA_END)continue;counts[card.id<400?'original':card.id<BASE_CATALOG_SIZE?'expansion':card.id<CONFLUENCE_END?'confluence':'mana']++;}const names={all:'すべて',original:'旧作',expansion:'拡張',confluence:'共鳴篇',mana:'魔力解放篇'};return GACHA_SET_KEYS.map(id=>({id,name:names[id]+' '+counts[id].toLocaleString()+'種類',count:counts[id],available:counts[id]>0}));}
 function createGachaPools(set,banner,owned){
  const pools=Object.fromEntries(Object.keys(RARITIES).map(rarity=>[rarity,{all:[],focus:[],missing:[],focusMissing:[]}]));
  // Index the catalog once per purchase, then update only the affected rarity pools.
@@ -103,7 +104,7 @@ function claimStarterKit(selection){
  const preset=starterKitPreset(selection);if(!preset)throw Error('受け取る構築セットを選んでください');const kitId=starterKitId(preset),upgraded=(profile.claimedKits||[]).includes(kitId);
  if(upgraded&&profile.kitRevisions?.[kitId]===STARTER_KIT_REVISION)throw Error('この構築セットは受取済みです');if(!upgraded&&getStarterKitStatus().newAvailable<1)throw Error('構築セットは2勝ごとに追加で受け取れます');
  const coreIds=preset.core.map(name=>cards.find(c=>c.name===name)?.id);if(coreIds.length!==6||coreIds.some(id=>!Number.isInteger(id)))throw Error('構築セットのカードを確認してください');
- const deck=buildStarterKitRecipe(coreIds,preset.theme);if(deck.length!==24||new Set(deck).size!==24||deck.some(id=>!Number.isInteger(id)||!cards[id]))throw Error('構築済みデッキに必要なカードがありません');
+ const deck=buildStarterKitRecipe(coreIds,preset.theme,kitId);if(deck.length!==24||new Set(deck).size!==24||deck.some(id=>!Number.isInteger(id)||!cards[id]))throw Error('構築済みデッキに必要なカードがありません');
  const ids=[...deck],grantedIDs=ids.filter(id=>!isOwned(id)),dust=upgraded?0:Math.min(1e9-profile.dust,ids.filter(id=>isOwned(id)).reduce((sum,id)=>sum+RARITIES[cards[id].rarity].dust,0));
  return profileTransaction(()=>{profile.owned.push(...grantedIDs);profile.dust+=dust;if(!upgraded)profile.claimedKits=[...(profile.claimedKits||[]),kitId];profile.kitRevisions={...(profile.kitRevisions||{}),[kitId]:STARTER_KIT_REVISION};return {id:kitId,theme:preset.theme,name:preset.name,cards:ids,grantedIDs,dust,deck,upgraded,remaining:getStarterKitStatus().available};});
 }

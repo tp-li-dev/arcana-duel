@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
-const modules=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','cards-confluence.js','cards-mana.js','deck-building.js','persistence.js','journey.js'].filter(name=>fs.existsSync(path.join(root,'src',name)));
+const modules=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','cards-confluence.js','cards-mana.js','cards-enabler.js','starter-kit-recipes.js','deck-building.js','persistence.js','journey.js'].filter(name=>fs.existsSync(path.join(root,'src',name)));
 const source=modules.map(name=>fs.readFileSync(path.join(root,'src',name),'utf8')).join('\n');
 function runtime(initial={}){
  const data=new Map(Object.entries(initial));const localStorage={getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,String(value))};
@@ -110,7 +110,7 @@ test('earlier kit recipients receive the stronger whole recipe once without spen
  const before=r.json('profile'),status=r.json('getStarterKitStatus()'),oldSource=r.data.get('arcana-nexus-4000-v3');
  assert.equal(status.upgradeAvailable,1);assert.equal(status.newAvailable,1);assert.equal(status.available,2);assert.equal(r.run('canClaimStarterKit("poison")'),true);
  const kit=r.json('claimStarterKit("poison")');assert.equal(kit.upgraded,true);assert.equal(kit.cards.length,24);assert.ok(kit.grantedIDs.length>0);assert.equal(kit.dust,0);assert.equal(r.run('profile.dust'),before.dust);assert.deepEqual(r.json('profile.decks'),before.decks);
- assert.equal(r.run('getStarterKitStatus().newAvailable'),1);assert.equal(r.run('getStarterKitStatus().upgradeAvailable'),0);assert.equal(r.run('profile.kitRevisions.poison'),2);assert.equal(r.run('canClaimStarterKit("poison")'),false);
+ assert.equal(r.run('getStarterKitStatus().newAvailable'),1);assert.equal(r.run('getStarterKitStatus().upgradeAvailable'),0);assert.equal(r.run('profile.kitRevisions.poison'),r.run('STARTER_KIT_REVISION'));assert.equal(r.run('canClaimStarterKit("poison")'),false);
  assert.equal(r.data.get('arcana-nexus-4000-v3'),oldSource);
  r.run('profile=loadProfile(localStorage);');const after=r.json('profile');assert.throws(()=>r.run('claimStarterKit("poison")'),/受取済み/);assert.deepEqual(r.json('profile'),after);
 });
