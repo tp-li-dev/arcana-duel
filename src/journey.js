@@ -61,7 +61,13 @@ const JOURNEY_ACHIEVEMENTS = Object.freeze([
  {id:'sacrifices-20', title:'契約の代償', description:'通常決闘で仲間を累計20体生贄にする', metric:'sacrificed', target:20, gems:600, dust:50, titleName:'契約の執行者', blessingId:'ember'},
  {id:'sacrifices-200', title:'深淵との取り引き', description:'通常決闘で仲間を累計200体生贄にする', metric:'sacrificed', target:200, gems:1800, dust:150, titleName:'深淵の契約者'},
  {id:'retained-20', title:'温存した切り札', description:'通常決闘でキープしたカードを累計20枚使う', metric:'retainedPlayed', target:20, gems:500, dust:40, titleName:'時を待つ策士'},
- {id:'refill-50', title:'尽きない一手', description:'通常決闘で魔力による補充を累計50回使う', metric:'tacticalDraws', target:50, gems:500, dust:40, titleName:'次の一手を紡ぐ者'}
+ {id:'refill-50', title:'尽きない一手', description:'通常決闘で魔力による補充を累計50回使う', metric:'tacticalDraws', target:50, gems:500, dust:40, titleName:'次の一手を紡ぐ者'},
+ {id:'trial-1', title:'試練の扉', description:'深淵の試練でLv.1をクリアする', metric:'challenge', target:1, gems:800, dust:60, titleName:'試練に挑む者'},
+ {id:'trial-5', title:'五つの試練', description:'深淵の試練でLv.5をクリアする', metric:'challenge', target:5, gems:1500, dust:120, titleName:'試練を越える者'},
+ {id:'trial-10', title:'十の試練', description:'深淵の試練でLv.10をクリアする', metric:'challenge', target:10, gems:3000, dust:250, titleName:'深淵の試練者'},
+ {id:'trial-25', title:'試練の果て', description:'深淵の試練でLv.25をクリアする', metric:'challenge', target:25, gems:6000, dust:500, titleName:'試練の覇者'},
+ {id:'trial-vow3', title:'三つの誓い', description:'誓約を3つ以上受けて深淵の試練に勝利する', metric:'challengeVows', target:3, gems:1500, dust:120, titleName:'誓いを背負う者'},
+ {id:'trial-vow6', title:'六つの誓い', description:'誓約を6つ以上受けて深淵の試練に勝利する', metric:'challengeVows', target:6, gems:4000, dust:300, titleName:'誓約の求道者'}
 ].map(item=>Object.freeze({...item,titleId:item.id,blessingId:item.blessingId||''})));
 const JOURNEY_TITLES = Object.freeze(JOURNEY_ACHIEVEMENTS.map(item=>Object.freeze({id:item.titleId,name:item.titleName,achievementId:item.id})));
 
@@ -87,7 +93,7 @@ function normalizeJourney(raw,owner,now=Date.now()){
  return out;
 }
 function ensureJourney(now=Date.now()){if(!profile)throw Error('セーブデータを読み込んでください');profile.journey=normalizeJourney(profile.journey,profile,now);return profile.journey;}
-function journeyMetric(metric,owner=profile,journey=owner.journey){if(metric==='wins')return journeyNumber(owner.wins);if(metric==='stage')return journeyNumber(owner.stage);if(metric==='owned')return new Set(owner.owned||[]).size;if(metric==='pulls')return journeyNumber(owner.totalPulls);if(metric==='logins')return journeyNumber(journey.login.days);return journeyNumber(journey.totals[metric]);}
+function journeyMetric(metric,owner=profile,journey=owner.journey){if(metric==='wins')return journeyNumber(owner.wins);if(metric==='stage')return journeyNumber(owner.stage);if(metric==='owned')return new Set(owner.owned||[]).size;if(metric==='pulls')return journeyNumber(owner.totalPulls);if(metric==='logins')return journeyNumber(journey.login.days);if(metric==='challenge')return journeyNumber(owner.challenge?.best);if(metric==='challengeVows')return journeyNumber(owner.challenge?.bestVows);return journeyNumber(journey.totals[metric]);}
 function journeyLoadout(journey){const title=JOURNEY_TITLES.find(t=>t.id===journey.title),blessing=JOURNEY_BLESSINGS.find(b=>b.id===journey.blessing);return {title:title?.name||'',titleId:title?.id||'',blessingId:blessing?.id||'',blessingName:blessing?.name||'',mods:blessing?{...blessing.mods}:{}};}
 function getJourneyLoadout(){return journeyLoadout(ensureJourney());}
 function getJourneyView(now=Date.now()){

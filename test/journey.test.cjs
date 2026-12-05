@@ -16,11 +16,11 @@ function runtime(now='2026-12-04T03:00:00Z',data=new Map()){
 }
 function finish(r,metrics={},winner='player',trial=false){r.run(`battle={phase:'done',winner:${JSON.stringify(winner)},trial:${trial},progress:${JSON.stringify(metrics)}};recordJourneyBattle(battle);saveProfile();`);}
 
-test('journey defines 15 distinct missions, 24 achievements and eight independent blessings',()=>{
+test('journey defines 15 distinct missions, 30 achievements and eight independent blessings',()=>{
  const r=runtime(),v=r.json('getJourneyView()');
  assert.equal(v.periods.length,3);assert.equal(v.periods.flatMap(x=>x.missions).length,15);
  assert.equal(new Set(v.periods.flatMap(x=>x.missions.map(x=>x.id))).size,15);
- assert.equal(v.achievements.length,24);assert.equal(v.titles.length,24);assert.equal(v.blessings.length,8);
+ assert.equal(v.achievements.length,30);assert.equal(v.titles.length,30);assert.equal(v.blessings.length,8);
  assert.equal(v.login.claimable,true);assert.equal(v.readyCount,1);assert.equal(v.login.days,0);assert.equal(v.login.cycleDay,1);
  assert.deepEqual(v.equipped.mods,{});assert.equal(v.periods[0].key,'2026-12-04');assert.equal(v.periods[1].key,'2026-11-30');
 });

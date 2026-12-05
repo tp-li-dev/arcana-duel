@@ -418,6 +418,32 @@ label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color:
   .inbox-item.is-active.is-ready { border-color: var(--gold); box-shadow: inset 3px 0 0 var(--gold); background: var(--gold-tint); }
 }
 
+/* 深淵の試練 */
+.challenge-view { display: grid; gap: 16px; min-width: 0; }
+.challenge-lead { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.85; }
+.challenge-level { display: flex; align-items: stretch; gap: 8px; flex-wrap: wrap; }
+.challenge-level .btn-secondary { min-width: 44px; min-height: 44px; padding: 8px 12px; }
+.modal-body .challenge-level .challenge-level-box { display: flex; flex-direction: row; align-items: center; gap: 8px; flex: 1 1 140px; min-width: 0; padding: 0 12px; min-height: 44px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel-2); color: var(--muted); font-size: 12px; }
+.challenge-level-box span { white-space: nowrap; }
+.challenge-level-box input { flex: 1; min-width: 0; width: 100%; border: 0; background: transparent; color: var(--text); font: 600 20px var(--mono); text-align: right; outline: 0; }
+.challenge-note { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.7; }
+.challenge-section h3 { margin: 0 0 8px; font-size: 13px; color: var(--text); }
+.challenge-section h3 small { color: var(--faint); font-weight: 400; font-size: 11px; }
+.challenge-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.challenge-choice { display: flex; align-items: flex-start; gap: 10px; min-width: 0; min-height: 56px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); color: var(--text); text-align: left; }
+.challenge-choice.is-on { border-color: var(--gold); background: var(--gold-tint); }
+.challenge-choice-icon { font-size: 20px; line-height: 1.3; flex: none; }
+.challenge-choice-copy { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.challenge-choice-copy strong { font-size: 13px; font-weight: 550; line-height: 1.5; overflow-wrap: anywhere; }
+.challenge-choice-copy small { color: var(--muted); font-size: 11px; line-height: 1.6; overflow-wrap: anywhere; }
+.challenge-choice-bonus { flex: none; color: var(--gold); font: 600 11px var(--mono); }
+.challenge-reward { padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); }
+.challenge-profile { margin-top: 12px; }
+@media (max-width: 640px) { .challenge-grid { grid-template-columns: minmax(0, 1fr); } }
+
+.battle-topline .text-button { white-space: nowrap; }
+@media (max-width: 400px) { .challenge-open-prefix { display: none; } }
+
 /* Battle controls keep the same footprint as cards enter and leave the hand. */
 .tactics-tools { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 2px 0 8px; }
 .tactics-layout { display: flex; flex: 0 0 auto; padding: 3px; gap: 2px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel-2); }
@@ -644,7 +670,7 @@ html[data-fx="light"] .fx-reveal-card.is-in { animation-duration: .01s; }
         </div>
 
         <div class="battle-board">
-          <div class="battle-topline"><span class="round-badge" id="round-label">ROUND 01</span><span id="phase-label" class="phase-label">あなたのターン</span><button type="button" id="battle-start" class="text-button">新しい対戦</button></div>
+          <div class="battle-topline"><span class="round-badge" id="round-label">ROUND 01</span><span id="phase-label" class="phase-label">あなたのターン</span><button type="button" id="challenge-open" class="text-button" aria-haspopup="dialog" aria-label="深淵の試練"><span class="challenge-open-prefix">深淵の</span>試練</button><button type="button" id="battle-start" class="text-button">新しい対戦</button></div>
           <div class="arena">
             <article id="player-panel" class="combatant player-combatant">
               <div class="combatant-top"><div class="portrait portrait-player" aria-hidden="true">☽</div><div class="combatant-identity"><span class="fighter-label">YOU</span><h2 id="player-name">星の術師</h2><span id="player-title" class="fighter-title" hidden></span></div><button class="fighter-info" type="button" data-action="status-player" aria-label="自分の状態を詳しく見る">＋</button></div>
@@ -980,7 +1006,7 @@ function isHeld(a,index){return handMarks(a,a.held).includes(index);}
 function heldCount(a){return handMarks(a,a.held).length;}
 function isCarried(a,index){return handMarks(a,a.carried).includes(index);}
 function wasRetained(a,id){return Number.isInteger(a.resolvingRetained)&&(id===undefined||a.resolvingRetained===id);}
-function toggleHold(a,index){if(!battle||battle.phase==='done'||a.hp<=0||(a===p?battle.phase!=='player':a===e?battle.phase!=='cpu':true)||!Number.isInteger(index)||index<0||index>=a.hand.length)return false;const marks=handMarks(a,a.held),at=marks.indexOf(index);if(at>=0)marks.splice(at,1);else{if(marks.length>=HOLD_LIMIT)return false;marks.push(index);}a.held=marks.sort((x,y)=>x-y);return true;}
+function toggleHold(a,index){if(typeof challengeHas==='function'&&challengeHas('nohold'))return false;if(!battle||battle.phase==='done'||a.hp<=0||(a===p?battle.phase!=='player':a===e?battle.phase!=='cpu':true)||!Number.isInteger(index)||index<0||index>=a.hand.length)return false;const marks=handMarks(a,a.held),at=marks.indexOf(index);if(at>=0)marks.splice(at,1);else{if(marks.length>=HOLD_LIMIT)return false;marks.push(index);}a.held=marks.sort((x,y)=>x-y);return true;}
 function removeHand(a,index,count=1){const amount=Math.min(Math.max(0,Math.floor(count)),Math.max(0,a.hand.length-index));if(!Number.isInteger(index)||index<0||!amount)return[];for(const key of ['held','carried','pendingRetained'])a[key]=handMarks(a,a[key]).filter(i=>i<index||i>=index+amount).map(i=>i<index?i:i-amount);return a.hand.splice(index,amount);}
 function mana(a,n){a.energy=clamp(a.energy+n,0,resourceLimit(a,'energy'));return a.energy;}
 function gain(a,key,n){if(key==='mana'||key==='energy')return mana(a,n);if(key==='hp')return heal(a,n);if(key==='minions'&&typeof summon==='function'){if(n>=0)summon(a,'beast',n);else{a.minions=clamp(a.minions+n,0,12);syncSummons(a);}return a.minions;}a[key]=clamp((a[key]||0)+n,0,resourceLimit(a,key));return a[key];}
@@ -991,13 +1017,13 @@ function lost(a,old){if(a.hp>=old)return;const amount=old-a.hp;a.damageTaken+=am
 function setHP(a,n){if(a.hp<=0)return 0;const old=a.hp;a.hp=clamp(n,0,a.max);lost(a,old);return old-a.hp;}
 function force(a,n){n=clamp(n,0,COMBAT_INTEGER_MAX);if(!a.hp||!n)return 0;const old=a.hp;a.hp=Math.max(0,a.hp-n);if(a.hp===0&&a.forceGuard){a.forceGuard=0;a.hp=1;log(a.name+'：強制ダメージを耐えた');}lost(a,old);log(a.name+'に強制'+(old-a.hp));return old-a.hp;}
 function hurt(a,n){n=clamp(n,0,COMBAT_INTEGER_MAX);if(!a.hp||!n)return 0;const old=a.hp;a.hp=Math.max(0,a.hp-n);if(a.hp===0&&a.guard){a.guard=0;a.hp=1;log(a.name+'：不死鳥が発動');}lost(a,old);return old-a.hp;}
-function heal(a,n){n=clamp(n,0,COMBAT_INTEGER_MAX);if(!a.hp||!n)return 0;if(a.invertHeal){force(other(a),n);return 0;}const old=a.hp;if(a.overheal)gain(a,'shield',Math.max(0,a.hp+n-a.max));a.hp=Math.min(a.max,a.hp+n);const actual=a.hp-old;a.healed+=actual;if(actual)trigger(a,'heal');return actual;}
+function heal(a,n){n=clamp(n,0,COMBAT_INTEGER_MAX);if(a===p&&n&&typeof challengeHas==='function'&&challengeHas('halfheal'))n=Math.floor(n/2);if(!a.hp||!n)return 0;if(a.invertHeal){force(other(a),n);return 0;}const old=a.hp;if(a.overheal)gain(a,'shield',Math.max(0,a.hp+n-a.max));a.hp=Math.min(a.max,a.hp+n);const actual=a.hp-old;a.healed+=actual;if(actual)trigger(a,'heal');return actual;}
 function hit(a,b,n,pierce=false){if(!a.hp||!b.hp)return 0;n=Math.max(0,Math.floor(n+a.power+a.focus+(a.weak?(a.weakGift?6:-3):0)+(b.vuln?(b.vulnGift?-3:3):0)));a.focus=0;const block=pierce?0:Math.min(b.shield,n);b.shield-=block;const actual=hurt(b,n-block);log(b.name+'に'+actual+'ダメージ'+(block?'（盾 '+block+'）':''));if(b.reflect&&a.hp){const r=b.reflect;b.reflect=0;hurt(a,r);log('反射 '+r);}trigger(a,'attack');return actual;}
 function draw(a,n){let result=0;for(let k=0;k<clamp(n,0,99)&&a.hand.length<9;k++){if(!a.deck.length){if(!a.discard.length)break;a.deck=shuffle(a.discard);a.discard=[];log(a.name+'：捨て札を山札に戻した');}a.hand.push(a.deck.pop());a.drawn++;result++;trigger(a,'draw');}return result;}
 function tacticalDrawCost(a){if(!a)return null;const used=clamp(a.refills,0,3);return used<3?used+1:null;}
 function canTacticalDraw(a){const cost=tacticalDrawCost(a);return !!(battle&&a&&cost!==null&&a.hp>0&&other(a)?.hp>0&&(a===p&&battle.phase==='player'||a===e&&battle.phase==='cpu')&&a.hand.length<9&&a.energy>=cost&&(a.deck.length||a.discard.length));}
 function tacticalDraw(a){if(!canTacticalDraw(a))return false;const cost=tacticalDrawCost(a);mana(a,-cost);a.refills=clamp(a.refills,0,3)+1;log(a.name+'：魔力'+cost+'で手札を1枚補充');const result=draw(a,1);if(result===1)trackBattleProgress(a,'tacticalDraws');normalize(a);normalize(other(a));checkWinner();return result===1;}
-function canMulligan(){return !!(battle&&p&&e&&battle.phase==='player'&&battle.round===1&&p.turns===1&&p.played===0&&clamp(p.refills,0,3)===0&&!battle.mulliganUsed&&p.hp>0&&e.hp>0&&p.hand.length&&(p.deck.length||p.discard.length));}
+function canMulligan(){return !!(battle&&!(typeof challengeHas==='function'&&challengeHas('nomull'))&&p&&e&&battle.phase==='player'&&battle.round===1&&p.turns===1&&p.played===0&&clamp(p.refills,0,3)===0&&!battle.mulliganUsed&&p.hp>0&&e.hp>0&&p.hand.length&&(p.deck.length||p.discard.length));}
 function mulligan(indices){if(!canMulligan()||!Array.isArray(indices)||indices.length<1||indices.length>2||new Set(indices).size!==indices.length||indices.some(i=>!Number.isInteger(i)||i<0||i>=p.hand.length)||p.deck.length+p.discard.length<indices.length)return false;const positions=[...indices].sort((x,y)=>x-y),returned=positions.map(i=>p.hand[i]);battle.mulliganUsed=true;for(const index of [...positions].reverse())removeHand(p,index);log('あなた：初手'+returned.length+'枚を交換');try{draw(p,returned.length);}finally{p.deck.unshift(...returned);}normalize(p);normalize(e);checkWinner();return true;}
 function toss(a,n,exhaust=false){const removed=removeHand(a,0,clamp(n,0,9));for(const id of removed){(exhaust?a.exile:a.discard).push(id);a[exhaust?'exiled':'discarded']++;trigger(a,exhaust?'exile':'discard');}return removed.length;}
 function mill(a,n,exhaust=false){const amount=Math.min(a.deck.length,clamp(n,0,999));const removed=amount?a.deck.splice(-amount):[];for(const id of removed){(exhaust?a.exile:a.discard).push(id);a[exhaust?'exiled':'discarded']++;trigger(a,exhaust?'exile':'discard');}return removed.length;}
@@ -1016,7 +1042,7 @@ function begin(a){a.carried=handMarks(a,a.pendingRetained);a.pendingRetained=[];
  const extra=a===p?battle.upgrades.energy:Math.min(4,Math.floor((battle.stage-1)/5));
  a.cap=clamp(Math.min(7,battle.round+2)+extra+a.boost+(a.recycle?Math.min(3,Math.floor(a.discard.length/5)):0)+(a.crown&&a.hp<=10?3:0),0,resourceLimit(a,'energy'));
  const frostTax=Math.min(3,Math.floor(a.frost/3));a.frost=Math.max(0,a.frost-3);a.energy=clamp(a.cap-a.tax-frostTax,0,resourceLimit(a,'energy'));a.boost=0;a.tax=0;if(a.crown&&a.hp<=10)gain(a,'shield',10);
- trigger(a,'start');if(checkWinner())return;if(battle.enemyProfile?.boss&&typeof bossTurnStart==='function'){bossTurnStart(a);normalize(a);normalize(other(a));if(checkWinner())return;}draw(a,Math.max(0,5-a.hand.length-a.freeze));a.freeze=0;normalize(a);checkWinner();
+ trigger(a,'start');if(checkWinner())return;if(battle.enemyProfile?.boss&&typeof bossTurnStart==='function'){bossTurnStart(a);normalize(a);normalize(other(a));if(checkWinner())return;}if(battle.challenge&&typeof challengeTurnStart==='function'){challengeTurnStart(a);normalize(a);normalize(other(a));if(checkWinner())return;}draw(a,Math.max(0,5-a.hand.length-a.freeze));a.freeze=0;normalize(a);checkWinner();
 }
 function finish(a){if(battle?.enemyProfile?.boss&&typeof bossTurnEnd==='function')bossTurnEnd(a);if(a.bank)a.boost+=Math.min(3,a.energy);trigger(a,'end');if(checkWinner())return;if(typeof resolveSummons==='function'){resolveSummons(a);if(checkWinner())return;}else if(a.minions>0&&a.hp&&other(a).hp){const b=other(a);const dmg=a.minions*2;const block=Math.min(b.shield,dmg);b.shield-=block;hurt(b,dmg-block);log(a.name+'の使い魔：'+(dmg-block)+'ダメージ');a.minions--;if(checkWinner())return;}if(a===e)a.held=chooseAIHolds(a,other(a));const keep=new Set(handMarks(a,a.held)),discarded=[];a.hand=a.hand.filter((id,index)=>{if(keep.has(index))return true;discarded.push(id);return false;});a.held=a.hand.map((_,i)=>i);a.pendingRetained=[...a.held];a.carried=[];for(const id of discarded){a.discard.push(id);a.discarded++;trigger(a,'discard');}if(a.hand.length)log(a.name+'：'+a.hand.length+'枚をキープ');if(a.weak)a.weak--;if(a.vuln)a.vuln--;}
 function canUse(a,id){const c=cards[id];return !!c&&a.hp>0&&c.cost<=a.energy&&!(id===42&&a.hp<9);}
@@ -1033,8 +1059,8 @@ function resolveResonance(a,b,type){
 function use(a,b,index){if(battle?.phase==='done')return false;const id=a.hand[index],c=cards[id];if(!canUse(a,id))return false;a.energy-=c.cost;const retained=isCarried(a,index);removeHand(a,index);a.resolvingRetained=retained?id:null;log(a.name+'：'+c.name);try{c.fx(a,b);}finally{a.resolvingRetained=null;}a.combo=a.lastType===c.type?a.combo+1:1;a.lastType=c.type;a.prevCost=c.cost;a.played++;a.last=id;trackBattleProgress(a,'cardsPlayed');if(retained)trackBattleProgress(a,'retainedPlayed');
  if(c.type===X){a.exile.push(id);a.exiled++;trigger(a,'exile');}else a.discard.push(id);
  trigger(a,'card');if(battle?.enemyProfile?.boss&&typeof bossAfterCard==='function')bossAfterCard(a,b,c);normalize(a);normalize(b);resolveResonance(a,b,c.type);normalize(a);normalize(b);checkWinner();return true;}
-function createBattle(deck,stage,upgrades,trial=false,enemyDeck=null,seed=null,enemyProfile=null){stage=clamp(stage,1,9999);const loadout=snapshotBattleLoadout(upgrades?.loadout),investment=Object.fromEntries(['hp','power','shield','energy'].map(key=>[key,clamp(upgrades?.[key],0,COMBAT_INTEGER_MAX)]));battle={round:1,phase:'player',winner:null,rewarded:false,trial,stage,upgrades:{...investment,loadout},economy:typeof snapshotEconomy==='function'?snapshotEconomy():null,loadout,progress:freshBattleProgress(),rng:seed||((Date.now()^Math.floor(Math.random()*0xffffffff))>>>0)||1,logs:[],enemyTheme:Object.keys(THEMES)[(stage-1)%16],cpuActions:0,mulliganUsed:false};
- p=fighter('あなた',deck);e=fighter('CPU',enemyDeck||BASE_DECK);p.permanent={...investment};p.max=p.hp=clamp(60+investment.hp*3+loadout.mods.maxHp,1,COMBAT_INTEGER_MAX);p.power=clamp(investment.power+loadout.mods.power,0,COMBAT_INTEGER_MAX);p.armor=investment.shield;e.max=e.hp=60+(stage-1)*6;e.power=Math.floor((stage-1)/3);e.armor=Math.floor((stage-1)/4);e.permanent={power:e.power,shield:e.armor,energy:Math.min(4,Math.floor((stage-1)/5))};battle.p=p;battle.e=e;battle.enemyProfile=null;if(enemyProfile&&typeof applyEnemyProfile==='function')applyEnemyProfile(enemyProfile,stage);log(trial?'試運転開始（報酬なし）':'第'+stage+'層の決闘');begin(p);
+function createBattle(deck,stage,upgrades,trial=false,enemyDeck=null,seed=null,enemyProfile=null,challenge=null){stage=clamp(stage,1,9999);const loadout=snapshotBattleLoadout(upgrades?.loadout),investment=Object.fromEntries(['hp','power','shield','energy'].map(key=>[key,clamp(upgrades?.[key],0,COMBAT_INTEGER_MAX)]));battle={round:1,phase:'player',winner:null,rewarded:false,trial,stage,upgrades:{...investment,loadout},economy:typeof snapshotEconomy==='function'?snapshotEconomy():null,loadout,progress:freshBattleProgress(),rng:seed||((Date.now()^Math.floor(Math.random()*0xffffffff))>>>0)||1,logs:[],enemyTheme:Object.keys(THEMES)[(stage-1)%16],cpuActions:0,mulliganUsed:false};
+ p=fighter('あなた',deck);e=fighter('CPU',enemyDeck||BASE_DECK);p.permanent={...investment};p.max=p.hp=clamp(60+investment.hp*3+loadout.mods.maxHp,1,COMBAT_INTEGER_MAX);p.power=clamp(investment.power+loadout.mods.power,0,COMBAT_INTEGER_MAX);p.armor=investment.shield;e.max=e.hp=60+(stage-1)*6;e.power=Math.floor((stage-1)/3);e.armor=Math.floor((stage-1)/4);e.permanent={power:e.power,shield:e.armor,energy:Math.min(4,Math.floor((stage-1)/5))};battle.p=p;battle.e=e;battle.enemyProfile=null;if(enemyProfile&&typeof applyEnemyProfile==='function')applyEnemyProfile(enemyProfile,stage);battle.challenge=null;if(challenge&&typeof applyChallenge==='function')applyChallenge(challenge,stage);log(trial?'試運転開始（報酬なし）':'第'+stage+'層の決闘');begin(p);
  // Opening bonuses are applied after normal turn setup and are never reapplied by begin().
  for(const key of ['shield','energy','focus','heat','omen'])if(loadout.mods[key])gain(p,key,loadout.mods[key]);
  if(loadout.mods.summonCount&&typeof summon==='function')summon(p,loadout.mods.summonRace,loadout.mods.summonCount);
@@ -2410,7 +2436,7 @@ const ECONOMY=Object.freeze(Object.defineProperties({},Object.fromEntries(Object
 function snapshotEconomy(){return Object.fromEntries(Object.keys(ECONOMY_DEFAULTS).map(key=>[key,ECONOMY[key]]));}
 let profile=null,storageOK=true,storageMessage='',migrationNotice='',lastSavedProfileText=null;
 function secureRandom(){try{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]/4294967296;}catch{return Math.random();}}
-function freshProfile(){return {format:'arcana4000',version:5,originVersion:5,xp:0,stage:1,wins:0,points:0,hp:0,power:0,shield:0,energy:0,gems:ECONOMY.startingGems,dust:0,pity:0,totalPulls:0,owned:Array.from({length:112},(_,i)=>i),favorites:[],decks:[{id:'deck-1',name:'引き継ぎの錬金術',cards:[...BASE_DECK]}],activeDeck:'deck-1',history:[],latestPullCount:0,settings:{speed:450,theme:'auto',handLayout:'fan',confirmEndTurn:true,collectionLayout:'cards'},pendingReward:null,claimedKits:[],kitRevisions:{},acquisitionGift:true,journey:null,inbox:null};}
+function freshProfile(){return {format:'arcana4000',version:5,originVersion:5,xp:0,stage:1,wins:0,points:0,hp:0,power:0,shield:0,energy:0,gems:ECONOMY.startingGems,dust:0,pity:0,totalPulls:0,owned:Array.from({length:112},(_,i)=>i),favorites:[],decks:[{id:'deck-1',name:'引き継ぎの錬金術',cards:[...BASE_DECK]}],activeDeck:'deck-1',history:[],latestPullCount:0,settings:{speed:450,theme:'auto',handLayout:'fan',confirmEndTurn:true,collectionLayout:'cards'},pendingReward:null,claimedKits:[],kitRevisions:{},acquisitionGift:true,journey:null,inbox:null,challenge:null};}
 // Only the integer representation has a ceiling; there is no gameplay level limit.
 function progressionNumber(value){const number=Number(value);return Number.isFinite(number)?Math.min(Number.MAX_SAFE_INTEGER,Math.max(0,Math.floor(number))):0;}
 function addProgression(value,amount){return Math.min(Number.MAX_SAFE_INTEGER,progressionNumber(value)+progressionNumber(amount));}
@@ -2437,6 +2463,7 @@ function validateProfile(raw,legacy=false){if(!raw||typeof raw!=='object'||Array
  out.pendingReward=validatePendingReward(raw.pendingReward);
  out.journey=typeof normalizeJourney==='function'?normalizeJourney(raw.journey,out):null;
  out.inbox=typeof normalizeInbox==='function'?normalizeInbox(raw.inbox,out):null;
+ out.challenge=raw.challenge&&typeof raw.challenge==='object'&&typeof normalizeChallengeState==='function'?normalizeChallengeState(raw.challenge):null;
  return out;
 }
 function validatePendingReward(raw){if(!raw||typeof raw!=='object'||!Array.isArray(raw.offers))return null;const stage=clamp(raw.stage,1,9999),boss=stage%ECONOMY.bossEvery===0;if(raw.boss!==boss)return null;const offers=validIDs(raw.offers).filter(id=>id>=112&&(boss?cards[id].rarity==='legend':['rare','epic'].includes(cards[id].rarity))).slice(0,3);return offers.length?{offers,boss,stage}:null;}
@@ -2481,7 +2508,7 @@ function buildBattleOffers(stage,theme,random=secureRandom){const boss=stage%ECO
  for(let slot=0;slot<3;slot++){const pool=eligible.filter(c=>!offers.includes(c.id)),missing=pool.filter(c=>!owned.has(c.id));const desired=c=>slot<2?c.theme===theme&&(boss||c.rarity===(slot===0?'rare':'epic')):c.theme!==theme;let choices=missing.filter(desired);if(!choices.length&&slot<2)choices=missing.filter(c=>c.theme===theme);if(!choices.length)choices=missing;if(!choices.length)choices=pool.filter(desired);if(!choices.length)choices=pool;if(!choices.length)break;offers.push(choices[Math.floor(acquisitionRandom(random)*choices.length)].id);}
  return {offers,boss,stage};}
 function claimBattleCard(id){const pending=getPendingReward();if(!pending||!Number.isInteger(id)||!pending.offers.includes(id)||!cards[id])throw Error('獲得する候補のカードを選んでください');const c=cards[id],isNew=!isOwned(id),dust=isNew?0:Math.min(RARITIES[c.rarity].dust,1e9-profile.dust);return profileTransaction(()=>{if(isNew)profile.owned.push(id);else profile.dust+=dust;profile.pendingReward=null;return {id,isNew,dust,card:c};});}
-function awardBattle(random=secureRandom){if(!battle||battle.phase!=='done'||battle.rewarded)return null;if(battle.trial){battle.rewarded=true;battle.reward={xp:0,points:0,gems:0,dust:0,trial:true,boss:false,offers:[]};return battle.reward;}
+function awardBattle(random=secureRandom){if(!battle||battle.phase!=='done'||battle.rewarded)return null;if(battle.challenge&&typeof awardChallengeBattle==='function')return awardChallengeBattle();if(battle.trial){battle.rewarded=true;battle.reward={xp:0,points:0,gems:0,dust:0,trial:true,boss:false,offers:[]};return battle.reward;}
  const economy=battle.economy||snapshotEconomy(),win=battle.winner==='player',boss=win&&battle.stage%economy.bossEvery===0,xp=win?(boss?economy.bossXP:economy.winXP):economy.lossXP,points=win?(boss?economy.bossPoints:economy.winPoints):economy.lossPoints;
  const gems=win?(boss?economy.bossGems:Math.min(economy.winGemsCap,economy.winBaseGems+battle.stage*economy.winGemsPerStage)):economy.lossGems,dust=win?(boss?economy.bossDust:economy.winDust):economy.lossDust;
  const pending=win&&!profile.pendingReward?buildBattleOffers(battle.stage,battle.enemyTheme,random):null;
@@ -2568,6 +2595,7 @@ function validateBattleSnapshot(b){
  for(const key of ['round','stage','rng','cpuActions'])bsFinite(b[key],key);
  if(!Number.isInteger(b.round)||b.round<1||!Number.isInteger(b.stage)||b.stage<1||b.stage>9999||!Number.isInteger(b.rng)||b.rng<=0||b.rng>4294967295)battleSaveFail('対戦の進行値が不正です');
  if(!Object.hasOwn(THEMES,b.enemyTheme))battleSaveFail('敵の系統が不正です');
+ if(b.challenge!==undefined&&b.challenge!==null){const trial=typeof sanitizeChallenge==='function'?sanitizeChallenge(b.challenge):null;if(!trial)battleSaveFail('試練データが不正です');b.challenge=trial;}
  if(b.enemyProfile!==undefined&&b.enemyProfile!==null){const profile=typeof sanitizeEnemyProfile==='function'?sanitizeEnemyProfile(b.enemyProfile):null;if(!profile)battleSaveFail('敵の流派データが不正です');b.enemyProfile=profile;}
  if(!Array.isArray(b.logs)||b.logs.length>200||b.logs.some(x=>typeof x!=='string'))battleSaveFail('ログが不正です');
  if(!b.progress||typeof b.progress!=='object'||!b.upgrades||typeof b.upgrades!=='object'||!b.loadout||typeof b.loadout!=='object')battleSaveFail('対戦の付随データが不正です');
@@ -2753,11 +2781,15 @@ function enemyAIBias(me,foe){
 function bossLog(text){log('【'+bossName()+'】'+text);}
 function bossName(){return enemyBoss(battle?.enemyProfile?.boss)?.name||'';}
 function bossActive(){const pr=battle?.enemyProfile;return !!(pr&&pr.boss&&e&&e.hp>0&&p&&p.hp>0);}
+// One-time effects of entering the second form (also used by trials that start in it).
+function bossPhase2Effects(id){
+ if(id==='marshal'){summon(e,'dragon',1);gain(e,'shield',10);}
+ else if(id==='voidking'){gain(e,'shield',12);e.guard=1;}
+}
 function bossCheckPhase(){
  const pr=battle?.enemyProfile;if(!pr||!pr.boss||pr.phase!==1||!e||e.hp<=0||e.hp>e.max/2)return;
  pr.phase=2;const boss=enemyBoss(pr.boss);log('【'+boss.name+'】第二形態：'+boss.rule2);
- if(pr.boss==='marshal'){summon(e,'dragon',1);gain(e,'shield',10);}
- else if(pr.boss==='voidking'){gain(e,'shield',12);e.guard=1;}
+ bossPhase2Effects(pr.boss);
 }
 // After a card the player used (a===p).
 function bossAfterCard(a,b,c){
@@ -2804,6 +2836,194 @@ function enemyInfoHTML(){
  if(info.boss)html+='<p><strong>固有ルール</strong>　'+esc(info.boss.rule1)+'</p><p class="'+(info.phase===2?'':'muted')+'"><strong>'+(info.phase===2?'発動中':'HP半分で')+'</strong>　'+esc(info.boss.rule2)+'</p>';
  if(battle.enemyProfile.traits!==false&&arch)html+='<p class="muted">傾向：'+esc(arch.trait)+'</p>';
  return html+'</section>';
+}
+
+
+/* 深淵の試練 (Trial of the Abyss): an endless, opt-in challenge ladder.
+ *
+ * Design rules (see docs/challenge-design.md):
+ *  - The player is never weakened permanently and there is no growth cap. Difficulty is on the
+ *    enemy/rule side: every level adds enemy rules, environment hazards and a boss that opens in
+ *    its second form. Enemy HP grows only gently (it rides on the existing floor formula).
+ *  - Vows are optional self-imposed restrictions. They last for one trial battle only and
+ *    raise the reward multiplier (additive, no ceiling).
+ *  - Everything stored on the battle is plain JSON, re-derived through sanitizeChallenge(), so a
+ *    saved or imported battle can never smuggle in unknown behaviour.
+ * Battle math stays in engine.js; it only calls applyChallenge / challengeTurnStart / challengeHas.
+ */
+// Same technical bound as floor numbers: createBattle() clamps stage to 1..9999.
+const CHALLENGE_LEVEL_MAX=9999;
+const CHALLENGE_STAGE_BASE=4;
+const CHALLENGE_MILESTONE_EVERY=5;
+const CHALLENGE_VOWS=Object.freeze([
+ {id:'nohold',icon:'✋',name:'手札キープ不可',desc:'「次へキープ」を使えない。',bonus:15},
+ {id:'nomull',icon:'🎴',name:'初手交換不可',desc:'最初の手札を引き直せない。',bonus:10},
+ {id:'poisoned',icon:'🧪',name:'毒を背負う',desc:'毒4を負って始まる（最初のターン開始時に清算）。',bonus:15},
+ {id:'indebted',icon:'⚖️',name:'借金を背負う',desc:'借金6を負って始まる（最初のターン開始時に支払う）。',bonus:15},
+ {id:'lowmana',icon:'🌑',name:'魔力の枯渇',desc:'自分のターン開始時、魔力-1。',bonus:25},
+ {id:'halfheal',icon:'🥀',name:'癒えぬ傷',desc:'自分の回復量が半分（切り捨て）になる。',bonus:15},
+ {id:'fragile',icon:'🕯️',name:'薄氷の身体',desc:'最大HPが半分（切り上げ）で始まる。',bonus:35},
+ {id:'elite',icon:'👁️',name:'敵の覚醒',desc:'敵が最初から第二形態のボスとして現れる。',bonus:30}
+].map(Object.freeze));
+const CHALLENGE_SPECIALS=Object.freeze([
+ {id:'marsh',icon:'☣️',name:'毒沼の間',desc:'双方、ターン開始時に毒+1。毒を力に変える構築の腕の見せ所。',bonus:20},
+ {id:'vault',icon:'❄️',name:'凍てつく書庫',desc:'双方、ターン開始時に凍結+2。魔力の使い方が試される。',bonus:20},
+ {id:'surge',icon:'⚡',name:'魔力の奔流',desc:'双方、ターン開始時に魔力+2。大技の応酬になる。',bonus:20},
+ {id:'bastion',icon:'🏰',name:'城塞攻略',desc:'敵が分厚い盾で始まり、毎ターン盾+6。強制ダメージが効く。',bonus:20},
+ {id:'hall',icon:'💰',name:'借財の間',desc:'敵は借金の金貸し。敵のターン開始時、あなたに借金+2。',bonus:20}
+].map(Object.freeze));
+// Environment hazards. The count grows with the level (one per 3 levels, up to all seven)
+// and the set rotates with the level, so neighbouring levels feel different.
+const CHALLENGE_HAZARDS=Object.freeze([
+ {id:'miasma',icon:'☁️',name:'毒霧',text:L=>'あなたのターン開始時、毒+'+Math.ceil(L/3)+'。'},
+ {id:'tide',icon:'🌊',name:'魔力の潮汐',text:L=>'偶数ラウンドの開始時、あなたの魔力-'+(1+Math.floor(L/12))+'。'},
+ {id:'drought',icon:'🏜️',name:'枯渇の風',text:L=>'3ラウンドごとに、あなたはドロー減+'+(1+Math.floor(L/10))+'。'},
+ {id:'levy',icon:'📜',name:'徴税',text:L=>'あなたのターン開始時、借金+'+Math.ceil(L/4)+'。'},
+ {id:'scorch',icon:'🔥',name:'灼熱の地',text:L=>'あなたのターン開始時、熱+'+Math.ceil(L/4)+'。'},
+ {id:'siege',icon:'🛡️',name:'増援の盾',text:L=>'敵のターン開始時、盾+'+(2+L)+'。'},
+ {id:'bloodmoon',icon:'🌙',name:'血月',text:L=>'あなたのターン開始時、'+Math.ceil(L/4)+'の強制ダメージ。'}
+].map(Object.freeze));
+const CHALLENGE_VOW_IDS=Object.freeze(CHALLENGE_VOWS.map(v=>v.id));
+const CHALLENGE_SPECIAL_IDS=Object.freeze(CHALLENGE_SPECIALS.map(s=>s.id));
+
+function challengeInt(value,lo,hi){const n=Number(value);return Number.isFinite(n)?Math.min(hi,Math.max(lo,Math.floor(n))):lo;}
+function challengeLevelNumber(value){return challengeInt(value,1,CHALLENGE_LEVEL_MAX);}
+function challengeMult100(cfg){
+ let total=100;
+ for(const id of cfg?.vows||[])total+=CHALLENGE_VOWS.find(v=>v.id===id)?.bonus||0;
+ if(cfg?.special)total+=CHALLENGE_SPECIALS.find(s=>s.id===cfg.special)?.bonus||0;
+ return total;
+}
+// The only challenge object stored on a battle. The multiplier is always recomputed.
+function sanitizeChallenge(raw){
+ if(!raw||typeof raw!=='object'||Array.isArray(raw))return null;
+ const level=challengeLevelNumber(raw.level);
+ const vows=CHALLENGE_VOW_IDS.filter(id=>Array.isArray(raw.vows)&&raw.vows.includes(id));
+ const special=CHALLENGE_SPECIAL_IDS.includes(raw.special)?raw.special:'';
+ return{level,vows,special,mult:challengeMult100({vows,special})};
+}
+function challengeHas(id){const c=typeof battle!=='undefined'?battle?.challenge:null;return !!(c&&Array.isArray(c.vows)&&c.vows.includes(id));}
+// Enemy HP percent: gentle at the start (Lv.10 = 122%), steeper later (Lv.100 = 500%), no ceiling.
+function challengeHPPercent(level){const L=challengeLevelNumber(level);return 100+2*L+Math.floor(L*L/50);}
+function challengePowerBonus(level){return Math.floor(challengeLevelNumber(level)/5);}
+function challengeStage(level){return Math.min(9999,CHALLENGE_STAGE_BASE+challengeLevelNumber(level));}
+function challengeHazardIds(level){
+ const L=challengeLevelNumber(level),count=Math.min(CHALLENGE_HAZARDS.length,Math.floor(L/3));
+ return Array.from({length:count},(_,i)=>CHALLENGE_HAZARDS[(L-1+i)%CHALLENGE_HAZARDS.length].id);
+}
+// Who the player meets: a rotating archetype, and from level 3 (or with the 'elite' vow) a boss.
+// From level 8 the boss starts in its second form.
+function challengeEnemyKit(cfg){
+ const c=sanitizeChallenge(cfg);if(!c)return null;
+ const L=c.level,elite=c.vows.includes('elite'),withBoss=L>=3||elite;
+ const id=c.special==='hall'?'usurer':ENEMY_ARCHETYPE_IDS[(L-1)%ENEMY_ARCHETYPE_IDS.length];
+ const boss=withBoss?ENEMY_BOSS_IDS[(L-1)%ENEMY_BOSS_IDS.length]:'';
+ return sanitizeEnemyProfile({id,boss,phase:boss&&(L>=8||elite)?2:1,traits:true});
+}
+
+/* ---- saved progress: profile.challenge (older saves simply get the defaults) ---- */
+function normalizeChallengeState(raw){
+ const src=raw&&typeof raw==='object'&&!Array.isArray(raw)&&raw.version===1?raw:{};
+ const best=challengeInt(src.best,0,CHALLENGE_LEVEL_MAX);
+ const level=Math.min(Math.min(CHALLENGE_LEVEL_MAX,best+1),Math.max(1,challengeInt(src.level,1,CHALLENGE_LEVEL_MAX)));
+ const pick=sanitizeChallenge({level,vows:src.vows,special:src.special});
+ return{version:1,level,best,wins:challengeInt(src.wins,0,Number.MAX_SAFE_INTEGER),bestVows:challengeInt(src.bestVows,0,CHALLENGE_VOWS.length),vows:pick.vows,special:pick.special};
+}
+function ensureChallenge(){if(!profile)throw Error('セーブデータを読み込んでください');profile.challenge=normalizeChallengeState(profile.challenge);return profile.challenge;}
+
+/* ---- battle hooks (engine.js calls these only when a trial is active) ---- */
+function applyChallenge(raw){
+ const c=sanitizeChallenge(raw);if(!c||typeof battle==='undefined'||!battle||!p||!e)return null;
+ battle.challenge=c;const L=c.level;
+ e.max=e.hp=clamp(Math.floor(e.max*challengeHPPercent(L)/100),1,COMBAT_INTEGER_MAX);
+ const bonus=challengePowerBonus(L);if(bonus){e.power=clamp(e.power+bonus,0,COMBAT_INTEGER_MAX);if(e.permanent)e.permanent.power=(e.permanent.power||0)+bonus;}
+ gain(e,'shield',4+2*L);
+ if(c.special==='bastion')gain(e,'shield',20+4*L);
+ if(c.vows.includes('poisoned'))gain(p,'poison',4);
+ if(c.vows.includes('indebted'))gain(p,'debt',6);
+ if(c.vows.includes('fragile')){p.max=Math.max(1,Math.ceil(p.max/2));p.hp=Math.min(p.hp,p.max);}
+ const pr=battle.enemyProfile;
+ if(pr&&pr.boss&&pr.phase===2){bossPhase2Effects(pr.boss);log('【'+enemyBoss(pr.boss).name+'】第二形態で現れた：'+enemyBoss(pr.boss).rule2);}
+ log('深淵の試練 Lv.'+L+(c.vows.length?'（誓約'+c.vows.length+'）':'')+(c.special?'・'+CHALLENGE_SPECIALS.find(s=>s.id===c.special).name:''));
+ normalize(e);normalize(p);return c;
+}
+function challengeTurnStart(a){
+ const c=battle?.challenge;if(!c||!p||!e||(a!==p&&a!==e))return;
+ const L=c.level,notes=[];
+ if(a===p){
+  for(const id of challengeHazardIds(L)){
+   if(id==='miasma'){const n=Math.ceil(L/3);gain(p,'poison',n);notes.push('毒+'+n);}
+   else if(id==='tide'&&battle.round%2===0){const n=1+Math.floor(L/12);mana(p,-n);notes.push('魔力-'+n);}
+   else if(id==='drought'&&battle.round%3===0){const n=1+Math.floor(L/10);gain(p,'freeze',n);notes.push('ドロー減'+n);}
+   else if(id==='levy'){const n=Math.ceil(L/4);gain(p,'debt',n);notes.push('借金+'+n);}
+   else if(id==='scorch'){const n=Math.ceil(L/4);gain(p,'heat',n);notes.push('熱+'+n);}
+   else if(id==='bloodmoon'){const n=Math.ceil(L/4);force(p,n);notes.push('強制'+n);}
+  }
+  if(c.vows.includes('lowmana')){mana(p,-1);notes.push('魔力-1');}
+ }else{
+  if(challengeHazardIds(L).includes('siege')){gain(e,'shield',2+L);notes.push('敵の盾+'+(2+L));}
+  if(L>=2){const n=1+Math.floor(L/10);mana(e,n);notes.push('敵の魔力+'+n);}
+  if(c.special==='bastion')gain(e,'shield',6);
+  if(c.special==='hall'){gain(p,'debt',2);notes.push('借金+2');}
+ }
+ if(c.special==='marsh')gain(a,'poison',1);
+ else if(c.special==='vault')gain(a,'frost',2);
+ else if(c.special==='surge')mana(a,2);
+ if(notes.length)log('【試練】'+notes.join('、'));
+}
+
+/* ---- rewards (committed with the usual single profile transaction) ---- */
+function challengeRewardPreview(cfg,best=0){
+ const c=sanitizeChallenge(cfg);if(!c)return null;
+ const L=c.level,scale=n=>Math.floor(n*c.mult/100),first=L>best,milestone=first&&L%CHALLENGE_MILESTONE_EVERY===0;
+ let gems=scale(800+60*L),dust=scale(100+8*L),points=scale(4+Math.ceil(L/2));
+ if(first){gems+=1500+100*L;dust+=100+10*L;points+=5+Math.ceil(L/5);}
+ if(milestone){gems+=3000;points+=10;}
+ return{gems,dust,points,first,milestone,mult:c.mult};
+}
+// Same contract as awardBattle(): throws (battle stays unrewarded) when the save fails,
+// and a battle can only ever be rewarded once.
+function awardChallengeBattle(){
+ if(!battle||!battle.challenge||battle.phase!=='done'||battle.rewarded)return null;
+ const c=sanitizeChallenge(battle.challenge),economy=battle.economy||snapshotEconomy(),win=battle.winner==='player';
+ const best=normalizeChallengeState(profile.challenge).best,plan=challengeRewardPreview(c,best);
+ const xp=win?economy.winXP:economy.lossXP,points=win?plan.points:economy.lossPoints,gems=win?plan.gems:economy.lossGems,dust=win?plan.dust:economy.lossDust;
+ profileTransaction(()=>{
+  profile.xp=addProgression(profile.xp,xp);profile.points=addProgression(profile.points,points);
+  profile.gems=clamp(profile.gems+gems,0,1e9);profile.dust=clamp(profile.dust+dust,0,1e9);
+  const next=normalizeChallengeState(profile.challenge);
+  if(win){next.wins=addProgression(next.wins,1);next.best=Math.max(next.best,c.level);next.bestVows=Math.max(next.bestVows,c.vows.length);next.level=Math.min(CHALLENGE_LEVEL_MAX,next.best+1);}
+  profile.challenge=normalizeChallengeState(next);
+ });
+ battle.rewarded=true;
+ battle.reward={xp,points,gems,dust,trial:false,boss:false,offers:[],challenge:{level:c.level,mult:c.mult,win,first:win&&plan.first,milestone:win&&plan.milestone}};
+ return battle.reward;
+}
+
+/* ---- display helpers (no battle math) ---- */
+function challengeLabel(){const c=battle?.challenge;return c?' · 試練 Lv.'+c.level:'';}
+function challengeRuleLines(cfg){
+ const c=sanitizeChallenge(cfg);if(!c)return[];
+ const L=c.level,lines=['敵のHPは'+challengeHPPercent(L)+'%、攻撃+'+challengePowerBonus(L)+'、盾'+(4+2*L)+'で始まる。'];
+ if(L>=2)lines.push('敵のターン開始時、魔力+'+(1+Math.floor(L/10))+'。');
+ const kit=challengeEnemyKit(c);
+ if(kit?.boss){const boss=enemyBoss(kit.boss);lines.push(boss.name+'が現れる'+(kit.phase===2?'（最初から第二形態）':'（HP半分で第二形態）')+'。');}
+ for(const id of challengeHazardIds(L)){const h=CHALLENGE_HAZARDS.find(x=>x.id===id);lines.push(h.icon+' '+h.name+'：'+h.text(L));}
+ return lines;
+}
+function challengeResultText(r){
+ const c=r?.challenge;if(!c)return '';
+ const win=c.win?'試練 Lv.'+c.level+' クリア':'試練 Lv.'+c.level+' 敗北';
+ return ' · '+win+(c.win&&c.mult>100?'（報酬 ×'+(c.mult/100).toFixed(2)+'）':'')+(c.first?' · 初クリア':'')+(c.milestone?' · 節目ボーナス':'');
+}
+function challengeInfoHTML(){
+ const c=battle?.challenge;if(!c)return '';
+ const esc=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+ const vows=c.vows.map(id=>CHALLENGE_VOWS.find(v=>v.id===id)),special=CHALLENGE_SPECIALS.find(s=>s.id===c.special);
+ let html='<section class="enemy-profile challenge-profile"><h3>🌀 深淵の試練 Lv.'+c.level+'</h3><ul class="rule-list">'+challengeRuleLines(c).map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>';
+ if(special)html+='<p><strong>'+esc(special.icon+' '+special.name)+'</strong>　'+esc(special.desc)+'</p>';
+ if(vows.length)html+='<p><strong>受けた誓約</strong>　'+vows.map(v=>esc(v.icon+' '+v.name)).join('、')+'</p>';
+ return html+'<p class="muted">報酬倍率 ×'+(c.mult/100).toFixed(2)+'</p></section>';
 }
 
 
@@ -2870,7 +3090,13 @@ const JOURNEY_ACHIEVEMENTS = Object.freeze([
  {id:'sacrifices-20', title:'契約の代償', description:'通常決闘で仲間を累計20体生贄にする', metric:'sacrificed', target:20, gems:600, dust:50, titleName:'契約の執行者', blessingId:'ember'},
  {id:'sacrifices-200', title:'深淵との取り引き', description:'通常決闘で仲間を累計200体生贄にする', metric:'sacrificed', target:200, gems:1800, dust:150, titleName:'深淵の契約者'},
  {id:'retained-20', title:'温存した切り札', description:'通常決闘でキープしたカードを累計20枚使う', metric:'retainedPlayed', target:20, gems:500, dust:40, titleName:'時を待つ策士'},
- {id:'refill-50', title:'尽きない一手', description:'通常決闘で魔力による補充を累計50回使う', metric:'tacticalDraws', target:50, gems:500, dust:40, titleName:'次の一手を紡ぐ者'}
+ {id:'refill-50', title:'尽きない一手', description:'通常決闘で魔力による補充を累計50回使う', metric:'tacticalDraws', target:50, gems:500, dust:40, titleName:'次の一手を紡ぐ者'},
+ {id:'trial-1', title:'試練の扉', description:'深淵の試練でLv.1をクリアする', metric:'challenge', target:1, gems:800, dust:60, titleName:'試練に挑む者'},
+ {id:'trial-5', title:'五つの試練', description:'深淵の試練でLv.5をクリアする', metric:'challenge', target:5, gems:1500, dust:120, titleName:'試練を越える者'},
+ {id:'trial-10', title:'十の試練', description:'深淵の試練でLv.10をクリアする', metric:'challenge', target:10, gems:3000, dust:250, titleName:'深淵の試練者'},
+ {id:'trial-25', title:'試練の果て', description:'深淵の試練でLv.25をクリアする', metric:'challenge', target:25, gems:6000, dust:500, titleName:'試練の覇者'},
+ {id:'trial-vow3', title:'三つの誓い', description:'誓約を3つ以上受けて深淵の試練に勝利する', metric:'challengeVows', target:3, gems:1500, dust:120, titleName:'誓いを背負う者'},
+ {id:'trial-vow6', title:'六つの誓い', description:'誓約を6つ以上受けて深淵の試練に勝利する', metric:'challengeVows', target:6, gems:4000, dust:300, titleName:'誓約の求道者'}
 ].map(item=>Object.freeze({...item,titleId:item.id,blessingId:item.blessingId||''})));
 const JOURNEY_TITLES = Object.freeze(JOURNEY_ACHIEVEMENTS.map(item=>Object.freeze({id:item.titleId,name:item.titleName,achievementId:item.id})));
 
@@ -2896,7 +3122,7 @@ function normalizeJourney(raw,owner,now=Date.now()){
  return out;
 }
 function ensureJourney(now=Date.now()){if(!profile)throw Error('セーブデータを読み込んでください');profile.journey=normalizeJourney(profile.journey,profile,now);return profile.journey;}
-function journeyMetric(metric,owner=profile,journey=owner.journey){if(metric==='wins')return journeyNumber(owner.wins);if(metric==='stage')return journeyNumber(owner.stage);if(metric==='owned')return new Set(owner.owned||[]).size;if(metric==='pulls')return journeyNumber(owner.totalPulls);if(metric==='logins')return journeyNumber(journey.login.days);return journeyNumber(journey.totals[metric]);}
+function journeyMetric(metric,owner=profile,journey=owner.journey){if(metric==='wins')return journeyNumber(owner.wins);if(metric==='stage')return journeyNumber(owner.stage);if(metric==='owned')return new Set(owner.owned||[]).size;if(metric==='pulls')return journeyNumber(owner.totalPulls);if(metric==='logins')return journeyNumber(journey.login.days);if(metric==='challenge')return journeyNumber(owner.challenge?.best);if(metric==='challengeVows')return journeyNumber(owner.challenge?.bestVows);return journeyNumber(journey.totals[metric]);}
 function journeyLoadout(journey){const title=JOURNEY_TITLES.find(t=>t.id===journey.title),blessing=JOURNEY_BLESSINGS.find(b=>b.id===journey.blessing);return {title:title?.name||'',titleId:title?.id||'',blessingId:blessing?.id||'',blessingName:blessing?.name||'',mods:blessing?{...blessing.mods}:{}};}
 function getJourneyLoadout(){return journeyLoadout(ensureJourney());}
 function getJourneyView(now=Date.now()){
@@ -3948,6 +4174,94 @@ function fxInit(){
 if(typeof document!=='undefined'&&document.body)fxInit();
 
 
+/* 深淵の試練: entry dialog (level, vows, special stage) and the battle start.
+ * Selection lives in memory while the dialog is open and is saved with the profile when a trial starts. */
+let challengeDraft=null,challengeUIBound=false;
+
+function challengeMaxLevel(){return Math.min(CHALLENGE_LEVEL_MAX,ensureChallenge().best+1);}
+function challengeEnsureDraft(){
+ const state=ensureChallenge();
+ if(!challengeDraft)challengeDraft={level:state.level,vows:[...state.vows],special:state.special};
+ challengeDraft.level=Math.min(challengeMaxLevel(),Math.max(1,challengeLevelNumber(challengeDraft.level)));
+ return challengeDraft;
+}
+function challengeEsc(value){return esc(value);}
+function challengeChoiceHTML(kind,item,on){
+ return '<button type="button" class="challenge-choice'+(on?' is-on':'')+'" data-challenge="'+kind+'" data-id="'+challengeEsc(item.id)+'" aria-pressed="'+(on?'true':'false')+'"><span class="challenge-choice-icon" aria-hidden="true">'+item.icon+'</span><span class="challenge-choice-copy"><strong>'+challengeEsc(item.name)+'</strong><small>'+challengeEsc(item.desc)+'</small></span><span class="challenge-choice-bonus">+'+item.bonus+'%</span></button>';
+}
+function challengeDialogHTML(){
+ const draft=challengeEnsureDraft(),state=ensureChallenge(),cfg=sanitizeChallenge(draft),max=challengeMaxLevel();
+ const preview=challengeRewardPreview(cfg,state.best),rules=challengeRuleLines(cfg);
+ const deckError=validateDeck(activeDeck().cards,true);
+ return '<div class="challenge-view">'
+  +'<p class="challenge-lead">深淵の試練は終わりのない挑戦です。レベルが上がるほど敵のルールと環境が増えます。誓約はこの1戦だけの縛りで、受けるほど報酬が増えます。</p>'
+  +'<div class="challenge-level" role="group" aria-label="試練レベル"><button type="button" class="btn-secondary" data-challenge="level" data-delta="-1" '+(draft.level<=1?'disabled':'')+' aria-label="レベルを下げる">−</button>'
+  +'<label class="challenge-level-box"><span>試練 Lv.</span><input id="challenge-level" type="number" inputmode="numeric" min="1" max="'+max+'" value="'+draft.level+'" data-challenge-input="level"></label>'
+  +'<button type="button" class="btn-secondary" data-challenge="level" data-delta="1" '+(draft.level>=max?'disabled':'')+' aria-label="レベルを上げる">＋</button>'
+  +'<button type="button" class="btn-secondary" data-challenge="level" data-delta="max" '+(draft.level>=max?'disabled':'')+'>最高へ</button></div>'
+  +'<p class="challenge-note">到達済み Lv.'+state.best+' · 挑戦できるのは Lv.'+max+' まで · 勝利 '+state.wins.toLocaleString()+' 回</p>'
+  +'<section class="challenge-section"><h3>この試練のルール</h3><ul class="rule-list">'+rules.map(t=>'<li>'+challengeEsc(t)+'</li>').join('')+'</ul></section>'
+  +'<section class="challenge-section"><h3>特殊ステージ <small>（任意・1つまで）</small></h3><div class="challenge-grid">'+CHALLENGE_SPECIALS.map(s=>challengeChoiceHTML('special',s,draft.special===s.id)).join('')+'</div></section>'
+  +'<section class="challenge-section"><h3>誓約 <small>（任意・複数可 · この1戦限り）</small></h3><div class="challenge-grid">'+CHALLENGE_VOWS.map(v=>challengeChoiceHTML('vow',v,draft.vows.includes(v.id))).join('')+'</div></section>'
+  +'<section class="challenge-section challenge-reward"><h3>勝利報酬 <small>×'+(preview.mult/100).toFixed(2)+'</small></h3><div class="inbox-rewards"><span class="inbox-reward inbox-reward-gems">◇ '+preview.gems.toLocaleString()+' <small>星石</small></span><span class="inbox-reward">✧ '+preview.dust.toLocaleString()+' <small>欠片</small></span><span class="inbox-reward inbox-reward-points">↑ '+preview.points.toLocaleString()+' <small>強化Pt</small></span></div>'
+  +(preview.first?'<p class="challenge-note">初クリア報酬を含みます'+(preview.milestone?'（節目ボーナス付き）':'')+'。</p>':'<p class="challenge-note">クリア済みのレベルです。初クリア報酬はありません。</p>')+'</section>'
+  +(deckError?'<p class="detail-error" role="alert">'+challengeEsc(deckError)+'</p>':'')
+  +'</div>';
+}
+function showChallenge(){
+ challengeDraft=null;challengeEnsureDraft();renderChallengeDialog();
+}
+function renderChallengeDialog(){
+ const body=challengeDialogHTML();
+ modal('深淵の試練',body,[{label:'閉じる'},{label:'この条件で挑戦',primary:true,disabled:!!validateDeck(activeDeck().cards,true),run:()=>requestChallengeStart()}]);
+ const dialog=$('modal');if(dialog)dialog.scrollTop=0;
+}
+function challengeClick(el){
+ const kind=el.dataset.challenge;if(!kind)return false;
+ const draft=challengeEnsureDraft();
+ if(kind==='level'){
+  const max=challengeMaxLevel(),delta=el.dataset.delta;
+  draft.level=delta==='max'?max:Math.min(max,Math.max(1,draft.level+(Number(delta)||0)));
+ }else if(kind==='vow'){
+  if(!CHALLENGE_VOW_IDS.includes(el.dataset.id))return true;
+  draft.vows=draft.vows.includes(el.dataset.id)?draft.vows.filter(id=>id!==el.dataset.id):[...draft.vows,el.dataset.id];
+ }else if(kind==='special'){
+  if(!CHALLENGE_SPECIAL_IDS.includes(el.dataset.id))return true;
+  draft.special=draft.special===el.dataset.id?'':el.dataset.id;
+ }else return false;
+ const keep=$('modal')?.scrollTop||0;renderChallengeDialog();if($('modal'))$('modal').scrollTop=keep;return true;
+}
+function challengeInput(el){
+ if(el.dataset.challengeInput!=='level')return;
+ const draft=challengeEnsureDraft();draft.level=Math.min(challengeMaxLevel(),Math.max(1,challengeLevelNumber(el.value)));
+ const keep=$('modal')?.scrollTop||0;renderChallengeDialog();if($('modal'))$('modal').scrollTop=keep;
+}
+function requestChallengeStart(){
+ if(battle&&battle.phase!=='done'&&battle.round>1){
+  modal('新しい決闘を始めますか？','<p>進行中の決闘は終了します。育成とデッキは保存されています。</p>',[{label:'戻る'},{label:'試練を始める',primary:true,run:()=>startChallengeBattle()}]);
+ }else startChallengeBattle();
+}
+function startChallengeBattle(){
+ const draft=challengeEnsureDraft(),cfg=sanitizeChallenge(draft),ids=activeDeck().cards;
+ if(battle?.phase==='done'&&!battle.rewarded){try{awardBattle();}catch(err){toast(err.message);renderBattle();return;}}
+ if(getPendingReward()){renderBattle();showRewardPicker(()=>startChallengeBattle());return;}
+ const err=validateDeck(ids,true);if(err){toast(err);showView('decks');return;}
+ const state=ensureChallenge();state.level=cfg.level;state.vows=[...cfg.vows];state.special=cfg.special;
+ try{saveProfile();}catch{}
+ cpuToken++;selectedHand=-1;
+ const stage=challengeStage(cfg.level),kit=challengeEnemyKit(cfg);
+ createBattle(ids,stage,{hp:profile.hp,power:profile.power,shield:profile.shield,energy:profile.energy,loadout:getJourneyLoadout()},false,enemyDeckFor(stage,kit),null,kit,cfg);
+ showView('battle');renderBattle();
+ toast('深淵の試練 Lv.'+cfg.level+' を開始');
+}
+function bindChallengeUI(){
+ if(challengeUIBound)return;challengeUIBound=true;
+ $('challenge-open')?.addEventListener('click',showChallenge);
+ document.addEventListener('click',event=>{const el=event.target.closest('[data-challenge]');if(el&&!el.disabled&&challengeClick(el))event.stopPropagation();});
+ document.addEventListener('change',event=>{const el=event.target.closest?.('[data-challenge-input]');if(el)challengeInput(el);});
+}
+
+
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
 let currentView='battle',selectedHand=-1,collectionPage=0,deckPage=0,cpuToken=0,pullBusy=false,toastTimer=0;
@@ -3978,7 +4292,7 @@ function compactStatus(a){const priorities=['poison','debt','bomb','heat','frost
 function battleCardTags(c){if(!c)return[];const tags=[c.type,THEMES[c.theme].name,'魔力 '+c.cost];if(c.type===X)tags.push('使用後に除外');const checks=[['強制ダメージ','強制'],['回復','回復'],['毒','毒'],['借金','借金'],['盾','盾'],['ドロー','ドロー'],['魔力','魔力'],['爆弾','爆弾'],['熱','熱'],['凍結','凍結'],['眷属','召喚'],['裂隙','裂隙']];for(const [word,label] of checks){if(tags.length>=5)break;if(c.desc.includes(word)&&!tags.includes(label))tags.push(label);}return tags.slice(0,5);}
 function showStatus(which){const a=which==='player'?p:e;if(!a)return;const flags={antidote:'毒を回復に変換',masochism:'HP損失で攻撃+1',insurance:'HP損失で盾+4',weakGift:'弱体中は攻撃+6',vulnGift:'脆弱中は被攻撃-3',recycle:'捨て札から魔力',invertHeal:'回復を敵への強制ダメージへ',crown:'HP10以下で追加魔力と盾',forceGuard:'強制ダメージを一度耐える',guard:'通常致死ダメージを一度耐える',ledger:'HP損失を記録',interest:'借金返済で攻撃上昇',overheal:'超過回復を盾へ',toxicArmor:'ターン開始時に毒を盾へ',bank:'余った魔力を持ち越す'};
  const eventNames={start:'開始時',end:'終了時',hurt:'HP損失時',heal:'回復時',draw:'1枚ドロー時',discard:'1枚廃棄時',exile:'1枚除外時',attack:'攻撃時',card:'カード使用時'};const effectNames={mana:'魔力',shield:'盾',power:'攻撃',poison:'毒',heat:'熱',frost:'凍結',charge:'蓄電',omen:'予兆',minions:'眷属',rift:'裂隙',heal:'回復',force:'強制ダメージ'};
- modal(a.name+'の状態',`${a===e?enemyInfoHTML():''}<div class="status-grid">${statusList(a).map(s=>`<div><span>${s.label}</span><strong>${s.value}</strong></div>`).join('')}</div><h3>有効な法則</h3><ul class="rule-list">${Object.entries(flags).filter(([k])=>a[k]).map(([,v])=>'<li>'+v+'</li>').join('')}${a.rules.map(r=>`<li>${eventNames[r.event]}：${r.target==='self'?'自分':'相手'}に${effectNames[r.effect]} ${r.n}</li>`).join('')}</ul><p class="muted">このターン ${a.played}枚使用 / HP損失 ${a.damageTaken} / 回復 ${a.healed}</p>`,[{label:'閉じる'}]);
+ modal(a.name+'の状態',`${a===e?enemyInfoHTML()+(typeof challengeInfoHTML==='function'?challengeInfoHTML():''):''}<div class="status-grid">${statusList(a).map(s=>`<div><span>${s.label}</span><strong>${s.value}</strong></div>`).join('')}</div><h3>有効な法則</h3><ul class="rule-list">${Object.entries(flags).filter(([k])=>a[k]).map(([,v])=>'<li>'+v+'</li>').join('')}${a.rules.map(r=>`<li>${eventNames[r.event]}：${r.target==='self'?'自分':'相手'}に${effectNames[r.effect]} ${r.n}</li>`).join('')}</ul><p class="muted">このターン ${a.played}枚使用 / HP損失 ${a.damageTaken} / 回復 ${a.healed}</p>`,[{label:'閉じる'}]);
 }
 // Floating HP deltas and a hit flash. Display only: never touches battle state.
 let hpSeen={battle:null,p:0,e:0};
@@ -3992,7 +4306,7 @@ function hpFeedback(a,prefix){
  if(delta<0){panel.classList.remove('is-hit');void panel.offsetWidth;panel.classList.add('is-hit');setTimeout(()=>panel.classList.remove('is-hit'),450);}
 }
 function renderBattle(){if(!battle){for(const prefix of ['p','e']){$(prefix+'hp').textContent='—';$(prefix+'hp-bar').style.width='0%';$(prefix+'status').innerHTML='';}$('enemy-name').textContent='次の対戦相手';$('player-name').textContent='あなた';if($('player-title')){$('player-title').textContent='';$('player-title').hidden=true;}$('round-label').textContent='READY';$('phase-label').textContent='デッキを設定してください';$('enemy-intent').textContent='20〜40枚のデッキで新しい決闘へ';$('pile-counts').textContent='';$('hand-count').textContent='0 / 9枚';$('energy-bar').textContent='魔力 —';$('hand').innerHTML=Array.from({length:9},(_,i)=>`<div class="hand-placeholder" aria-hidden="true"><span>${i+1}</span></div>`).join('');$('selected-name').textContent='デッキを準備';$('selected-desc').textContent='デッキ工房でカードを選び、使用デッキに設定してください。';$('selected-meta').textContent='';$('selected-icon').textContent='✦';$('selected-tags').innerHTML='<span class="selected-tag">20〜40枚のデッキ</span><span class="selected-tag">ガチャで新カード獲得</span>'; $('play-card').disabled=true;$('end-turn').disabled=true;if($('hold-card')){$('hold-card').disabled=true;$('hold-card').textContent='キープ';$('hold-card').setAttribute('aria-pressed','false');}if($('retain-count'))$('retain-count').textContent='キープ 0 / 2';$('battle-result').hidden=true;$('combat-log').innerHTML='';renderStrategicControls();renderTacticsUI();return;}for(const [a,prefix] of [[p,'p'],[e,'e']]){$(prefix+'hp').textContent=displayNumber(a.hp,100000)+' / '+displayNumber(a.max,100000);$(prefix+'hp').title=a.hp.toLocaleString()+' / '+a.max.toLocaleString();$(prefix+'hp').classList.toggle('hp-compact',(a.hp+' / '+a.max).length>10);$(prefix+'hp-bar').style.width=100*a.hp/a.max+'%';$(prefix+'status').innerHTML=compactStatus(a);hpFeedback(a,prefix);}
- $('enemy-name').textContent=enemyDisplayName()||'深淵の術師 · '+THEMES[battle.enemyTheme].name;$('player-name').textContent='あなた · Lv.'+(1+Math.floor(profile.xp/100));if($('player-title')){const title=battle.loadout?.title||'';$('player-title').textContent=title;$('player-title').hidden=!title;}$('round-label').textContent='ROUND '+String(battle.round).padStart(2,'0');$('phase-label').textContent=battle.phase==='done'?'決闘終了':battle.phase==='cpu'?'相手が思考中':'あなたのターン';$('phase-label').classList.toggle('thinking',battle.phase==='cpu');$('enemy-intent').textContent=enemyProfileInfo()?.hint||THEMES[battle.enemyTheme].hint;
+ $('enemy-name').textContent=enemyDisplayName()||'深淵の術師 · '+THEMES[battle.enemyTheme].name;$('player-name').textContent='あなた · Lv.'+(1+Math.floor(profile.xp/100));if($('player-title')){const title=battle.loadout?.title||'';$('player-title').textContent=title;$('player-title').hidden=!title;}$('round-label').textContent='ROUND '+String(battle.round).padStart(2,'0')+(typeof challengeLabel==='function'?challengeLabel():'');$('phase-label').textContent=battle.phase==='done'?'決闘終了':battle.phase==='cpu'?'相手が思考中':'あなたのターン';$('phase-label').classList.toggle('thinking',battle.phase==='cpu');$('enemy-intent').textContent=enemyProfileInfo()?.hint||THEMES[battle.enemyTheme].hint;
  $('energy-bar').innerHTML=`<span class="energy-number">${displayNumber(p.energy,100000)}<small> / ${displayNumber(p.cap,100000)}</small></span><span class="energy-orbs">${Array.from({length:Math.min(10,Math.max(p.energy,p.cap))},(_,i)=>`<i class="${i<p.energy?'filled':''}"></i>`).join('')}</span><span class="muted">魔力</span>`;
  $('hand-count').textContent=p.hand.length+' / 9枚';$('pile-counts').textContent=`山札 ${p.deck.length} · 捨て札 ${p.discard.length} · 除外 ${p.exile.length} · 手札 ${p.hand.length}/9`;
  if(selectedHand>=p.hand.length)selectedHand=p.hand.length-1;
@@ -4004,7 +4318,7 @@ function renderBattle(){if(!battle){for(const prefix of ['p','e']){$(prefix+'hp'
   const newReward=!battle.rewarded;let rewardError='';try{awardBattle();}catch(err){rewardError=err.message;}
   if(newReward&&battle.rewarded){if(currentView==='gacha')renderGacha();if(currentView==='growth')renderGrowth();if(currentView==='collection')renderCollection();if(currentView==='decks')renderDecks();}
   const r=battle.reward,label=battle.winner==='player'?'VICTORY':battle.winner==='enemy'?'DEFEAT':'DRAW';
-  result.innerHTML=`<strong>${label}</strong>`+(rewardError?`<span>${esc(rewardError)}</span><button type="button" class="btn-primary" data-action="retry-reward">報酬の保存を再試行</button>`:`<span>${battle.trial?'試運転完了 · 報酬なし':`星石 +${r.gems} · 欠片 +${r.dust||0} · XP +${r.xp} · 強化 +${r.points} Pt`}</span>${getPendingReward()?'<button id="claim-battle-reward" type="button" data-action="claim-reward" class="btn-primary">報酬カードを選ぶ</button>':''}`);
+  result.innerHTML=`<strong>${label}</strong>`+(rewardError?`<span>${esc(rewardError)}</span><button type="button" class="btn-primary" data-action="retry-reward">報酬の保存を再試行</button>`:`<span>${battle.trial?'試運転完了 · 報酬なし':`星石 +${r.gems} · 欠片 +${r.dust||0} · XP +${r.xp} · 強化 +${r.points} Pt`+(typeof challengeResultText==='function'?challengeResultText(r):'')}</span>${getPendingReward()?'<button id="claim-battle-reward" type="button" data-action="claim-reward" class="btn-primary">報酬カードを選ぶ</button>':''}`);
  }
 
  renderStrategicControls();renderTacticsUI();renderHeader();typeof fxAfterBattleRender==='function'&&fxAfterBattleRender();autosaveBattle();
@@ -4061,7 +4375,7 @@ async function importSave(file){
 function rulesDialog(){modal('遊び方と用語',`<div class="help-copy"><h3>決闘</h3><p>手札を選び「このカードを使う」で発動。HPを0にすれば勝利です。魔力はターン開始時に補充。手札は最大9枚。「次へキープ」で2枚まで温存でき、それ以外は終了時に捨て札へ。次の開始時、キープした札を含めて5枚まで補充します（ドロー減があれば減少）。キープは毎ターン選び直します。カード効果による強制廃棄・除外は防げません。山札が空になると捨て札を再利用します。</p><h3>引き直しと補充</h3><p>初手は最初の行動前に2枚まで、1回だけ交換できます。補充は魔力1→2→3で1枚ずつ、各ターン3回まで。敵の「次の一手」は、今の盤面でターンを終了した場合の予測です。</p><h3>敵の種類とボス</h3><p>敵は8つの流派から現れ、あなたのデッキの弱点を突く流派ほど選ばれやすくなります（必ずではありません）。第4層からは、1手先まで読んで行動します。5階層ごとのボスは、HPの半分で第二形態に変わり、固有ルールで戦い方に反応します。敵の「＋」から流派とボスのルールを確認できます。</p><h3>共鳴</h3><p>自分のターンに異なるタイプのカードを3種類使うと、1ターンに1度だけ魔力＋1と1枚ドロー。同じタイプの連打では進みません。敵にも同じルールが適用されます。カードの効果と法則を解決した後、生存中に発動します。</p><h3>召喚と生贄</h3><p>精霊は回復と予兆、幻獣は攻撃、不死者は生贄時の裂隙と盾、機械兵は盾、竜は高火力と熱。合計12体まで。終了時の働きのあと1体が帰還します。種族アイコンを選ぶと効果を確認し、生贄の優先対象を指定できます。個々のカードに書かれた条件・必要な数を満たすと儀式が発動します。</p><h3>カードとコンボ</h3><p>特殊は使用後に除外。それ以外は繰り返し使えます。法則は戦闘中有効。新カードの同じイベント・効果・対象の法則は強い値で更新し、重複加算しません。法則から別の法則は連鎖発動しません。</p><h3>強制ダメージ</h3><p>盾・反射・不死鳥を無視します。「無理心中の拒否」などの強制耐性で一度耐えられます。HPを直接書き換える効果はダメージ耐性の対象外です。効果の処理後に両者HP0なら引き分けです。</p><h3>危険な資源</h3><p>毒：自分の開始時にその値のHP損失、残量−1。借金：開始時に全額の強制ダメージ。爆弾：開始時に1個10の強制ダメージ。熱：開始時に半分の強制ダメージを受け、熱も半分に。凍結：開始時に3ごとに魔力−1（最大−3）、凍結−3。</p><h3>新しい資源</h3><p>蓄電・予兆・裂隙：カードで獲得・消費。種族指定のない眷属は幻獣です。召喚の働きは種族で異なり、終了時に合計1体が帰還します（合計上限12）。召喚には通常の攻撃強化が乗りません。育成で増やした魔力・攻撃・装甲は戦闘中にも全量反映されます。カード効果で増やせる量は、育成分に加えて魔力20・攻撃200までです。</p><h3>収集と育成</h3><p>勝利で星石・XP・強化ポイントを獲得。以前の112種類は最初から所持、残り${(cards.length-112).toLocaleString()}種類を召喚や欠片作成で集めます。共鳴篇には48種類の新カードと6つの構築済みデッキを追加。追加3,600種類は16系統・240の基本効果・15の契約条件を組み合わせたカードです。「熟成」の追加効果は前ターンからキープしたその札を使ったときに発動します。未所持のカードを含むデッキは試運転で使用できます（報酬なし）。育成の段階上限はありません。通常勝利で${ECONOMY.winPoints}Pt、5階層ごとの勝利で${ECONOMY.bossPoints}Pt、敗北・相打ちでも${ECONOMY.lossPoints}Pt。1Ptにつき1段階を強化でき、10段階ずつ・全ポイントの一括投入もできます。強化とデッキ変更は次の戦闘から反映します。</p><h3>カードの獲得</h3><p>通常勝利で星石${(ECONOMY.winBaseGems+ECONOMY.winGemsPerStage).toLocaleString()}〜${ECONOMY.winGemsCap.toLocaleString()}と欠片${ECONOMY.winDust}、さらにR/SR候補3枚から1枚。5階層ごとの勝利は星石${ECONOMY.bossGems.toLocaleString()}・欠片${ECONOMY.bossDust}・UR選択報酬。敗北も星石${ECONOMY.lossGems}と欠片${ECONOMY.lossDust}。召喚10回は${ECONOMY.tenCost}星石、100回は${gachaPrice(100).toLocaleString()}星石。100回は10枚ごとにSR以上を1枚保証し、URは最大20回で保証。同じレア度・収録セットの未所持を優先して召喚します。構築支援は最初に2セット、以降2勝ごとに1セット。コンボが揃った24枚をまとめて獲得でき、旧セットの受取済みテーマも強化版を一度受け取れます。</p><h3>ミッションと実績</h3><p>育成画面で毎日の星石と達成報酬を受け取れます。毎日300星石、累計7日ごとに追加700星石。連続ログインは不要です。日次は日本時間0時、週次は月曜0時、月次は1日0時に更新。通常決闘を最後まで終えると、その終了時の期間に進捗が反映されます。試運転は対象外です。実績で得た称号と祝福はそれぞれ1つ装備でき、次の対戦から反映されます。</p><h3>保存</h3><p>育成・所持カード・保存した12枠のデッキをこのブラウザに保存します。進行中の戦闘は保存対象外です。別端末や別ファイルへ移すときは「育成」のセーブ書き出し・読み込みを使ってください。</p></div>`,[{label:'わかった',primary:true}]);}
 function refreshAll(){renderHeader();renderBattle();if(currentView==='collection')renderCollection();if(currentView==='decks')renderDecks();if(currentView==='gacha')renderGacha();if(currentView==='growth')renderGrowth();}
 function fillOptions(){$('gacha-set').innerHTML=gachaSetOptions().filter(option=>option.available).map(option=>`<option value="${option.id}">${esc(option.name)}</option>`).join('');if($('aspect-filter'))$('aspect-filter').innerHTML='<option value="all">全ての契約条件</option><option value="original">旧作400種類</option><option value="confluence">共鳴篇48種類</option><option value="mana">魔力解放篇48種類</option>'+EXPANSION_ASPECTS.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');const themes='<option value="all">全系統</option>'+Object.entries(THEMES).map(([k,t])=>`<option value="${k}">${t.icon} ${t.name}</option>`).join('');for(const id of ['theme-filter','deck-theme','gacha-banner'])$(id).innerHTML=themes;$('type-filter').innerHTML='<option value="all">全タイプ</option>'+TYPE_NAMES.map(v=>`<option>${v}</option>`).join('');$('rarity-filter').innerHTML='<option value="all">全レア度</option>'+Object.entries(RARITIES).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('');for(const id of ['owned-filter','deck-owned'])$(id).innerHTML='<option value="all">すべて</option><option value="owned">所持のみ</option><option value="missing">未所持のみ</option><option value="new">拡張3,600種類</option><option value="confluence">共鳴篇48種類</option><option value="mana">魔力解放篇48種類</option><option value="favorites">★ お気に入り</option>';$('preset-select').innerHTML=PRESETS.map((x,i)=>`<option value="${i}">${esc(x.name)}</option>`).join('');}
-function bindUI(){bindStrategicUI();bindJourneyUI();bindInboxUI();bindTacticsUI();bindSummonUI();document.querySelector('.brand')?.addEventListener('click',ev=>{ev.preventDefault();showView('battle')});document.addEventListener('click',event=>{const el=event.target.closest('button');if(!el)return;if(inboxClick(el))return;if(typeof pilesClick==='function'&&pilesClick(el))return;if(journeyClick(el))return;if(strategicClick(el))return;if(tacticsClick(el))return;if(summonClick(el))return;if(collectionClick(el))return;if(el.dataset.view)showView(el.dataset.view);if(el.dataset.handIndex!==undefined){selectHand(Number(el.dataset.handIndex));}if(el.dataset.inspect!==undefined)cardDetail(Number(el.dataset.inspect));if(el.dataset.deckToggle!==undefined)toggleDraft(Number(el.dataset.deckToggle));if(el.dataset.page){if(el.dataset.page==='deck'){deckPage+=Number(el.dataset.delta);renderDecks();$('deck-library').scrollIntoView({block:'start',behavior:'smooth'});}else{collectionPage+=Number(el.dataset.delta);renderCollection();$('collection-grid').scrollIntoView({block:'start',behavior:'smooth'});}}
+function bindUI(){bindStrategicUI();bindJourneyUI();bindInboxUI();bindTacticsUI();bindSummonUI();if(typeof bindChallengeUI==='function')bindChallengeUI();document.querySelector('.brand')?.addEventListener('click',ev=>{ev.preventDefault();showView('battle')});document.addEventListener('click',event=>{const el=event.target.closest('button');if(!el)return;if(inboxClick(el))return;if(typeof pilesClick==='function'&&pilesClick(el))return;if(journeyClick(el))return;if(strategicClick(el))return;if(tacticsClick(el))return;if(summonClick(el))return;if(collectionClick(el))return;if(el.dataset.view)showView(el.dataset.view);if(el.dataset.handIndex!==undefined){selectHand(Number(el.dataset.handIndex));}if(el.dataset.inspect!==undefined)cardDetail(Number(el.dataset.inspect));if(el.dataset.deckToggle!==undefined)toggleDraft(Number(el.dataset.deckToggle));if(el.dataset.page){if(el.dataset.page==='deck'){deckPage+=Number(el.dataset.delta);renderDecks();$('deck-library').scrollIntoView({block:'start',behavior:'smooth'});}else{collectionPage+=Number(el.dataset.delta);renderCollection();$('collection-grid').scrollIntoView({block:'start',behavior:'smooth'});}}
  if(el.dataset.upgrade){try{const amount=el.dataset.upgradeAmount==='max'?'max':Number(el.dataset.upgradeAmount||1),spent=upgradeStat(el.dataset.upgrade,amount);if(spent){renderGrowth();toast(spent.toLocaleString()+'段階強化しました。次の決闘から有効です');}}catch(err){toast(err.message);renderGrowth();}}
  if(el.dataset.comboPreset!==undefined)comboPreset(Number(el.dataset.comboPreset));if(el.dataset.action==='retry-reward')refreshAll();if(el.dataset.action==='rules')rulesDialog();if(el.dataset.action==='status-player')showStatus('player');if(el.dataset.action==='status-enemy')showStatus('enemy');});
  $('modal-close').addEventListener('click',()=>$('modal').close());$('modal').addEventListener('click',ev=>{if(ev.target===$('modal')){const r=$('modal').getBoundingClientRect();if(ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom)$('modal').close();}});
