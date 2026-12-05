@@ -162,12 +162,12 @@ test('remote feeds still cannot grant cards or name the built-in pack',()=>{
 
 test('4096-card saves load unchanged: owned cards, decks, kits and revisions survive; starters start unowned',()=>{
  const r=runtime();
- const old=r.json(`(()=>{const x=freshProfile();x.owned=[...x.owned,400,3999,4000,4047,4048,4095];x.decks[0].cards=[0,112,399,400,3999,4000,4047,4048,4095];x.favorites=[4095];x.claimedKits=['confluence-chimera','summon'];x.kitRevisions={'confluence-chimera':2};x.gems=777;x.dust=55;x.points=12;x.wins=9;x.pity=7;x.history=[{id:4095,isNew:true,dust:0,rarity:'legend'}];return x;})()`);
+ const old=r.json(`(()=>{const x=freshProfile();x.owned=[...x.owned,400,3999,4000,4047,4048,4095];x.decks[0].cards=[0,112,399,400,3999,4000,4047,4048,4095];x.favorites=[4095];x.claimedKits=['confluence-chimera','summon'];x.kitRevisions={'confluence-chimera':STARTER_KIT_REVISION,'summon':STARTER_KIT_REVISION-1};x.gems=777;x.dust=55;x.points=12;x.wins=9;x.pity=7;x.history=[{id:4095,isNew:true,dust:0,rarity:'legend'}];return x;})()`);
  const loaded=r.json('validateProfile('+JSON.stringify(old)+')');
  assert.deepEqual(loaded.owned.filter(id=>id>=400),[400,3999,4000,4047,4048,4095]);assert.ok(!loaded.owned.some(id=>id>=4096));
  assert.deepEqual(loaded.decks[0].cards,[0,112,399,400,3999,4000,4047,4048,4095]);assert.deepEqual(loaded.favorites,[4095]);
  for(const key of ['gems','dust','points','wins','pity'])assert.equal(loaded[key],old[key]);
- assert.deepEqual(loaded.claimedKits,['confluence-chimera','summon']);assert.equal(loaded.kitRevisions['confluence-chimera'],2);assert.equal(loaded.history.length,1);
+ assert.deepEqual(loaded.claimedKits,['confluence-chimera','summon']);assert.equal(loaded.kitRevisions['confluence-chimera'],r.json('STARTER_KIT_REVISION'));assert.equal(loaded.kitRevisions['summon'],undefined);assert.equal(loaded.history.length,1);
  r.run('localStorage.setItem(SAVE_KEY,JSON.stringify(validateProfile('+JSON.stringify(old)+')));profile=loadProfile(localStorage);');
  assert.equal(r.run('getInboxView().items.find(item=>item.id===INBOX_ENABLER_ID).claimable'),true);
  const status=r.json('getStarterKitStatus()');assert.equal(status.total,33);assert.equal(status.claimed,2);
@@ -197,7 +197,7 @@ test('the shipped draw table covers the starters and is generated for the whole 
 
 test('index.html and the build list wire the starter cards after the mana edition and before deck building',()=>{
  const build=fs.readFileSync(path.join(root,'build.py'),'utf8');
- assert.ok(build.indexOf("'cards-mana.js', 'cards-enabler.js', 'deck-building.js'")>0);
+ assert.ok(build.indexOf("'cards-mana.js', 'cards-enabler.js',")>0);assert.ok(build.indexOf("'cards-enabler.js'")<build.indexOf("'deck-building.js'"));
  const app=fs.readFileSync(path.join(root,'src/app.js'),'utf8');assert.ok(app.includes('...ENABLER_COMBOS'));assert.ok(app.includes('起点補完篇41種類'));
  const combos=runtime().json('ENABLER_COMBOS');assert.equal(combos.length,10);
  const r=runtime();const missing=r.json('ENABLER_COMBOS.flatMap(guide=>guide.cards).filter(name=>!cards.some(c=>c.name===name))');assert.deepEqual(missing,[]);
