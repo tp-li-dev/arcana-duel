@@ -6,7 +6,7 @@ const assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..');
 const memory=new Map();
 const ctx=vm.createContext({console,assert,localStorage:{getItem:k=>memory.get(k)||null,setItem:(k,v)=>memory.set(k,v)},crypto:require('node:crypto').webcrypto,performance,Date,Math,JSON,Uint32Array});
-for(const name of ['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','cards-confluence.js','cards-mana.js','cards-enabler.js','starter-kit-recipes.js','deck-building.js','persistence.js','journey.js'])vm.runInContext(fs.readFileSync(path.join(root,'src',name),'utf8'),ctx,{filename:name,timeout:20000});
+for(const name of ['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','cards-confluence.js','cards-mana.js','cards-enabler.js','cards-hp.js','cards-slayer-a.js','cards-slayer-b.js','cards-fiend-a.js','cards-fiend-b.js','starter-kit-recipes.js','deck-building.js','persistence.js','journey.js'])vm.runInContext(fs.readFileSync(path.join(root,'src',name),'utf8'),ctx,{filename:name,timeout:20000});
 const result=vm.runInContext(`
 initializeCatalog();profile=freshProfile();
 const TEST_REPORT={passed:[],failed:[],smokeExecutions:0};

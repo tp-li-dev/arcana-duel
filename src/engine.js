@@ -16,7 +16,11 @@ const THEMES = {
  rift:{name:'次元裂傷',icon:'🌀',color:'#9baaf4',hint:'裂隙と除外カードを操る'},
  numeric:{name:'数理改竄',icon:'➗',color:'#d5b0df',hint:'HPの桁・偶奇・条件を操作'},
  energy:{name:'魔力経済',icon:'✦',color:'#a6bbff',hint:'貯める・使い切る・持ち越す'}
+ ,slayer:{name:'神殺し',icon:'🗡️',color:'#e8d9a8',hint:'罪を刻み、神罰で守りごと討つ'},
+ fiend:{name:'邪神',icon:'👁️',color:'#9b6bd1',hint:'罪を力に変え、呪いと軽減で蝕む'}
 };
+// Enemy rotation, random decks and starter kits only cycle the original themes so existing progression is unchanged.
+const CLASSIC_THEME_COUNT=16;
 const RARITIES={normal:{name:'N',label:'ノーマル',dust:10,craft:30,rate:40},rare:{name:'R',label:'レア',dust:25,craft:60,rate:30},epic:{name:'SR',label:'スーパーレア',dust:60,craft:120,rate:22},legend:{name:'UR',label:'ウルトラレア',dust:150,craft:300,rate:8}};
 const TYPE_NAMES=['攻撃','防御','強化','スペル','特殊','呪い','法則'];
 const HOLD_LIMIT=2;

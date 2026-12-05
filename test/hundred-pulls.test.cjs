@@ -7,7 +7,7 @@ const vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
 const confluencePath=path.join(root,'src/cards-confluence.js');
 const confluencePresent=fs.existsSync(confluencePath);
-const modules=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','cards-confluence.js','cards-mana.js','cards-enabler.js','starter-kit-recipes.js','deck-building.js','persistence.js','journey.js','inbox.js'];
+const modules=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','cards-confluence.js','cards-mana.js','cards-enabler.js','cards-hp.js','cards-slayer-a.js','cards-slayer-b.js','cards-fiend-a.js','cards-fiend-b.js','starter-kit-recipes.js','deck-building.js','persistence.js','journey.js','inbox.js'];
 function runtime({legacy=false}={}){
  const data=new Map(),writes=[];
  const localStorage={getItem:key=>data.get(key)??null,setItem:(key,value)=>{data.set(key,String(value));writes.push({key,value:String(value)});}};
