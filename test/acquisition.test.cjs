@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
-const modules=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','cards-confluence.js','cards-mana.js','cards-enabler.js','cards-hp.js','cards-slayer-a.js','cards-slayer-b.js','cards-fiend-a.js','cards-fiend-b.js','cards-enabler2.js','cards-apex.js','cards-allinone.js','starter-kit-recipes.js','deck-building.js','persistence.js','journey.js'].filter(name=>fs.existsSync(path.join(root,'src',name)));
+const modules=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','cards-confluence.js','cards-mana.js','cards-enabler.js','cards-hp.js','cards-slayer-a.js','cards-slayer-b.js','cards-fiend-a.js','cards-fiend-b.js','cards-enabler2.js','cards-apex.js','cards-allinone.js','cards-lr.js','starter-kit-recipes.js','deck-building.js','persistence.js','journey.js'].filter(name=>fs.existsSync(path.join(root,'src',name)));
 const source=modules.map(name=>fs.readFileSync(path.join(root,'src',name),'utf8')).join('\n');
 function runtime(initial={}){
  const data=new Map(Object.entries(initial));const localStorage={getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,String(value))};

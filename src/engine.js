@@ -21,7 +21,7 @@ const THEMES = {
 };
 // Enemy rotation, random decks and starter kits only cycle the original themes so existing progression is unchanged.
 const CLASSIC_THEME_COUNT=16;
-const RARITIES={normal:{name:'N',label:'ノーマル',dust:10,craft:30,rate:40},rare:{name:'R',label:'レア',dust:25,craft:60,rate:30},epic:{name:'SR',label:'スーパーレア',dust:60,craft:120,rate:22},legend:{name:'UR',label:'ウルトラレア',dust:150,craft:300,rate:8}};
+const RARITIES={normal:{name:'N',label:'ノーマル',dust:10,craft:30,rate:40},rare:{name:'R',label:'レア',dust:25,craft:60,rate:30},epic:{name:'SR',label:'スーパーレア',dust:60,craft:120,rate:22},legend:{name:'UR',label:'ウルトラレア',dust:150,craft:300,rate:8},mythic:{name:'LR',label:'レジェンドレア',dust:400,craft:900,rate:0.5}};
 const TYPE_NAMES=['攻撃','防御','強化','スペル','特殊','呪い','法則'];
 const HOLD_LIMIT=2;
 // Percent damage reduction never reaches 100: some damage always gets through, so no stack is invulnerable.
