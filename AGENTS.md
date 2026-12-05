@@ -46,6 +46,7 @@ CSS は `styles.css` → `tactics.css`、HTML は `shell.html`、PWA は `pwa.js
 ## テスト
 ```bash
 for t in test/*.test.cjs; do node "$t" > /dev/null || echo "FAIL $t"; done
+node scripts/run-tests.cjs            # 並列実行版（CPU コア数ぶん同時。失敗だけ表示、遅いテスト上位も出す）。`node scripts/run-tests.cjs wave` で名前絞り込み
 ```
 Node 標準のみ（`node:test` / `vm`）。ブラウザ確認は同梱の Playwright（`require('playwright')`）で、320/360/390/430/768/1024/1440/1920px、ダーク／ホワイト両方を見る。
 - 新機能には自動テストを追加。カード効果は `test/engine-cards.test.cjs`（全カード×6シナリオ）と `test/all-cards-smoke.test.cjs`（全カード×両席×低／高投資）で NaN/Infinity/例外を検出。
