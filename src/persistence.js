@@ -7,9 +7,10 @@ const SLAYER_END=HP_END+(typeof SLAYER_A_COUNT!=='undefined'?SLAYER_A_COUNT+SLAY
 const FIEND_END=SLAYER_END+(typeof FIEND_A_COUNT!=='undefined'?FIEND_A_COUNT+FIEND_B_COUNT:0);
 const ENABLER2_END=FIEND_END+(typeof ENABLER2_CARD_COUNT!=='undefined'?ENABLER2_CARD_COUNT:0);
 const APEX_END=ENABLER2_END+(typeof APEX_CARD_COUNT!=='undefined'?APEX_CARD_COUNT:0);
-const CATALOG_SIZE=APEX_END;
+const AIO_END=APEX_END+(typeof AIO_CARD_COUNT!=='undefined'?AIO_CARD_COUNT:0);
+const CATALOG_SIZE=AIO_END;
 // Gacha-able late editions (the starter-kit "enabler" cards stay outside the gacha).
-const LATE_EDITIONS=Object.freeze([{key:'hp',name:'HPコンボ篇',from:ENABLER_END,to:HP_END},{key:'slayer',name:'神殺し篇',from:HP_END,to:SLAYER_END},{key:'fiend',name:'邪神篇',from:SLAYER_END,to:FIEND_END},{key:'apex',name:'極致篇',from:ENABLER2_END,to:APEX_END}]);
+const LATE_EDITIONS=Object.freeze([{key:'hp',name:'HPコンボ篇',from:ENABLER_END,to:HP_END},{key:'slayer',name:'神殺し篇',from:HP_END,to:SLAYER_END},{key:'fiend',name:'邪神篇',from:SLAYER_END,to:FIEND_END},{key:'apex',name:'極致篇',from:ENABLER2_END,to:APEX_END},{key:'aio',name:'一体型篇',from:APEX_END,to:AIO_END}]);
 
 const GACHA_SET_KEYS=Object.freeze(['all','original','expansion','confluence','mana',...LATE_EDITIONS.filter(ed=>ed.to>ed.from).map(ed=>ed.key)]);
 const GACHA_HISTORY_LIMIT=200;
