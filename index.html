@@ -479,6 +479,28 @@ label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color:
  .tactics-layout button { min-width: 43px; font-size: 11px; }.tactics-resonance-pips { display: none; }.tactics-resonance { font-size: 11px; }
 }
 
+/* Pile viewer */
+.pile-counts-button { padding: 2px 6px; border: 1px solid transparent; border-radius: 6px; background: none; color: inherit; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.pile-counts-button:hover, .pile-counts-button:focus-visible { border-color: var(--line-strong); background: var(--violet-tint); }
+.pile-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.pile-tab { min-height: 40px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel-2); color: var(--muted); font-size: 12px; }
+.pile-tab b { font: 600 12px var(--mono); color: var(--text); }
+.pile-tab.is-active { border-color: var(--gold); color: var(--gold); background: var(--gold-tint); }
+.pile-note { margin: 0 0 10px; color: var(--muted); font-size: 12px; line-height: 1.7; }
+.pile-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pile-row { display: grid; grid-template-columns: 38px 26px minmax(0,1fr) auto auto; align-items: center; gap: 8px; min-height: 44px; padding: 5px 9px; border: 1px solid var(--line); border-left: 3px solid var(--rarity,var(--line)); border-radius: 9px; background: var(--panel-2); font-size: 13px; }
+.pile-lead { font: 600 12px var(--mono); color: var(--gold); }
+.pile-icon { font-size: 18px; text-align: center; }
+.pile-name { min-width: 0; overflow-wrap: anywhere; line-height: 1.5; }
+.pile-meta { color: var(--muted); font-size: 11px; white-space: nowrap; }
+.pile-inspect { min-height: 36px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--violet); font-size: 11px; }
+.pile-empty { padding: 22px 10px; text-align: center; color: var(--muted); font-size: 13px; }
+.pile-pager { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; }
+.pile-pager>span { color: var(--muted); font: 12px var(--mono); }.pile-pager button { min-width: 74px; }
+@media (max-width: 480px) { .pile-row { grid-template-columns: 30px 22px minmax(0,1fr) auto; }.pile-meta { display: none; } }
+/* Keep the use button clear of the screen edge when it is scrolled into view. */
+#play-card { scroll-margin-bottom: 16px; }
+
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
@@ -553,7 +575,7 @@ label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color:
               <div id="enemy-summons" class="summon-strip" role="group" aria-label="敵の召喚ユニット"><span class="summon-empty-label">召喚なし</span></div>
             </article>
           </div>
-          <div class="arena-footer"><span id="enemy-intent" class="sr-only">代償を恐れず、コンボを組み立てよう。</span><button id="enemy-intent-detail" class="enemy-preview-button" type="button" aria-haspopup="dialog"><span class="intent-label">次の一手（予測）</span><span id="enemy-preview">対戦開始後に表示</span><span class="intent-arrow" aria-hidden="true">↗</span></button><span id="pile-counts">山札 0 · 捨て札 0 · 除外 0</span></div>
+          <div class="arena-footer"><span id="enemy-intent" class="sr-only">代償を恐れず、コンボを組み立てよう。</span><button id="enemy-intent-detail" class="enemy-preview-button" type="button" aria-haspopup="dialog"><span class="intent-label">次の一手（予測）</span><span id="enemy-preview">対戦開始後に表示</span><span class="intent-arrow" aria-hidden="true">↗</span></button><button id="pile-counts" class="pile-counts-button" type="button" aria-haspopup="dialog" title="山札・捨て札・除外・手札の内訳を見る">山札 0 · 捨て札 0 · 除外 0</button></div>
           <div id="battle-result" class="battle-result" aria-live="polite" hidden></div>
         </div>
 
@@ -2624,7 +2646,8 @@ async function syncInbox({force=false}={}){
 
 /* Small, explicit decisions for mobile play and directed collection. */
 let mulliganSelection=new Set(),rewardSelection=null,rewardContinuation=null;
-function scrollToSelected(){if(!window.innerHeight||!window.matchMedia?.('(max-width: 640px)').matches)return;const node=$('selection'),r=node.getBoundingClientRect(),height=window.visualViewport?.height||window.innerHeight;if(r.bottom>height-100||r.top<100)node.scrollIntoView({block:'end',behavior:'auto'});}
+// Reveal the use button only when it is actually off-screen, and only as far as needed.
+function scrollToSelected(){if(!window.innerHeight||!window.matchMedia?.('(max-width: 640px)').matches)return;const node=$('play-card');if(!node)return;const r=node.getBoundingClientRect(),height=window.visualViewport?.height||window.innerHeight;if(r.top>=8&&r.bottom<=height-8)return;node.scrollIntoView({block:'nearest',behavior:'auto'});}
 function selectHand(index,expectedId){if(!p||!cards[p.hand[index]])return false;if(expectedId!==undefined&&p.hand[index]!==expectedId){showHandOverview('手札が変わりました。もう一度選んでください。');toast('手札が変わりました。もう一度選んでください');return false;}const focused=document.activeElement?.dataset?.handIndex;selectedHand=index;renderBattle();if(focused!==undefined)document.querySelector(`#hand [data-hand-index="${index}"]`)?.focus({preventScroll:true});scrollToSelected();return true;}
 function overviewCard(c,index,selected=false,attribute='overviewIndex'){
  const attr=attribute.replace(/[A-Z]/g,m=>'-'+m.toLowerCase());let html=cardHTML(c,'hand-overview',{index,selected}).replace('data-overview-index=',`data-${attr}=`);
@@ -3085,6 +3108,57 @@ function tacticsHandKeydown(event){
 function bindTacticsUI(){if(tacticsUIBound)return;tacticsUIBound=true;$('hand')?.addEventListener('keydown',tacticsHandKeydown);}
 
 
+/* Pile viewer: deck composition (order hidden), discard and exile (ordered), and hand.
+   Read-only. The deck is shown as per-card counts because draw order is hidden information. */
+const PILE_PAGE_SIZE=20;
+const PILE_TABS=[['deck','山札'],['discard','捨て札'],['exile','除外'],['hand','手札']];
+let pileTab='deck',pilePage=0;
+
+function pileCardIds(tab){
+ if(!p)return[];
+ return Array.isArray(p[tab])?p[tab]:[];
+}
+// Deck: [{id,count}] sorted by cost, then name. Discard/exile: newest first. Hand: left to right.
+function pileEntries(tab){
+ const ids=pileCardIds(tab);
+ if(tab==='deck'){
+  const counts=new Map();for(const id of ids)counts.set(id,(counts.get(id)||0)+1);
+  return [...counts].map(([id,count])=>({id,count})).sort((a,b)=>(cards[a.id]?.cost??0)-(cards[b.id]?.cost??0)||String(cards[a.id]?.name).localeCompare(String(cards[b.id]?.name),'ja')||a.id-b.id);
+ }
+ const list=ids.map((id,order)=>({id,count:1,order:order+1}));
+ return tab==='discard'||tab==='exile'?list.reverse():list;
+}
+function pileRowHTML(entry,tab){
+ const c=cards[entry.id];if(!c)return '<li class="pile-row"><span class="pile-name">不明なカード '+esc(entry.id)+'</span></li>';
+ const lead=tab==='deck'?'×'+entry.count:'#'+entry.order;
+ return '<li class="pile-row rarity-'+esc(c.rarity)+'"><span class="pile-lead">'+lead+'</span><span class="pile-icon" aria-hidden="true">'+esc(c.icon)+'</span><span class="pile-name">'+esc(c.name)+'</span><span class="pile-meta">'+esc(c.type)+' · 魔力 '+esc(c.cost)+'</span><button type="button" class="pile-inspect" data-inspect="'+esc(entry.id)+'" aria-label="'+esc(c.name)+'の効果を見る">詳細</button></li>';
+}
+function pilesHTML(){
+ const tab=PILE_TABS.some(t=>t[0]===pileTab)?pileTab:'deck';
+ const entries=pileEntries(tab),pages=Math.max(1,Math.ceil(entries.length/PILE_PAGE_SIZE));
+ pilePage=Number.isFinite(pilePage)?Math.max(0,Math.min(pages-1,Math.floor(pilePage))):0;
+ const shown=entries.slice(pilePage*PILE_PAGE_SIZE,(pilePage+1)*PILE_PAGE_SIZE);
+ const total=pileCardIds(tab).length;
+ const tabs=PILE_TABS.map(([key,label])=>'<button type="button" role="tab" class="pile-tab'+(key===tab?' is-active':'')+'" aria-selected="'+(key===tab)+'" data-pile-tab="'+key+'">'+label+' <b>'+pileCardIds(key).length+'</b></button>').join('');
+ const note={deck:'引く順番は公開されません。内訳（カード別の残り枚数）のみ表示します。',discard:'新しく捨てた札が上に並びます。',exile:'除外された札は戻りません（回収効果を除く）。',hand:'左から順の手札です。'}[tab];
+ const pager=pages>1?'<div class="pile-pager"><button type="button" class="btn-secondary" data-pile-page="-1" '+(pilePage===0?'disabled':'')+'>前へ</button><span>'+(pilePage+1)+' / '+pages+'</span><button type="button" class="btn-secondary" data-pile-page="1" '+(pilePage>=pages-1?'disabled':'')+'>次へ</button></div>':'';
+ return '<div class="piles-view" data-piles-root="1"><div class="pile-tabs" role="tablist" aria-label="カードの置き場">'+tabs+'</div><p class="pile-note">'+note+(tab==='deck'?' 残り '+total+' 枚 / '+entries.length+' 種類':'')+'</p><ul class="pile-list">'+(shown.map(e=>pileRowHTML(e,tab)).join('')||'<li class="pile-empty">カードはありません</li>')+'</ul>'+pager+'</div>';
+}
+function showPiles(tab){
+ if(!p)return;if(tab)pileTab=tab;pilePage=0;renderPiles();
+}
+function renderPiles(){
+ modal('カードの置き場',pilesHTML(),[{label:'閉じる'}]);
+ const m=$('modal');if(m)m.scrollTop=0;
+}
+function pilesClick(el){
+ if(el.dataset.pileTab!==undefined){pileTab=el.dataset.pileTab;pilePage=0;renderPiles();return true;}
+ if(el.dataset.pilePage!==undefined){const d=Number(el.dataset.pilePage);if(!el.disabled&&[-1,1].includes(d)){pilePage+=d;renderPiles();}return true;}
+ if(el.id==='pile-counts'){showPiles();return true;}
+ return false;
+}
+
+
 // Summoning is one saved transaction. Large batches use a bounded, filterable
 // result list rather than mounting a hundred full cards on a phone.
 const PULL_PAGE_SIZE=20;
@@ -3272,7 +3346,7 @@ async function importSave(file){
 function rulesDialog(){modal('遊び方と用語',`<div class="help-copy"><h3>決闘</h3><p>手札を選び「このカードを使う」で発動。HPを0にすれば勝利です。魔力はターン開始時に補充。手札は最大9枚。「次へキープ」で2枚まで温存でき、それ以外は終了時に捨て札へ。次の開始時、キープした札を含めて5枚まで補充します（ドロー減があれば減少）。キープは毎ターン選び直します。カード効果による強制廃棄・除外は防げません。山札が空になると捨て札を再利用します。</p><h3>引き直しと補充</h3><p>初手は最初の行動前に2枚まで、1回だけ交換できます。補充は魔力1→2→3で1枚ずつ、各ターン3回まで。敵の「次の一手」は、今の盤面でターンを終了した場合の予測です。</p><h3>共鳴</h3><p>自分のターンに異なるタイプのカードを3種類使うと、1ターンに1度だけ魔力＋1と1枚ドロー。同じタイプの連打では進みません。敵にも同じルールが適用されます。カードの効果と法則を解決した後、生存中に発動します。</p><h3>召喚と生贄</h3><p>精霊は回復と予兆、幻獣は攻撃、不死者は生贄時の裂隙と盾、機械兵は盾、竜は高火力と熱。合計12体まで。終了時の働きのあと1体が帰還します。種族アイコンを選ぶと効果を確認し、生贄の優先対象を指定できます。個々のカードに書かれた条件・必要な数を満たすと儀式が発動します。</p><h3>カードとコンボ</h3><p>特殊は使用後に除外。それ以外は繰り返し使えます。法則は戦闘中有効。新カードの同じイベント・効果・対象の法則は強い値で更新し、重複加算しません。法則から別の法則は連鎖発動しません。</p><h3>強制ダメージ</h3><p>盾・反射・不死鳥を無視します。「無理心中の拒否」などの強制耐性で一度耐えられます。HPを直接書き換える効果はダメージ耐性の対象外です。効果の処理後に両者HP0なら引き分けです。</p><h3>危険な資源</h3><p>毒：自分の開始時にその値のHP損失、残量−1。借金：開始時に全額の強制ダメージ。爆弾：開始時に1個10の強制ダメージ。熱：開始時に半分の強制ダメージを受け、熱も半分に。凍結：開始時に3ごとに魔力−1（最大−3）、凍結−3。</p><h3>新しい資源</h3><p>蓄電・予兆・裂隙：カードで獲得・消費。種族指定のない眷属は幻獣です。召喚の働きは種族で異なり、終了時に合計1体が帰還します（合計上限12）。召喚には通常の攻撃強化が乗りません。育成で増やした魔力・攻撃・装甲は戦闘中にも全量反映されます。カード効果で増やせる量は、育成分に加えて魔力20・攻撃200までです。</p><h3>収集と育成</h3><p>勝利で星石・XP・強化ポイントを獲得。以前の112種類は最初から所持、残り${(cards.length-112).toLocaleString()}種類を召喚や欠片作成で集めます。共鳴篇には48種類の新カードと6つの構築済みデッキを追加。追加3,600種類は16系統・240の基本効果・15の契約条件を組み合わせたカードです。「熟成」の追加効果は前ターンからキープしたその札を使ったときに発動します。未所持のカードを含むデッキは試運転で使用できます（報酬なし）。育成の段階上限はありません。通常勝利で${ECONOMY.winPoints}Pt、5階層ごとの勝利で${ECONOMY.bossPoints}Pt、敗北・相打ちでも${ECONOMY.lossPoints}Pt。1Ptにつき1段階を強化でき、10段階ずつ・全ポイントの一括投入もできます。強化とデッキ変更は次の戦闘から反映します。</p><h3>カードの獲得</h3><p>通常勝利で星石${(ECONOMY.winBaseGems+ECONOMY.winGemsPerStage).toLocaleString()}〜${ECONOMY.winGemsCap.toLocaleString()}と欠片${ECONOMY.winDust}、さらにR/SR候補3枚から1枚。5階層ごとの勝利は星石${ECONOMY.bossGems.toLocaleString()}・欠片${ECONOMY.bossDust}・UR選択報酬。敗北も星石${ECONOMY.lossGems}と欠片${ECONOMY.lossDust}。召喚10回は${ECONOMY.tenCost}星石、100回は${gachaPrice(100).toLocaleString()}星石。100回は10枚ごとにSR以上を1枚保証し、URは最大20回で保証。同じレア度・収録セットの未所持を優先して召喚します。構築支援は最初に2セット、以降2勝ごとに1セット。コンボが揃った24枚をまとめて獲得でき、旧セットの受取済みテーマも強化版を一度受け取れます。</p><h3>ミッションと実績</h3><p>育成画面で毎日の星石と達成報酬を受け取れます。毎日300星石、累計7日ごとに追加700星石。連続ログインは不要です。日次は日本時間0時、週次は月曜0時、月次は1日0時に更新。通常決闘を最後まで終えると、その終了時の期間に進捗が反映されます。試運転は対象外です。実績で得た称号と祝福はそれぞれ1つ装備でき、次の対戦から反映されます。</p><h3>保存</h3><p>育成・所持カード・保存した12枠のデッキをこのブラウザに保存します。進行中の戦闘は保存対象外です。別端末や別ファイルへ移すときは「育成」のセーブ書き出し・読み込みを使ってください。</p></div>`,[{label:'わかった',primary:true}]);}
 function refreshAll(){renderHeader();renderBattle();if(currentView==='collection')renderCollection();if(currentView==='decks')renderDecks();if(currentView==='gacha')renderGacha();if(currentView==='growth')renderGrowth();}
 function fillOptions(){$('gacha-set').innerHTML=gachaSetOptions().filter(option=>option.available).map(option=>`<option value="${option.id}">${esc(option.name)}</option>`).join('');if($('aspect-filter'))$('aspect-filter').innerHTML='<option value="all">全ての契約条件</option><option value="original">旧作400種類</option><option value="confluence">共鳴篇48種類</option>'+EXPANSION_ASPECTS.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');const themes='<option value="all">全系統</option>'+Object.entries(THEMES).map(([k,t])=>`<option value="${k}">${t.icon} ${t.name}</option>`).join('');for(const id of ['theme-filter','deck-theme','gacha-banner'])$(id).innerHTML=themes;$('type-filter').innerHTML='<option value="all">全タイプ</option>'+TYPE_NAMES.map(v=>`<option>${v}</option>`).join('');$('rarity-filter').innerHTML='<option value="all">全レア度</option>'+Object.entries(RARITIES).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('');for(const id of ['owned-filter','deck-owned'])$(id).innerHTML='<option value="all">すべて</option><option value="owned">所持のみ</option><option value="missing">未所持のみ</option><option value="new">拡張3,600種類</option><option value="confluence">共鳴篇48種類</option><option value="favorites">★ お気に入り</option>';$('preset-select').innerHTML=PRESETS.map((x,i)=>`<option value="${i}">${esc(x.name)}</option>`).join('');}
-function bindUI(){bindStrategicUI();bindJourneyUI();bindInboxUI();bindTacticsUI();bindSummonUI();document.querySelector('.brand')?.addEventListener('click',ev=>{ev.preventDefault();showView('battle')});document.addEventListener('click',event=>{const el=event.target.closest('button');if(!el)return;if(inboxClick(el))return;if(journeyClick(el))return;if(strategicClick(el))return;if(tacticsClick(el))return;if(summonClick(el))return;if(collectionClick(el))return;if(el.dataset.view)showView(el.dataset.view);if(el.dataset.handIndex!==undefined){selectHand(Number(el.dataset.handIndex));}if(el.dataset.inspect!==undefined)cardDetail(Number(el.dataset.inspect));if(el.dataset.deckToggle!==undefined)toggleDraft(Number(el.dataset.deckToggle));if(el.dataset.page){if(el.dataset.page==='deck'){deckPage+=Number(el.dataset.delta);renderDecks();$('deck-library').scrollIntoView({block:'start',behavior:'smooth'});}else{collectionPage+=Number(el.dataset.delta);renderCollection();$('collection-grid').scrollIntoView({block:'start',behavior:'smooth'});}}
+function bindUI(){bindStrategicUI();bindJourneyUI();bindInboxUI();bindTacticsUI();bindSummonUI();document.querySelector('.brand')?.addEventListener('click',ev=>{ev.preventDefault();showView('battle')});document.addEventListener('click',event=>{const el=event.target.closest('button');if(!el)return;if(inboxClick(el))return;if(typeof pilesClick==='function'&&pilesClick(el))return;if(journeyClick(el))return;if(strategicClick(el))return;if(tacticsClick(el))return;if(summonClick(el))return;if(collectionClick(el))return;if(el.dataset.view)showView(el.dataset.view);if(el.dataset.handIndex!==undefined){selectHand(Number(el.dataset.handIndex));}if(el.dataset.inspect!==undefined)cardDetail(Number(el.dataset.inspect));if(el.dataset.deckToggle!==undefined)toggleDraft(Number(el.dataset.deckToggle));if(el.dataset.page){if(el.dataset.page==='deck'){deckPage+=Number(el.dataset.delta);renderDecks();$('deck-library').scrollIntoView({block:'start',behavior:'smooth'});}else{collectionPage+=Number(el.dataset.delta);renderCollection();$('collection-grid').scrollIntoView({block:'start',behavior:'smooth'});}}
  if(el.dataset.upgrade){try{const amount=el.dataset.upgradeAmount==='max'?'max':Number(el.dataset.upgradeAmount||1),spent=upgradeStat(el.dataset.upgrade,amount);if(spent){renderGrowth();toast(spent.toLocaleString()+'段階強化しました。次の決闘から有効です');}}catch(err){toast(err.message);renderGrowth();}}
  if(el.dataset.comboPreset!==undefined)comboPreset(Number(el.dataset.comboPreset));if(el.dataset.action==='retry-reward')refreshAll();if(el.dataset.action==='rules')rulesDialog();if(el.dataset.action==='status-player')showStatus('player');if(el.dataset.action==='status-enemy')showStatus('enemy');});
  $('modal-close').addEventListener('click',()=>$('modal').close());$('modal').addEventListener('click',ev=>{if(ev.target===$('modal')){const r=$('modal').getBoundingClientRect();if(ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom)$('modal').close();}});

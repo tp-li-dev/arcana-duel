@@ -62,7 +62,9 @@ function env(options={}){
   assert.equal(x.ids.get('modal').open,false);
   assert.equal(x.ids.get('selected-name').textContent,'炎の斬撃');
   assert.equal(x.run('JSON.stringify(battle)===beforeOverview'),true);
-  assert.equal(x.ids.get('selection').scrollCalls.length,1);
+  assert.equal(x.ids.get('selection').scrollCalls.length,0,'the selection bar itself is no longer scrolled');
+  assert.equal(x.ids.get('play-card').scrollCalls.length,1,'an off-screen use button is revealed once');
+  assert.equal(x.ids.get('play-card').scrollCalls[0].block,'nearest');
  });
  await test('stale overview selection refreshes the list instead of selecting a changed card',()=>{
   const x=env();x.run('p.hand=[0,7];selectedHand=-1;renderBattle();showHandOverview();p.hand[0]=9');

@@ -1,6 +1,7 @@
 /* Small, explicit decisions for mobile play and directed collection. */
 let mulliganSelection=new Set(),rewardSelection=null,rewardContinuation=null;
-function scrollToSelected(){if(!window.innerHeight||!window.matchMedia?.('(max-width: 640px)').matches)return;const node=$('selection'),r=node.getBoundingClientRect(),height=window.visualViewport?.height||window.innerHeight;if(r.bottom>height-100||r.top<100)node.scrollIntoView({block:'end',behavior:'auto'});}
+// Reveal the use button only when it is actually off-screen, and only as far as needed.
+function scrollToSelected(){if(!window.innerHeight||!window.matchMedia?.('(max-width: 640px)').matches)return;const node=$('play-card');if(!node)return;const r=node.getBoundingClientRect(),height=window.visualViewport?.height||window.innerHeight;if(r.top>=8&&r.bottom<=height-8)return;node.scrollIntoView({block:'nearest',behavior:'auto'});}
 function selectHand(index,expectedId){if(!p||!cards[p.hand[index]])return false;if(expectedId!==undefined&&p.hand[index]!==expectedId){showHandOverview('手札が変わりました。もう一度選んでください。');toast('手札が変わりました。もう一度選んでください');return false;}const focused=document.activeElement?.dataset?.handIndex;selectedHand=index;renderBattle();if(focused!==undefined)document.querySelector(`#hand [data-hand-index="${index}"]`)?.focus({preventScroll:true});scrollToSelected();return true;}
 function overviewCard(c,index,selected=false,attribute='overviewIndex'){
  const attr=attribute.replace(/[A-Z]/g,m=>'-'+m.toLowerCase());let html=cardHTML(c,'hand-overview',{index,selected}).replace('data-overview-index=',`data-${attr}=`);

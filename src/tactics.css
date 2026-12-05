@@ -57,3 +57,25 @@
 @media (max-width: 360px) {
  .tactics-layout button { min-width: 43px; font-size: 11px; }.tactics-resonance-pips { display: none; }.tactics-resonance { font-size: 11px; }
 }
+
+/* Pile viewer */
+.pile-counts-button { padding: 2px 6px; border: 1px solid transparent; border-radius: 6px; background: none; color: inherit; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.pile-counts-button:hover, .pile-counts-button:focus-visible { border-color: var(--line-strong); background: var(--violet-tint); }
+.pile-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.pile-tab { min-height: 40px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel-2); color: var(--muted); font-size: 12px; }
+.pile-tab b { font: 600 12px var(--mono); color: var(--text); }
+.pile-tab.is-active { border-color: var(--gold); color: var(--gold); background: var(--gold-tint); }
+.pile-note { margin: 0 0 10px; color: var(--muted); font-size: 12px; line-height: 1.7; }
+.pile-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pile-row { display: grid; grid-template-columns: 38px 26px minmax(0,1fr) auto auto; align-items: center; gap: 8px; min-height: 44px; padding: 5px 9px; border: 1px solid var(--line); border-left: 3px solid var(--rarity,var(--line)); border-radius: 9px; background: var(--panel-2); font-size: 13px; }
+.pile-lead { font: 600 12px var(--mono); color: var(--gold); }
+.pile-icon { font-size: 18px; text-align: center; }
+.pile-name { min-width: 0; overflow-wrap: anywhere; line-height: 1.5; }
+.pile-meta { color: var(--muted); font-size: 11px; white-space: nowrap; }
+.pile-inspect { min-height: 36px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--violet); font-size: 11px; }
+.pile-empty { padding: 22px 10px; text-align: center; color: var(--muted); font-size: 13px; }
+.pile-pager { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; }
+.pile-pager>span { color: var(--muted); font: 12px var(--mono); }.pile-pager button { min-width: 74px; }
+@media (max-width: 480px) { .pile-row { grid-template-columns: 30px 22px minmax(0,1fr) auto; }.pile-meta { display: none; } }
+/* Keep the use button clear of the screen edge when it is scrolled into view. */
+#play-card { scroll-margin-bottom: 16px; }
