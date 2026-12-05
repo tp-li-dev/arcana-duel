@@ -13,7 +13,7 @@ const ECONOMY=Object.freeze(Object.defineProperties({},Object.fromEntries(Object
 function snapshotEconomy(){return Object.fromEntries(Object.keys(ECONOMY_DEFAULTS).map(key=>[key,ECONOMY[key]]));}
 let profile=null,storageOK=true,storageMessage='',migrationNotice='',lastSavedProfileText=null;
 function secureRandom(){try{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]/4294967296;}catch{return Math.random();}}
-function freshProfile(){return {format:'arcana4000',version:5,originVersion:5,xp:0,stage:1,wins:0,points:0,hp:0,power:0,shield:0,energy:0,gems:ECONOMY.startingGems,dust:0,pity:0,totalPulls:0,owned:Array.from({length:112},(_,i)=>i),favorites:[],decks:[{id:'deck-1',name:'引き継ぎの錬金術',cards:[...BASE_DECK]}],activeDeck:'deck-1',history:[],latestPullCount:0,settings:{speed:450,theme:'auto',handLayout:'fan',confirmEndTurn:true,collectionLayout:'cards'},pendingReward:null,claimedKits:[],kitRevisions:{},acquisitionGift:true,journey:null,inbox:null};}
+function freshProfile(){return {format:'arcana4000',version:5,originVersion:5,xp:0,stage:1,wins:0,points:0,hp:0,power:0,shield:0,energy:0,gems:ECONOMY.startingGems,dust:0,pity:0,totalPulls:0,owned:Array.from({length:112},(_,i)=>i),favorites:[],decks:[{id:'deck-1',name:'引き継ぎの錬金術',cards:[...BASE_DECK]}],activeDeck:'deck-1',history:[],latestPullCount:0,settings:{speed:450,theme:'auto',handLayout:'fan',confirmEndTurn:true,collectionLayout:'cards'},pendingReward:null,claimedKits:[],kitRevisions:{},acquisitionGift:true,journey:null,inbox:null,challenge:null};}
 // Only the integer representation has a ceiling; there is no gameplay level limit.
 function progressionNumber(value){const number=Number(value);return Number.isFinite(number)?Math.min(Number.MAX_SAFE_INTEGER,Math.max(0,Math.floor(number))):0;}
 function addProgression(value,amount){return Math.min(Number.MAX_SAFE_INTEGER,progressionNumber(value)+progressionNumber(amount));}
@@ -40,6 +40,7 @@ function validateProfile(raw,legacy=false){if(!raw||typeof raw!=='object'||Array
  out.pendingReward=validatePendingReward(raw.pendingReward);
  out.journey=typeof normalizeJourney==='function'?normalizeJourney(raw.journey,out):null;
  out.inbox=typeof normalizeInbox==='function'?normalizeInbox(raw.inbox,out):null;
+ out.challenge=raw.challenge&&typeof raw.challenge==='object'&&typeof normalizeChallengeState==='function'?normalizeChallengeState(raw.challenge):null;
  return out;
 }
 function validatePendingReward(raw){if(!raw||typeof raw!=='object'||!Array.isArray(raw.offers))return null;const stage=clamp(raw.stage,1,9999),boss=stage%ECONOMY.bossEvery===0;if(raw.boss!==boss)return null;const offers=validIDs(raw.offers).filter(id=>id>=112&&(boss?cards[id].rarity==='legend':['rare','epic'].includes(cards[id].rarity))).slice(0,3);return offers.length?{offers,boss,stage}:null;}
@@ -84,7 +85,7 @@ function buildBattleOffers(stage,theme,random=secureRandom){const boss=stage%ECO
  for(let slot=0;slot<3;slot++){const pool=eligible.filter(c=>!offers.includes(c.id)),missing=pool.filter(c=>!owned.has(c.id));const desired=c=>slot<2?c.theme===theme&&(boss||c.rarity===(slot===0?'rare':'epic')):c.theme!==theme;let choices=missing.filter(desired);if(!choices.length&&slot<2)choices=missing.filter(c=>c.theme===theme);if(!choices.length)choices=missing;if(!choices.length)choices=pool.filter(desired);if(!choices.length)choices=pool;if(!choices.length)break;offers.push(choices[Math.floor(acquisitionRandom(random)*choices.length)].id);}
  return {offers,boss,stage};}
 function claimBattleCard(id){const pending=getPendingReward();if(!pending||!Number.isInteger(id)||!pending.offers.includes(id)||!cards[id])throw Error('獲得する候補のカードを選んでください');const c=cards[id],isNew=!isOwned(id),dust=isNew?0:Math.min(RARITIES[c.rarity].dust,1e9-profile.dust);return profileTransaction(()=>{if(isNew)profile.owned.push(id);else profile.dust+=dust;profile.pendingReward=null;return {id,isNew,dust,card:c};});}
-function awardBattle(random=secureRandom){if(!battle||battle.phase!=='done'||battle.rewarded)return null;if(battle.trial){battle.rewarded=true;battle.reward={xp:0,points:0,gems:0,dust:0,trial:true,boss:false,offers:[]};return battle.reward;}
+function awardBattle(random=secureRandom){if(!battle||battle.phase!=='done'||battle.rewarded)return null;if(battle.challenge&&typeof awardChallengeBattle==='function')return awardChallengeBattle();if(battle.trial){battle.rewarded=true;battle.reward={xp:0,points:0,gems:0,dust:0,trial:true,boss:false,offers:[]};return battle.reward;}
  const economy=battle.economy||snapshotEconomy(),win=battle.winner==='player',boss=win&&battle.stage%economy.bossEvery===0,xp=win?(boss?economy.bossXP:economy.winXP):economy.lossXP,points=win?(boss?economy.bossPoints:economy.winPoints):economy.lossPoints;
  const gems=win?(boss?economy.bossGems:Math.min(economy.winGemsCap,economy.winBaseGems+battle.stage*economy.winGemsPerStage)):economy.lossGems,dust=win?(boss?economy.bossDust:economy.winDust):economy.lossDust;
  const pending=win&&!profile.pendingReward?buildBattleOffers(battle.stage,battle.enemyTheme,random):null;

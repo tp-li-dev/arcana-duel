@@ -34,14 +34,14 @@ test('ready achievements from the final catalogue entry move to page one, receiv
  const r=runtime();
  r.run('profile.wins=10;saveProfile();claimAchievement("win-1");claimAchievement("win-10");ensureJourney().totals.tacticalDraws=50;saveProfile();selectJourneyTab("achievements")');
  assert.equal(r.ids()[0],'refill-50');
- assert.match(r.nodes.get('journey-panel-progress').textContent,/受取可能 1 · 進行中 21 · 受取済み 2/);
+ assert.match(r.nodes.get('journey-panel-progress').textContent,/受取可能 1 · 進行中 27 · 受取済み 2/);
  assert.match(r.nodes.get('journey-list').innerHTML,/journey-group-label is-ready/);
  const all=[...r.ids()];
- for(let page=1;page<5;page++){
+ for(let page=1;page<6;page++){
   r.run('journeyClick({dataset:{journeyPage:"1"}})');
   all.push(...r.ids());
  }
- assert.equal(all.length,24);assert.equal(new Set(all).size,24);
+ assert.equal(all.length,30);assert.equal(new Set(all).size,30);
  assert.deepEqual(all.slice(-2),['win-1','win-10']);
  assert.match(r.nodes.get('journey-list').innerHTML,/journey-group-label is-claimed/);
  assert.match(r.nodes.get('journey-pagination').innerHTML,/data-journey-goto="0"/);
@@ -57,7 +57,7 @@ test('claiming from page two returns to the remaining available rewards without 
  assert.equal(r.run('journeyTab'),'achievements');assert.equal(r.run('journeyAchievementPage'),0);
  assert.deepEqual(r.ids(),['win-1','win-10','win-50','win-100','stage-6']);
  assert.equal(r.run('getJourneyView().achievements.find(x=>x.id==="stage-26").claimed'),true);
- r.run('journeyClick({dataset:{journeyGoto:"4"}})');
+ r.run('journeyClick({dataset:{journeyGoto:"5"}})');
  assert.equal(r.ids().at(-1),'stage-26');
 });
 
@@ -120,9 +120,9 @@ test('ordering is stable within each state and never mutates the catalogue view'
 
 test('all received goals remain paginated and an invalid navigation cannot produce an empty or NaN page',()=>{
  const r=runtime();r.run('ensureJourney().claimedAchievements=JOURNEY_ACHIEVEMENTS.map(x=>x.id);saveProfile();selectJourneyTab("achievements")');
- assert.equal(r.ids().length,5);assert.equal(r.nodes.get('journey-panel-progress').textContent,'受取済み 24');
+ assert.equal(r.ids().length,5);assert.equal(r.nodes.get('journey-panel-progress').textContent,'受取済み 30');
  r.run('journeyClick({dataset:{journeyGoto:"999"}})');
- assert.equal(r.run('journeyAchievementPage'),4);assert.equal(r.ids().length,4);
+ assert.equal(r.run('journeyAchievementPage'),5);assert.equal(r.ids().length,5);
  r.run('journeyClick({dataset:{journeyPage:"invalid"}})');
- assert.equal(r.run('journeyAchievementPage'),4);assert.equal(r.ids().length,4);
+ assert.equal(r.run('journeyAchievementPage'),5);assert.equal(r.ids().length,5);
 });

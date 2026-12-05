@@ -213,6 +213,10 @@ Chromiumの320・375・390・430・768・1024px幅でデッキ入力欄と横方
 
 [モバイルの受信箱画面](docs/screenshots/inbox-mobile.jpg)も保存しています。
 
+## 深淵の試練（高難易度モード）
+戦闘画面の「深淵の試練」から開始。レベルは到達最高＋1まで選べ、敵だけが強くなります（プレイヤーは弱くなりません）。
+1戦限りの誓約を選ぶと報酬が増えます。詳細は `docs/challenge-design.md`。
+
 ## 公開とPWA
 
 公開に必要なのはルートの `index.html`、`sw.js`、`manifest.webmanifest`、4つのPNG、`live/updates.json`です。同じフォルダーでHTTPS配信してください。リポジトリ直下をGitHub Pagesの公開対象にできます。ビルド済みHTMLがあるため、公開サーバーでNodeやPythonを動かす必要はありません。

@@ -112,11 +112,15 @@ function enemyAIBias(me,foe){
 function bossLog(text){log('【'+bossName()+'】'+text);}
 function bossName(){return enemyBoss(battle?.enemyProfile?.boss)?.name||'';}
 function bossActive(){const pr=battle?.enemyProfile;return !!(pr&&pr.boss&&e&&e.hp>0&&p&&p.hp>0);}
+// One-time effects of entering the second form (also used by trials that start in it).
+function bossPhase2Effects(id){
+ if(id==='marshal'){summon(e,'dragon',1);gain(e,'shield',10);}
+ else if(id==='voidking'){gain(e,'shield',12);e.guard=1;}
+}
 function bossCheckPhase(){
  const pr=battle?.enemyProfile;if(!pr||!pr.boss||pr.phase!==1||!e||e.hp<=0||e.hp>e.max/2)return;
  pr.phase=2;const boss=enemyBoss(pr.boss);log('【'+boss.name+'】第二形態：'+boss.rule2);
- if(pr.boss==='marshal'){summon(e,'dragon',1);gain(e,'shield',10);}
- else if(pr.boss==='voidking'){gain(e,'shield',12);e.guard=1;}
+ bossPhase2Effects(pr.boss);
 }
 // After a card the player used (a===p).
 function bossAfterCard(a,b,c){
