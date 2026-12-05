@@ -5,6 +5,7 @@ const root=path.resolve(__dirname,'..'),file=path.join(root,'src/starter-kit-rec
 let src=fs.readFileSync(file,'utf8');const changed=[];
 for(const f of fs.readdirSync(dir).filter(f=>f.endsWith('.json'))){
   const r=JSON.parse(fs.readFileSync(path.join(dir,f),'utf8'));
+  if(!process.argv.includes('--force')&&!(r.validation>=r.baseVal+6)){console.log('skip',r.id,r.baseVal,'→',r.validation);continue;}
   const re=new RegExp('^ "'+r.id.replace(/[-]/g,'\\-')+'":Object\\.freeze\\(\\[.*\\]\\),?$','m');
   if(!re.test(src)){console.log('missing line',r.id);continue;}
   const comma=src.match(re)[0].endsWith(',')?',':'';

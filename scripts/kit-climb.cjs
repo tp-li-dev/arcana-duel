@@ -30,11 +30,11 @@ if(argv.includes('--all')){
   for(let s=0;s<steps&&ema<target;s++){
     const slot=Math.floor(rnd()*24);if(core.has(deck[slot]))continue;
     let c;do{c=cand[Math.floor(rnd()*cand.length)];}while(deck.includes(c.id)||(c.theme!==info.theme&&rnd()<0.5));
-    const next=deck.slice();next[slot]=c.id;const off=(s+1)*131;const w=wins(next,off),b=wins(deck,off);
-    if(w>b){deck=next;ema=ema*0.9+0.1*(w/total);}else ema=ema*0.9+0.1*(b/total);cur=w>b?w:b;
+    const next=deck.slice();next[slot]=c.id;const w=wins(next);
+    if(w>cur){deck=next;cur=w;}ema=cur/total;
   }
-  const check=R.json(`winsOf(${JSON.stringify(deck)},40,500000)`);
+  const check=R.json(`winsOf(${JSON.stringify(deck)},60,500000)`),baseVal=R.json(`winsOf(${JSON.stringify(info.deck)},60,500000)`);
   const names=R.json(`${JSON.stringify(deck)}.map(id=>cards[id].name)`);
-  fs.writeFileSync(path.join(OUT,kitId+'.json'),JSON.stringify({id:kitId,theme:info.theme,start,after:cur,total,validation:check,validationTotal:80,names},null,1));
-  console.log(kitId.padEnd(26),start+'/'+total,'→',cur+'/'+total,'検証',check+'/80');
+  fs.writeFileSync(path.join(OUT,kitId+'.json'),JSON.stringify({id:kitId,theme:info.theme,start,after:cur,total,validation:check,baseVal,validationTotal:120,names},null,1));
+  console.log(kitId.padEnd(26),start+'/'+total,'→',cur+'/'+total,'検証',check+'/120 (元'+baseVal+')');
 }
