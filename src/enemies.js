@@ -24,6 +24,18 @@ const ENEMY_ARCHETYPES=[
  {id:'seer',name:'予言の司書',icon:'🔮',theme:'omen',themes:['omen','chain'],hint:'予兆を積み、未来の手を読み切る',trait:'自分のターン開始時に予兆+1',
   weights:{self:{omen:.9,charge:.5}},apply:a=>{rule(a,'start','omen',1);},counter:d=>1-Math.min(1,d.draw*5)}
 ];
+// Extra archetypes stay out of the lottery above (ENEMY_ARCHETYPE_IDS, challenge indexing), so existing draws are unchanged.
+// They are drawn only from stage ENEMY_EXTENDED_FROM on. null keeps them off.
+const ENEMY_EXTENDED_FROM=null;
+const ENEMY_EXTRA_ARCHETYPES=[
+ {id:'monk',name:'鉄の苦行僧',icon:'🧘',theme:'shield',themes:['shield','grave'],hint:'痛みを軽減で受け流し、盾で身を固める',trait:'戦闘開始時、軽減60%と盾10',
+  weights:{self:{resist:.3,shield:.25}},apply:a=>{gain(a,'resist',60);gain(a,'shield',10);},counter:d=>Math.min(1,d.attack*2)},
+ {id:'cleric',name:'堕ちた聖職者',icon:'✝️',theme:'poison',themes:['poison','fiend'],hint:'罪を重ね、毒と負債であなたを蝕む',trait:'開始時に罪4。ターン開始時、自分の罪に応じてあなたに毒と負債',
+  weights:{self:{sin:1.2},foe:{poison:.5,debt:.6}},apply:a=>{gain(a,'sin',4);},counter:d=>1-Math.min(1,d.heal*5)},
+ {id:'giant',name:'巨躯の番人',icon:'🗿',theme:'shield',themes:['shield','heat'],hint:'大きな体で耐え、重い一撃を受け止める',trait:'戦闘開始時、最大HP+40%、盾15、装甲2',
+  weights:{self:{armor:1,shield:.25}},apply:a=>{growMax(a,Math.floor(a.max*40/100));gain(a,'shield',15);gain(a,'armor',2);},counter:d=>Math.min(1,d.attack*1.5)}
+];
+const ENEMY_ALL_ARCHETYPES=[...ENEMY_ARCHETYPES,...ENEMY_EXTRA_ARCHETYPES];
 const ENEMY_BOSSES=[
  {id:'warden',name:'銀の審判者',icon:'⚔️',hint:'同じ種類の札は通さない',
   rule1:'同じタイプのカードを続けて使うたび、ボスは盾6。',rule2:'第二形態：自分のターン開始時に反射8。最初の攻撃を跳ね返す。'},
@@ -38,11 +50,19 @@ const ENEMY_BOSSES=[
  {id:'voidking',name:'虚無の王',icon:'🕳️',hint:'共鳴を許さず、一度だけ倒れない',
   rule1:'あなたが共鳴するたび、ボスはHP4回復。',rule2:'第二形態：盾12。通常の致死ダメージを一度だけ耐える。'}
 ];
+// Extra boss: appended outside the six-boss cycle (see ENEMY_EXTENDED_FROM).
+const ENEMY_EXTRA_BOSSES=[
+ {id:'judge',name:'神殺しの審判者',icon:'⚜️',hint:'罪を刻み、神罰の好機を待つ',
+  rule1:'戦闘開始時、軽減50%。あなたに罪3を刻む。',rule2:'第二形態：軽減を再付与（+50%。上限90%）。'}
+];
+const ENEMY_ALL_BOSSES=[...ENEMY_BOSSES,...ENEMY_EXTRA_BOSSES];
 const ENEMY_ARCHETYPE_IDS=ENEMY_ARCHETYPES.map(x=>x.id),ENEMY_BOSS_IDS=ENEMY_BOSSES.map(x=>x.id);
-function enemyArchetype(id){return ENEMY_ARCHETYPES.find(x=>x.id===id)||null;}
-function enemyBoss(id){return ENEMY_BOSSES.find(x=>x.id===id)||null;}
+const ENEMY_ALL_ARCHETYPE_IDS=ENEMY_ALL_ARCHETYPES.map(x=>x.id),ENEMY_ALL_BOSS_IDS=ENEMY_ALL_BOSSES.map(x=>x.id);
+function enemyArchetype(id){return ENEMY_ALL_ARCHETYPES.find(x=>x.id===id)||null;}
+function enemyBoss(id){return ENEMY_ALL_BOSSES.find(x=>x.id===id)||null;}
 function isBossStage(stage){return Number.isInteger(stage)&&stage>0&&stage%ENEMY_BOSS_EVERY===0;}
-function bossForStage(stage){return isBossStage(stage)?ENEMY_BOSSES[(stage/ENEMY_BOSS_EVERY-1)%ENEMY_BOSSES.length]:null;}
+function extendedActive(stage){return Number.isInteger(ENEMY_EXTENDED_FROM)&&Number.isInteger(stage)&&stage>=ENEMY_EXTENDED_FROM;}
+function bossForStage(stage){if(!isBossStage(stage))return null;const roster=extendedActive(stage)?ENEMY_ALL_BOSSES:ENEMY_BOSSES;return roster[(stage/ENEMY_BOSS_EVERY-1)%roster.length];}
 // Fractions (0..1) of the player's deck, used only to bias who shows up.
 function enemyDeckProfile(ids){
  const list=(Array.isArray(ids)?ids:[]).map(id=>cards[id]).filter(Boolean),n=Math.max(1,list.length),frac=f=>list.filter(f).length/n;
@@ -50,8 +70,8 @@ function enemyDeckProfile(ids){
 }
 // Counter-picks are likelier, never certain: weight is 1..3, plus a bonus for a matching theme.
 function enemyArchetypeWeights(stage,playerDeck,theme){
- const d=enemyDeckProfile(playerDeck);
- return ENEMY_ARCHETYPES.map(a=>{let counter=0;try{counter=Math.max(0,Math.min(1,a.counter(d)));}catch{}return{id:a.id,weight:1+2*counter+(a.theme===theme?2:0)};});
+ const d=enemyDeckProfile(playerDeck),list=extendedActive(stage)?ENEMY_ALL_ARCHETYPES:ENEMY_ARCHETYPES;
+ return list.map(a=>{let counter=0;try{counter=Math.max(0,Math.min(1,a.counter(d)));}catch{}return{id:a.id,weight:1+2*counter+(a.theme===theme?2:0)};});
 }
 function pickEnemyArchetype(stage,playerDeck,theme,random=Math.random){
  if(stage<=1)return 'alchemist';
@@ -61,7 +81,7 @@ function pickEnemyArchetype(stage,playerDeck,theme,random=Math.random){
 // The only object stored on the battle. Unknown ids are dropped, so saved data can't smuggle in new behaviour.
 function sanitizeEnemyProfile(raw){
  if(!raw||typeof raw!=='object'||Array.isArray(raw))return null;
- const id=ENEMY_ARCHETYPE_IDS.includes(raw.id)?raw.id:'',boss=ENEMY_BOSS_IDS.includes(raw.boss)?raw.boss:'';
+ const id=ENEMY_ALL_ARCHETYPE_IDS.includes(raw.id)?raw.id:'',boss=ENEMY_ALL_BOSS_IDS.includes(raw.boss)?raw.boss:'';
  if(!id&&!boss)return null;
  return{id:id||'fortress',boss,phase:raw.phase===2&&boss?2:1,traits:raw.traits!==false,n:Number.isFinite(raw.n)?Math.max(0,Math.min(999,Math.floor(raw.n))):0};
 }
@@ -94,6 +114,7 @@ function applyEnemyProfile(raw,stage){
  if(boss){
   e.max=e.hp=clamp(Math.floor(e.max*1.15),1,COMBAT_INTEGER_MAX);
   if(boss.id==='marshal')summon(e,'undead',2);
+  if(boss.id==='judge'){gain(e,'resist',50);gain(p,'sin',3);}
   normalize(e);
  }
  return pr;
@@ -116,6 +137,7 @@ function bossActive(){const pr=battle?.enemyProfile;return !!(pr&&pr.boss&&e&&e.
 function bossPhase2Effects(id){
  if(id==='marshal'){summon(e,'dragon',1);gain(e,'shield',10);}
  else if(id==='voidking'){gain(e,'shield',12);e.guard=1;}
+ else if(id==='judge'){gain(e,'resist',50);}
 }
 function bossCheckPhase(){
  const pr=battle?.enemyProfile;if(!pr||!pr.boss||pr.phase!==1||!e||e.hp<=0||e.hp>e.max/2)return;
@@ -152,6 +174,14 @@ function bossTurnStart(a){
  else if(id==='debtking'){const n=Math.min(12,p.debt*2);if(n){const healed=heal(e,n);if(healed)bossLog('借金を回収。HP+'+healed);}}
  else if(id==='marshal'&&summonCount(e,'undead')>0){sacrifice(e,1,'undead');force(p,5);bossLog('号令。不死者を砕き5の強制ダメージ');}
  else if(id==='devourer'){gain(p,'tax',1);bossLog('星を喰らう。あなたの魔力-1');}
+}
+
+// 堕ちた聖職者: at its own turn start, its sin becomes poison and debt on you (no sin, no effect).
+function archetypeTurnStart(a){
+ const pr=battle?.enemyProfile;if(!pr||pr.id!=='cleric'||pr.traits===false||a!==e||!(e.sin>0)||!p.hp)return;
+ const sin=e.sin,poison=Math.min(4,sin),debt=Math.min(2,Math.floor(sin/2));
+ gain(p,'poison',poison);if(debt)gain(p,'debt',debt);
+ log('堕ちた聖職者の罪：毒'+poison+'・負債'+debt);
 }
 
 /* ---- display helpers (no battle math) ---- */
