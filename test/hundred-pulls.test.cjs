@@ -7,12 +7,12 @@ const vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
 const confluencePath=path.join(root,'src/cards-confluence.js');
 const confluencePresent=fs.existsSync(confluencePath);
-const modules=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','cards-confluence.js','deck-building.js','persistence.js','journey.js','inbox.js'];
+const modules=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','cards-confluence.js','cards-mana.js','deck-building.js','persistence.js','journey.js','inbox.js'];
 function runtime({legacy=false}={}){
  const data=new Map(),writes=[];
  const localStorage={getItem:key=>data.get(key)??null,setItem:(key,value)=>{data.set(key,String(value));writes.push({key,value:String(value)});}};
  const ctx=vm.createContext({console,localStorage,TextEncoder,TextDecoder});
- const source=modules.filter(name=>(name!=='cards-confluence.js'||!legacy)&&fs.existsSync(path.join(root,'src',name))).map(name=>fs.readFileSync(path.join(root,'src',name),'utf8')).join('\n');
+ const source=modules.filter(name=>(!['cards-confluence.js','cards-mana.js'].includes(name)||!legacy)&&fs.existsSync(path.join(root,'src',name))).map(name=>fs.readFileSync(path.join(root,'src',name),'utf8')).join('\n');
  vm.runInContext(source+'\ninitializeCatalog();profile=freshProfile();profile.gems=50000;',ctx);
  return {data,writes,run:code=>vm.runInContext(code,ctx),json:code=>JSON.parse(vm.runInContext('JSON.stringify(('+code+'))',ctx))};
 }
@@ -85,14 +85,14 @@ test('100-pull builds candidate pools once instead of reading the entire catalog
 
 test('legacy 4000-card fixtures still load, preserving original and expansion set boundaries',()=>{
  const r=runtime({legacy:true});assert.equal(r.run('CATALOG_SIZE'),4000);assert.equal(r.run('cards.length'),4000);assert.equal(r.run('starterKitPresets().length'),21);
- assert.deepEqual(r.json('gachaSetOptions().map(({id,count,available})=>({id,count,available}))'),[{id:'all',count:3888,available:true},{id:'original',count:288,available:true},{id:'expansion',count:3600,available:true},{id:'confluence',count:0,available:false}]);
+ assert.deepEqual(r.json('gachaSetOptions().map(({id,count,available})=>({id,count,available}))'),[{id:'all',count:3888,available:true},{id:'original',count:288,available:true},{id:'expansion',count:3600,available:true},{id:'confluence',count:0,available:false},{id:'mana',count:0,available:false}]);
  const before=r.json('profile');assert.throws(()=>r.run('gachaDraw(100,"all",()=>0,"confluence")'),/候補/);assert.deepEqual(r.json('profile'),before);
 });
 
-test('the confluence catalog exposes all 4048 cards and 48 newly selectable cards without moving old ids',()=>{
- assert.equal(confluencePresent,true,'cards-confluence.js must be present in the completed update');const r=runtime();assert.equal(r.run('CATALOG_SIZE'),4048);assert.equal(r.run('cards.length'),4048);assert.equal(r.run('new Set(cards.map(card=>card.name)).size'),4048);
- assert.deepEqual(r.json('gachaSetOptions().map(({id,count})=>({id,count}))'),[{id:'all',count:3936},{id:'original',count:288},{id:'expansion',count:3600},{id:'confluence',count:48}]);
- assert.equal(r.run('gachaSetIncludes(cards[3999],"expansion")'),true);assert.equal(r.run('gachaSetIncludes(cards[4000],"expansion")'),false);assert.equal(r.run('gachaSetIncludes(cards[4000],"confluence")'),true);assert.equal(r.run('gachaSetIncludes(cards[4047],"confluence")'),true);assert.equal(r.run('gachaSetIncludes(cards[0],"all")'),false);assert.equal(r.run('gachaSetIncludes({id:4048},"all")'),false);
+test('the catalog exposes all 4096 cards, 48 confluence and 48 mana selectable cards without moving old ids',()=>{
+ assert.equal(confluencePresent,true,'cards-confluence.js must be present in the completed update');const r=runtime();assert.equal(r.run('CATALOG_SIZE'),4096);assert.equal(r.run('cards.length'),4096);assert.equal(r.run('new Set(cards.map(card=>card.name)).size'),4096);
+ assert.deepEqual(r.json('gachaSetOptions().map(({id,count})=>({id,count}))'),[{id:'all',count:3984},{id:'original',count:288},{id:'expansion',count:3600},{id:'confluence',count:48},{id:'mana',count:48}]);
+ assert.equal(r.run('gachaSetIncludes(cards[3999],"expansion")'),true);assert.equal(r.run('gachaSetIncludes(cards[4000],"expansion")'),false);assert.equal(r.run('gachaSetIncludes(cards[4000],"confluence")'),true);assert.equal(r.run('gachaSetIncludes(cards[4047],"confluence")'),true);assert.equal(r.run('gachaSetIncludes(cards[0],"all")'),false);assert.equal(r.run('gachaSetIncludes(cards[4047],"mana")'),false);assert.equal(r.run('gachaSetIncludes(cards[4048],"confluence")'),false);assert.equal(r.run('gachaSetIncludes(cards[4048],"mana")'),true);assert.equal(r.run('gachaSetIncludes(cards[4095],"mana")'),true);assert.equal(r.run('gachaSetIncludes({id:4096},"all")'),false);
 });
 
 test('100 confluence pulls honor the set, block guarantees and theme fallback',()=>{
@@ -101,9 +101,15 @@ test('100 confluence pulls honor the set, block guarantees and theme fallback',(
  assert.ok(result.some(card=>card.isNew));assert.ok(result.some(card=>!card.isNew));r.run('profile=loadProfile(localStorage);');assert.equal(r.run('profile.latestPullCount'),100);assert.ok(r.json('profile.history').every(card=>card.id>=4000&&card.id<4048));
 });
 
+test('100 mana pulls honor the set, block guarantees and the UR ceiling',()=>{
+ const r=runtime();r.run('profile.pity=19;');seed(r,13579);const result=r.json('gachaDraw(100,"energy",hundredRng,"mana")');assert.equal(result.length,100);assert.ok(result.every(card=>card.id>=4048&&card.id<4096));assert.equal(result[0].rarity,'legend');
+ for(let i=0;i<100;i+=10)assert.ok(result.slice(i,i+10).some(card=>['epic','legend'].includes(card.rarity)));
+ assert.ok(r.json('profile.history').every(card=>card.id>=4048&&card.id<4096));assert.ok(r.run('profile.pity')<20);
+});
+
 test('new construction kits normalize and claim through the common atomic full-recipe pathway',()=>{
- assert.equal(confluencePresent,true);const r=runtime();r.run('profile.wins=100;');assert.equal(r.run('starterKitPresets().length'),27);assert.equal(r.run('getStarterKitStatus().total'),27);const originals=r.json('profile.decks');
- for(const id of r.json('CONFLUENCE_PRESETS.map(preset=>preset.id)')){const kit=r.json('claimStarterKit('+JSON.stringify(id)+')');assert.equal(kit.deck.length,24);assert.equal(r.run('validateDeck('+JSON.stringify(kit.deck)+',true)'),'');assert.ok(kit.grantedIDs.some(card=>card>=4000));assert.equal(r.run('canClaimStarterKit('+JSON.stringify(id)+')'),false);}
+ assert.equal(confluencePresent,true);const r=runtime();r.run('profile.wins=100;');assert.equal(r.run('starterKitPresets().length'),33);assert.equal(r.run('getStarterKitStatus().total'),33);const originals=r.json('profile.decks');
+ for(const id of r.json('[...CONFLUENCE_PRESETS,...MANA_PRESETS].map(preset=>preset.id)')){const kit=r.json('claimStarterKit('+JSON.stringify(id)+')');assert.equal(kit.deck.length,24);assert.equal(r.run('validateDeck('+JSON.stringify(kit.deck)+',true)'),'');assert.ok(kit.grantedIDs.some(card=>card>=4000));assert.equal(r.run('canClaimStarterKit('+JSON.stringify(id)+')'),false);}
  const claimed=r.json('profile.claimedKits');r.run('profile=loadProfile(localStorage);profile=validateProfile(JSON.parse(JSON.stringify(profile)));');assert.deepEqual(r.json('profile.claimedKits'),claimed);assert.deepEqual(r.json('profile.decks'),originals);assert.equal(r.run('getStarterKitStatus().upgradeAvailable'),0);
 });
 

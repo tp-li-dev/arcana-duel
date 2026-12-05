@@ -1,4 +1,4 @@
-# ARCANA DUEL card API (4,048 cards)
+# ARCANA DUEL card API (4,096 cards)
 
 New card files are standalone JS fragments concatenated after original 112 definitions. Register each with:
 `N(name, icon, cost, type, shortDescription, (a,b)=>{...}, {theme,rarity,role,tags})`.
@@ -59,7 +59,7 @@ End effects per creature: spirit heals 1 and grants omen 1; beast attacks for 2;
 
 `SAVE_KEY = 'arcana-nexus-4000-v5'` stores format `arcana4000`, version 5. The v4, v3 and v2 keys remain migration sources; v2, v3, v4 and v5 JSON imports are accepted. Keep the old keys intact, so an old cached app cannot overwrite v5's new IDs. Preserve originVersion and all compensation/claim records; apology eligibility remains originVersion < 4. Import older saves without removing their existing localStorage keys. Preserve original ownership and deck card IDs.
 
-Economic values live in `ECONOMY`. `gachaDraw(count, banner, random, set)` accepts counts 1/10/100 and sets all/original/expansion/confluence. Use `gachaPrice(count)` for current live pricing; 100 costs ten times the current ten-pull cost. Every ten-card block guarantees SR+; 20-pull UR pity spans the whole batch. Results, cost and a 200-entry history commit atomically. `latestPullCount` restores the last batch. `gachaSetOptions()` supplies current labels/counts. `starterKitPresets()` returns the 21 existing plus 6 confluence kits. Pity is shared across sets. Use `getPendingReward` and `claimBattleCard` for the saved victory choice. Unclaimed rewards block the next reward battle, but not a trial.
+Economic values live in `ECONOMY`. `gachaDraw(count, banner, random, set)` accepts counts 1/10/100 and sets all/original/expansion/confluence/mana. Use `gachaPrice(count)` for current live pricing; 100 costs ten times the current ten-pull cost. Every ten-card block guarantees SR+; 20-pull UR pity spans the whole batch. Results, cost and a 200-entry history commit atomically. `latestPullCount` restores the last batch. `gachaSetOptions()` supplies current labels/counts. `starterKitPresets()` returns the 21 existing, 6 confluence and 6 mana kits. Pity is shared across sets. Use `getPendingReward` and `claimBattleCard` for the saved victory choice. Unclaimed rewards block the next reward battle, but not a trial.
 
 Construction kits use `preset.id || preset.theme` as the unique claim key. Five race presets share `theme = 'summon'`, so do not use theme alone for their identity.
 
@@ -74,6 +74,7 @@ Load `journey.js` after persistence, and `journey-ui.js` before app. Optional `p
 ## Confluence and UI contracts
 
 `cards-confluence.js` appends IDs 4000–4047, after cards-expansion and before deck-building. `CONFLUENCE_PRESETS` has six entries (`id`, `theme`, `core` of six names, reviewed `support`, `focus`, `note`); `CONFLUENCE_COMBOS` has twelve. Existing IDs remain fixed.
+`cards-mana.js` (魔力解放篇) appends IDs 4048–4095 after cards-confluence and before deck-building, with the same shape (`MANA_PRESETS` six entries, `MANA_COMBOS` twelve, `MANA_CARD_COUNT` 48). `CONFLUENCE_END = 4048` is derived in persistence.js; gacha set `mana` is id >= 4048. Mana cards read remaining mana **after** the card's own cost was paid (`a.energy`), pay with `spend(a,'energy',n)` (never `a.energy-=`), and read the turn's cap from `a.cap` (already includes permanent energy investment). They must not invent new fighter fields.
 
 `turnTypes` and `resonated` reset at own turn start. After a card and card-event rules resolve, three distinct played types trigger mana +1 and draw 1 once, provided both actors remain alive. Applies to both actors.
 

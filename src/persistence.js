@@ -1,6 +1,7 @@
 const BASE_CATALOG_SIZE=4000;
-const CATALOG_SIZE=BASE_CATALOG_SIZE+(typeof CONFLUENCE_CARD_COUNT!=='undefined'?CONFLUENCE_CARD_COUNT:0);
-const GACHA_SET_KEYS=Object.freeze(['all','original','expansion','confluence']);
+const CONFLUENCE_END=BASE_CATALOG_SIZE+(typeof CONFLUENCE_CARD_COUNT!=='undefined'?CONFLUENCE_CARD_COUNT:0);
+const CATALOG_SIZE=CONFLUENCE_END+(typeof MANA_CARD_COUNT!=='undefined'?MANA_CARD_COUNT:0);
+const GACHA_SET_KEYS=Object.freeze(['all','original','expansion','confluence','mana']);
 const GACHA_HISTORY_LIMIT=200;
 // New catalog IDs and preferences must not be normalized away by an older open tab.
 const SAVE_KEY='arcana-nexus-4000-v5', V4_SAVE_KEY='arcana-nexus-4000-v4', PREVIOUS_SAVE_KEY='arcana-nexus-4000-v3', EARLIER_SAVE_KEY='arcana-nexus-4000-v2', ORIGINAL_SAVE_KEY='arcana-nexus-400-v1', LEGACY_KEY='arcana-ascension-1';
@@ -56,8 +57,8 @@ function activeDeck(){return profile.decks.find(d=>d.id===profile.activeDeck)||p
 function validateDeck(ids,requireOwned=true){if(ids.length<20||ids.length>40)return 'デッキは20〜40枚にしてください';if(new Set(ids).size!==ids.length)return '同名カードは1枚までです';if(ids.some(id=>!Number.isInteger(id)||!cards[id]))return '不明なカードが含まれています';if(requireOwned&&ids.some(id=>!isOwned(id)))return '未所持カードが含まれています。試運転で試せます';return '';}
 function acquisitionRandom(random){if(typeof random!=='function')throw Error('抽選の設定が不正です');const n=random();if(!Number.isFinite(n)||n<0||n>=1)throw Error('抽選の値が不正です');return n;}
 function gachaPrice(count){if(![1,10,100].includes(count))throw Error('引く回数が不正です');return count===1?ECONOMY.singleCost:ECONOMY.tenCost*(count/10);}
-function gachaSetIncludes(card,set){const id=card?.id;if(!Number.isInteger(id)||id<112||id>=cards.length)return false;return set==='all'||set==='original'&&id<400||set==='expansion'&&id>=400&&id<BASE_CATALOG_SIZE||set==='confluence'&&id>=BASE_CATALOG_SIZE;}
-function gachaSetOptions(){const counts={all:0,original:0,expansion:0,confluence:0};for(const card of cards){if(card.id<112)continue;counts.all++;counts[card.id<400?'original':card.id<BASE_CATALOG_SIZE?'expansion':'confluence']++;}const names={all:'すべて',original:'旧作',expansion:'拡張',confluence:'共鳴篇'};return GACHA_SET_KEYS.map(id=>({id,name:names[id]+' '+counts[id].toLocaleString()+'種類',count:counts[id],available:counts[id]>0}));}
+function gachaSetIncludes(card,set){const id=card?.id;if(!Number.isInteger(id)||id<112||id>=cards.length)return false;return set==='all'||set==='original'&&id<400||set==='expansion'&&id>=400&&id<BASE_CATALOG_SIZE||set==='confluence'&&id>=BASE_CATALOG_SIZE&&id<CONFLUENCE_END||set==='mana'&&id>=CONFLUENCE_END;}
+function gachaSetOptions(){const counts={all:0,original:0,expansion:0,confluence:0,mana:0};for(const card of cards){if(card.id<112)continue;counts.all++;counts[card.id<400?'original':card.id<BASE_CATALOG_SIZE?'expansion':card.id<CONFLUENCE_END?'confluence':'mana']++;}const names={all:'すべて',original:'旧作',expansion:'拡張',confluence:'共鳴篇',mana:'魔力解放篇'};return GACHA_SET_KEYS.map(id=>({id,name:names[id]+' '+counts[id].toLocaleString()+'種類',count:counts[id],available:counts[id]>0}));}
 function createGachaPools(set,banner,owned){
  const pools=Object.fromEntries(Object.keys(RARITIES).map(rarity=>[rarity,{all:[],focus:[],missing:[],focusMissing:[]}]));
  // Index the catalog once per purchase, then update only the affected rarity pools.
@@ -91,7 +92,7 @@ function awardBattle(random=secureRandom){if(!battle||battle.phase!=='done'||bat
  try{profileTransaction(()=>{profile.xp=addProgression(profile.xp,xp);profile.points=addProgression(profile.points,points);profile.gems=clamp(profile.gems+gems,0,1e9);profile.dust=clamp(profile.dust+dust,0,1e9);if(win){profile.wins=addProgression(profile.wins,1);profile.stage=Math.min(9999,Math.max(profile.stage,battle.stage+1));if(pending)profile.pendingReward=pending;}if(typeof recordJourneyBattle==='function')recordJourneyBattle(battle);});}
  catch(error){if(previousJourneyRecorded===undefined)delete battle.journeyRecorded;else battle.journeyRecorded=previousJourneyRecorded;throw error;}
  battle.rewarded=true;battle.reward={xp,points,gems,dust,trial:false,boss,offers:pending?[...pending.offers]:[]};return battle.reward;}
-function starterKitPresets(){return [...EXPANSION_PRESETS,...(typeof CONFLUENCE_PRESETS!=='undefined'?CONFLUENCE_PRESETS:[])];}
+function starterKitPresets(){return [...EXPANSION_PRESETS,...(typeof CONFLUENCE_PRESETS!=='undefined'?CONFLUENCE_PRESETS:[]),...(typeof MANA_PRESETS!=='undefined'?MANA_PRESETS:[])];}
 function getStarterKitStatus(){const total=starterKitPresets().length,entitled=Math.min(total,ECONOMY.startingKits+Math.floor(profile.wins/ECONOMY.kitEveryWins)),claimed=(profile.claimedKits||[]).length,newAvailable=Math.max(0,entitled-claimed),upgradeAvailable=(profile.claimedKits||[]).filter(id=>profile.kitRevisions?.[id]!==STARTER_KIT_REVISION).length;return {entitled,claimed,newAvailable,upgradeAvailable,available:newAvailable+upgradeAvailable,total};}
 function starterKitId(preset){return preset.id||preset.theme;}
 function starterKitPreset(selection){const presets=starterKitPresets();if(Number.isInteger(selection))return presets[selection];const id=typeof selection==='object'&&selection?starterKitId(selection):selection;return presets.find(p=>starterKitId(p)===id);}
