@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#121019">
-  <meta name="description" content="4,000種類のカードと手札キープで、代償を力に変える戦略カードバトル。">
+  <meta name="description" content="4,048種類のカードと共鳴・手札キープで、代償を力に変える戦略カードバトル。">
   <title>ARCANA DUEL · INFINITE PARADOX</title>
   <!--STYLES-->
 <link rel="manifest" href="./manifest.webmanifest">
@@ -32,7 +32,7 @@
     <a class="brand" href="#battle" aria-label="ARCANA DUEL 対戦画面">
       <span class="brand-sigil"><svg><use href="#i-star"/></svg></span>
       <span><strong>ARCANA DUEL</strong><small>INFINITE PARADOX</small></span>
-      <span class="edition-badge">4,000</span>
+      <span class="edition-badge">4,048</span>
     </a>
     <div class="top-resources">
       <span class="resource resource-gem" title="ガチャに使う星石"><svg><use href="#i-gem"/></svg><b id="gems">0</b><span>星石</span></span>
@@ -87,6 +87,7 @@
         <div class="hand-section">
           <div class="hand-heading"><div><h2>YOUR HAND</h2><span id="hand-count" class="muted">0 枚</span><span id="retain-count" class="retain-count">キープ 0/2</span></div><div id="energy-bar" class="energy-bar" aria-label="使用可能な魔力"></div></div>
           <div class="hand-tools" aria-label="手札の操作"><button id="hand-overview" class="btn-secondary" type="button" aria-haspopup="dialog">手札一覧</button><button id="tactical-draw" class="btn-secondary" type="button" aria-label="魔力1を使って手札を補充">補充 1✦</button><button id="mulligan" class="btn-secondary" type="button" aria-haspopup="dialog" title="初手を2枚まで選び直す">初手を整える</button></div>
+          <div id="tactics-tools" class="tactics-tools"></div>
           <div id="hand" class="hand" aria-label="手札"><div class="hand-empty">カードを選んで、運命を変える。</div></div>
           <div class="hand-scroll-hint">← スワイプ · 一覧なら全手札をまとめて確認 →</div>
         </div>
@@ -97,6 +98,7 @@
             <div class="selected-copy">
               <div class="selected-heading"><button id="selected-name" class="selected-card-title" type="button" title="カードの詳しい効果とコンボを開く">カードを選択</button><span id="selected-meta" class="muted">タップで効果を確認</span></div>
               <p id="selected-desc">カードを選んだあと「使用する」で発動します。</p>
+              <div id="selected-preview" class="selected-preview" aria-live="polite"></div>
               <div id="selected-tags" class="selected-tags"><span class="selected-tag">選んで使用</span><span class="selected-tag">2枚までキープ</span></div>
             </div>
           </div>
@@ -106,7 +108,7 @@
       </section>
 
       <section id="view-collection" class="view" aria-labelledby="collection-heading" hidden>
-        <div class="view-heading"><div><p class="eyebrow">THE ARCHIVE</p><h1 id="collection-heading">アルカナ図鑑 <span id="collection-count" class="heading-badge">112 / 4,000</span></h1></div><p class="heading-note">カードを選ぶと、効果とコンボが見られます。</p></div>
+        <div class="view-heading"><div><p class="eyebrow">THE ARCHIVE</p><h1 id="collection-heading">アルカナ図鑑 <span id="collection-count" class="heading-badge">112 / 4,048</span></h1></div><p class="heading-note">カードを選ぶと、効果とコンボが見られます。</p></div>
         <div class="filterbar collection-filters">
           <label class="search-field"><svg><use href="#i-search"/></svg><input id="collection-search" type="search" placeholder="名前・効果で検索" aria-label="カードを検索"></label>
           <select id="theme-filter" aria-label="カードのテーマ"><option value="all">すべてのテーマ</option></select>
@@ -115,6 +117,7 @@
           <select id="aspect-filter" aria-label="カードの契約条件"><option value="all">すべての契約</option></select>
           <select id="owned-filter" aria-label="カードの所持状態"><option value="all">すべて</option><option value="owned">所持カード</option><option value="missing">未所持</option></select>
         </div>
+        <div id="collection-tools" class="collection-tools" aria-label="図鑑の表示"><span class="muted">効果の全文はカードをタップ</span><div role="group" aria-label="表示形式"><button type="button" class="btn-secondary" data-collection-layout="cards" aria-pressed="true">カード</button><button type="button" class="btn-secondary" data-collection-layout="compact" aria-pressed="false">一覧</button></div></div>
         <div id="collection-grid" class="card-grid collection-grid"></div>
         <div id="collection-pager" class="pager" aria-label="図鑑のページ"></div>
       </section>
@@ -124,13 +127,16 @@
         <button id="claim-reward" class="btn-secondary reward-shortcut" type="button" hidden>勝利報酬のカードを選ぶ <span aria-hidden="true">↗</span></button>
         <details id="construction-kits" class="details-panel construction-kits" open><summary><span>テーマ構築キット</span><span id="kit-available" class="kit-available">0 回分</span><span class="details-chevron" aria-hidden="true">⌄</span></summary><div class="kit-body details-content"><div class="kit-controls"><label>コンボの軸を選ぶ<select id="kit-select" aria-label="受け取る構築キットのテーマ"></select></label><button id="claim-kit" class="btn-primary" type="button">24枚を受け取る</button></div><p id="kit-note">最初に2セット、以降は2勝ごとに1セット。コンボが揃う24枚をまとめて獲得。</p></div></details>
         <div class="summon-hero">
-          <div class="summon-copy"><span class="collection-tag">4,000 ARCANAS</span><h2>運命の一枚を、<br>呼び覚ます。</h2><p>テーマを選んで、コンボの続きを手に入れよう。</p><div class="summon-selectors"><label class="summon-selector">召喚するテーマ<select id="gacha-banner"><option value="all">万象の召喚</option></select></label><label class="summon-selector">収録セット<select id="gacha-set"><option value="all">すべて（3,888種類）</option><option value="original">旧作（288種類）</option><option value="expansion">拡張（3,600種類）</option></select></label></div><div id="gacha-pity" class="pity-note"></div></div>
+          <div class="summon-copy"><span class="collection-tag">4,048 ARCANAS</span><h2>運命の一枚を、<br>呼び覚ます。</h2><p>テーマを選んで、コンボの続きを手に入れよう。</p><div class="summon-selectors"><label class="summon-selector">召喚するテーマ<select id="gacha-banner"><option value="all">万象の召喚</option></select></label><label class="summon-selector">収録セット<select id="gacha-set"><option value="all">すべて（3,936種類）</option><option value="original">旧作（288種類）</option><option value="expansion">拡張（3,600種類）</option><option value="confluence">共鳴篇（48種類）</option></select></label></div><div id="gacha-pity" class="pity-note"></div></div>
           <div class="summon-art" aria-hidden="true"><div class="summon-orbit orbit-one"></div><div class="summon-orbit orbit-two"></div><div class="summon-card back-card"></div><div class="summon-card front-card"><div class="tarot-corner">✦</div><div class="tarot-seal"><svg><use href="#i-star"/></svg></div><span>ARCANA</span><div class="tarot-corner bottom">✦</div></div><span class="floating-star star-one">✧</span><span class="floating-star star-two">✦</span><span class="floating-star star-three">✧</span></div>
         </div>
-        <div class="summon-controls"><button id="pull-one" class="btn-secondary" type="button"><span>1 回召喚</span><small id="gacha-cost-one">50 星石</small></button><button id="pull-ten" class="btn-primary" type="button"><span>10 回召喚</span><small id="gacha-cost-ten">400 星石 · SR以上1枚保証</small></button></div>
-        <details id="gacha-rates" class="details-panel"><summary><span>排出率・保証・重複カードについて</span><span class="details-chevron">⌄</span></summary><div id="gacha-rates-body" class="details-content rates-content"><p>3,888種類が召喚対象です。以前の112種類は最初から所持しています。星石はゲーム内通貨のみです。</p><table><caption>基本確率（保証分は除く）</caption><thead><tr><th>レア度</th><th>確率</th><th>重複時の欠片</th><th>作成に必要な欠片</th></tr></thead><tbody><tr><td>N</td><td>40%</td><td>10</td><td>30</td></tr><tr><td>R</td><td>30%</td><td>25</td><td>60</td></tr><tr><td>SR</td><td>22%</td><td>60</td><td>120</td></tr><tr><td>UR</td><td>8%</td><td>150</td><td>300</td></tr></tbody></table><p><strong>10回召喚：</strong>SR以上を1枚以上保証。9枚目までにSR以上が出なかった場合、最後の1枚をSR以上にします。</p><p><strong>20回保証：</strong>URを引いてから最大20回でUR保証。URを引くと回数をリセットし、召喚テーマを変えても引き継ぎます。通常枠も保証枠も、同じレア度・収録セットの未所持を優先します。選択テーマの候補が尽きた場合は、同じ収録セットの他テーマの未所持から選びます。</p><p><strong>テーマ選択：</strong>レア度抽選後、70%で選択テーマのカード、30%で全テーマから抽選します。全テーマの枠にも選択テーマが含まれるため、未所持候補がある間は、実際の選択テーマ排出は70%以上です。</p><p>そのレア度・収録セットを揃えた後の重複カードは欠片に変わります。未所持カードは図鑑で選んで、欠片から直接作成できます。</p></div></details>
+        <div class="summon-controls"><button id="pull-one" class="btn-secondary" type="button"><span>1 回召喚</span><small id="gacha-cost-one">50 星石</small></button><button id="pull-ten" class="btn-primary" type="button"><span>10 回召喚</span><small id="gacha-cost-ten">400 星石 · SR以上保証</small></button><button id="pull-hundred" class="btn-primary pull-hundred" type="button" aria-haspopup="dialog"><span>100 回召喚 <b>✦</b></span><small id="gacha-cost-hundred">4,000 星石 · 10枚ごとにSR以上</small></button></div>
+        <details id="gacha-rates" class="details-panel"><summary><span>排出率・保証・重複カードについて</span><span class="details-chevron">⌄</span></summary><div id="gacha-rates-body" class="details-content rates-content"><p>3,936種類が召喚対象です。以前の112種類は最初から所持しています。星石はゲーム内通貨のみです。</p><table><caption>基本確率（保証分は除く）</caption><thead><tr><th>レア度</th><th>確率</th><th>重複時の欠片</th><th>作成に必要な欠片</th></tr></thead><tbody><tr><td>N</td><td>40%</td><td>10</td><td>30</td></tr><tr><td>R</td><td>30%</td><td>25</td><td>60</td></tr><tr><td>SR</td><td>22%</td><td>60</td><td>120</td></tr><tr><td>UR</td><td>8%</td><td>150</td><td>300</td></tr></tbody></table><p><strong>10回召喚：</strong>SR以上を1枚以上保証。9枚目までにSR以上が出なかった場合、最後の1枚をSR以上にします。</p><p><strong>100回召喚：</strong>10回召喚10セット分の価格。10枚ごとにSR以上1枚を保証し、UR保証は100枚を通して引き継ぎます。まとめて引くことで確率が上がることはありません。</p><p><strong>20回保証：</strong>URを引いてから最大20回でUR保証。URを引くと回数をリセットし、召喚テーマを変えても引き継ぎます。通常枠も保証枠も、同じレア度・収録セットの未所持を優先します。選択テーマの候補が尽きた場合は、同じ収録セットの他テーマの未所持から選びます。</p><p><strong>テーマ選択：</strong>レア度抽選後、70%で選択テーマのカード、30%で全テーマから抽選します。全テーマの枠にも選択テーマが含まれるため、未所持候補がある間は、実際の選択テーマ排出は70%以上です。</p><p>そのレア度・収録セットを揃えた後の重複カードは欠片に変わります。未所持カードは図鑑で選んで、欠片から直接作成できます。</p></div></details>
         <div class="section-caption"><h2>SUMMON RESULTS</h2><span>新しいカードがここに現れます</span></div>
+        <div id="gacha-summary" class="gacha-summary" aria-live="polite" hidden></div>
+        <div id="gacha-result-tools" class="gacha-result-tools" aria-label="召喚結果の絞り込み" hidden></div>
         <div id="gacha-results" class="card-grid gacha-results"><div class="empty-state"><span>✧</span><p>最初の一枚が、次のコンボになる。</p></div></div>
+        <div id="gacha-result-pager" class="pager" aria-label="召喚結果のページ" hidden></div>
       </section>
 
       <section id="view-decks" class="view" aria-labelledby="decks-heading" hidden>

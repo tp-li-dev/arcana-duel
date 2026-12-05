@@ -47,7 +47,7 @@ function normalizeInbox(raw,owner){
  try{if(source.feed)feed=validateInboxFeed(source.feed);}catch{}
  if(inboxRecord(source.receipts))for(const [id,receipt]of Object.entries(source.receipts)){if(!inboxId(id)||!inboxRecord(receipt))continue;try{const rewards=validateInboxRewards({gems:receipt.gems,dust:receipt.dust,points:receipt.points});receipts[id]={...rewards,cards:validIDs(receipt.cards),claimedAt:inboxTimestamp(receipt.claimedAt)};if(!claimedIds.includes(id))claimedIds.push(id);}catch{}}
  const previousKits=Array.isArray(source.legacyKitIds)?source.legacyKitIds:(owner?.originVersion<4?(owner.claimedKits||[]).filter(id=>owner.kitRevisions?.[id]!==STARTER_KIT_REVISION):[]);
- const legacyKitIds=owner?.originVersion<4?[...new Set(previousKits.filter(id=>(owner.claimedKits||[]).includes(id)&&EXPANSION_PRESETS.some(p=>starterKitId(p)===id)))]:[];
+ const legacyKitIds=owner?.originVersion<4?[...new Set(previousKits.filter(id=>(owner.claimedKits||[]).includes(id)&&starterKitPresets().some(p=>starterKitId(p)===id)))]:[];
  return {version:1,readIds,claimedIds,receipts,legacyKitIds,feed,lastCheckedAt:inboxTimestamp(source.lastCheckedAt)};
 }
 function liveEconomyValue(key,fallback){const value=profile?.inbox?.feed?.economy?.[key],bounds=LIVE_ECONOMY_BOUNDS[key];return bounds&&Number.isSafeInteger(value)&&value>=bounds[0]&&value<=bounds[1]?value:fallback;}

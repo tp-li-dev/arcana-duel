@@ -22,14 +22,14 @@ function env(options={}){
  const storage=new Map(Object.entries(options.storage||{}));const localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>{if(options.deny)throw Error('Storage denied');storage.set(k,v)}};
  const errs=[];const context=vm.createContext({console:{log(){},warn(){},error:e=>errs.push(e.message)},document,localStorage,crypto:require('node:crypto').webcrypto,Blob,URL:{createObjectURL:()=> 'blob:fixture',revokeObjectURL(){}},setTimeout:(fn,delay)=>delay>1000?0:setTimeout(fn,0),clearTimeout,Math,Date,window:{localStorage,scrollCalls:[],scrollTo(...args){this.scrollCalls.push(args)},innerHeight:options.height,matchMedia:q=>({matches:q.includes('prefers-color-scheme')?options.dark!==false:q.includes('max-width')?!!options.mobile:false,addEventListener(){}}),addEventListener(){}}});
  if(options.deny)Object.defineProperty(context.window,'localStorage',{get(){throw Error('Storage denied')}});
- const source=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','deck-building.js','persistence.js','journey.js','inbox.js','strategy-ui.js','journey-ui.js','inbox-ui.js','app.js'].map(f=>fs.readFileSync(path.join(root,'src',f),'utf8')).join('\n');vm.runInContext(source,context);return {context,ids,errs,storage,run:s=>vm.runInContext(s,context),clickDynamic(host,attribute,value){const match=[...ids.get(host).innerHTML.matchAll(/<button\b([^>]*)>/g)].map(m=>new Element('button','',m[1])).find(el=>el.attrs[attribute]===String(value));assert.ok(match,'Missing button '+attribute+'='+value+' in '+host);if(!match.disabled)for(const fn of document.listeners.click||[])fn({target:match,preventDefault(){}});return match;}};
+ const source=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','cards-confluence.js','deck-building.js','persistence.js','journey.js','inbox.js','strategy-ui.js','journey-ui.js','inbox-ui.js','tactics-ui.js','summon-ui.js','collection-ui.js','app.js'].map(f=>fs.readFileSync(path.join(root,'src',f),'utf8')).join('\n');vm.runInContext(source,context);return {context,ids,errs,storage,run:s=>vm.runInContext(s,context),clickDynamic(host,attribute,value){const match=[...ids.get(host).innerHTML.matchAll(/<button\b([^>]*)>/g)].map(m=>new Element('button','',m[1])).find(el=>el.attrs[attribute]===String(value));assert.ok(match,'Missing button '+attribute+'='+value+' in '+host);if(!match.disabled)for(const fn of document.listeners.click||[])fn({target:match,preventDefault(){}});return match;}};
 }
 (async()=>{const results=[];const test=async(name,fn)=>{await fn();results.push(name);console.log('PASS',name)};
- await test('app boot initializes 4,000 cards, one view and fixed nine hand slots',()=>{const x=env();assert.deepEqual(x.errs,[]);assert.equal(x.run('cards.length'),4000);assert.equal((x.ids.get('hand').innerHTML.match(/data-hand-index/g)||[]).length,5);assert.equal((x.ids.get('hand').innerHTML.match(/hand-placeholder/g)||[]).length,4);assert.equal(x.ids.get('hand-count').textContent,'5 / 9枚')});
+ await test('app boot initializes 4,048 cards, one view and fixed nine hand slots',()=>{const x=env();assert.deepEqual(x.errs,[]);assert.equal(x.run('cards.length'),4048);assert.equal((x.ids.get('hand').innerHTML.match(/data-hand-index/g)||[]).length,5);assert.equal((x.ids.get('hand').innerHTML.match(/hand-placeholder/g)||[]).length,4);assert.equal(x.ids.get('hand-count').textContent,'5 / 9枚')});
  await test('storage denied still boots a playable battle and exposes save limitation',()=>{const x=env({deny:true});assert.deepEqual(x.errs,[]);assert.equal(x.run('storageOK'),false);assert.equal(x.run('battle.phase'),'player');assert.equal(x.ids.get('save-status').textContent,'保存不可')});
  await test('every navigation view renders its content without DOM errors',()=>{const x=env();for(const v of ['collection','gacha','decks','growth','battle'])x.run(`showView('${v}')`);assert.deepEqual(x.errs,[]);assert.equal([...x.ids.values()].filter(el=>el.id.startsWith('view-')&&!el.hidden).length,1);assert.ok(x.ids.get('growth-upgrades').innerHTML.includes('data-upgrade'))});
  await test('select then play executes one card; inspection is not immediate use',()=>{const x=env();x.run('p.hand=[0,7];p.energy=3;selectedHand=0;renderBattle()');assert.equal(x.ids.get('selected-name').textContent,'炎の斬撃');assert.equal(x.run('e.hp'),60);x.ids.get('play-card').click();assert.equal(x.run('e.hp'),54);assert.equal(x.run('p.energy'),2);assert.equal(x.run('p.hand.length'),1);assert.equal(x.run('selectedHand'),-1);x.ids.get('play-card').click();assert.equal(x.run('p.hand.length'),1);assert.equal((x.ids.get('hand').innerHTML.match(/hand-placeholder/g)||[]).length,8)});
- await test('all 4,000 cards can open detail dialogs, including crafting and guide matches',()=>{const x=env();x.run("for(let i=0;i<4000;i++)cardDetail(i)");assert.equal(x.ids.get('modal').open,true);assert.ok(x.ids.get('modal-body').innerHTML.includes('NO.4000'))});
+ await test('all 4,048 cards can open detail dialogs, including crafting and guide matches',()=>{const x=env();x.run("for(let i=0;i<4048;i++)cardDetail(i)");assert.equal(x.ids.get('modal').open,true);assert.ok(x.ids.get('modal-body').innerHTML.includes('NO.4048'))});
  await test('collection search, ownership/theme filters and pagination execute',()=>{const x=env();x.run("showView('collection')");assert.equal((x.ids.get('collection-grid').innerHTML.match(/data-inspect/g)||[]).length,24);x.ids.get('owned-filter').value='new';x.run('renderCollection()');assert.ok(x.ids.get('collection-pager').innerHTML.includes('3600枚'));x.ids.get('theme-filter').value='heat';x.run('renderCollection()');assert.equal((x.ids.get('collection-grid').innerHTML.match(/data-inspect/g)||[]).length,24);assert.ok(x.ids.get('collection-pager').innerHTML.includes('225枚'));x.ids.get('owned-filter').value='all';x.ids.get('collection-search').value='炉心点火';x.run('renderCollection()');assert.equal((x.ids.get('collection-grid').innerHTML.match(/data-inspect/g)||[]).length,1)});
  await test('deck editor creates slot, applies preset, saves name and trial uses unowned cards',()=>{const x=env();x.run("showView('decks');newDeck();applyPreset()");assert.equal(x.run('profile.decks.length'),2);assert.equal(x.run('draft.length'),24);x.ids.get('deck-name').value='毒コンボ <test>';x.run('saveDraft()');assert.ok(x.ids.get('deck-slot-select').innerHTML.includes('&lt;test&gt;'));assert.equal(x.run('draftDirty'),false);x.run('startGame([...draft],true)');assert.equal(x.run('battle.trial'),true);assert.equal(x.run('battle.phase'),'player')});
  await test('random decks contain only owned cards and activate for next battle',()=>{const x=env();x.run("showView('decks');newDeck();randomDeck();saveDraft(true)");assert.equal(x.run('draft.some(id=>!isOwned(id))'),false);assert.equal(x.run('profile.activeDeck===editingSlot'),true);x.run('startGame()');assert.equal(x.run('p.deck.length+p.hand.length'),24)});
@@ -327,5 +327,53 @@ function env(options={}){
   assert.equal(x.run('window.scrollCalls.length===scrollCount'),true);
  });
 
+ await test('100 summon confirmation shows cost, cancellation spends nothing and results page by 20',async()=>{
+  const x=env();x.run("profile.gems=12000;showView('gacha')");
+  x.ids.get('pull-hundred').click();assert.equal(x.ids.get('modal-title').textContent,'100回まとめて召喚');assert.match(x.ids.get('modal-body').innerHTML,/4,000 星石/);assert.equal(x.run('profile.gems'),12000);
+  x.ids.get('modal-actions').children[0].click();assert.equal(x.run('profile.gems'),12000);
+  x.ids.get('pull-hundred').click();x.ids.get('modal-actions').children.at(-1).click();
+  assert.equal(x.run('profile.gems'),8000);assert.equal(x.run('lastPulls.length'),100);assert.equal(x.run('pullBusy'),true);
+  assert.equal((x.ids.get('gacha-results').innerHTML.match(/data-inspect=/g)||[]).length,20);assert.match(x.ids.get('gacha-result-pager').innerHTML,/1 \/ 5/);
+  x.clickDynamic('gacha-result-pager','data-pull-page',1);assert.equal(x.run('pullResultPage'),1);
+  x.clickDynamic('gacha-result-tools','data-pull-filter','legend');assert.equal(x.run('pullResultPage'),0);assert.equal((x.ids.get('gacha-results').innerHTML.match(/data-inspect=/g)||[]).length,Math.min(20,x.run('lastPulls.filter(r=>r.rarity==="legend").length')));
+  await new Promise(resolve=>setTimeout(resolve,5));assert.equal(x.run('pullBusy'),false);
+  const y=env({storage:Object.fromEntries(x.storage)});y.run("showView('gacha')");assert.equal(y.run('lastPulls.length'),100);assert.equal(y.run('profile.gems'),8000);
+ });
+ await test('100 summon duplicate click and failed storage never spend extra gems',async()=>{
+  const x=env();x.run('profile.gems=10000');const one=x.run('pull(100)'),two=x.run('pull(100)');await Promise.all([one,two]);assert.equal(x.run('profile.totalPulls'),100);assert.equal(x.run('profile.gems'),6000);
+  const y=env({deny:true});y.run('profile.gems=10000');await y.run('pull(100)');assert.equal(y.run('profile.gems'),10000);assert.equal(y.run('profile.totalPulls'),0);assert.equal(y.run('lastPulls.length'),0);assert.match(y.ids.get('toast').textContent,/保存/);
+ });
+ await test('favorites and compact collection survive reload and favorites filter works in deck editor',()=>{
+  const x=env();x.run("showView('collection');toggleFavorite(4000);toggleFavorite(7)");x.ids.get('modal').close();
+  x.clickDynamic('collection-tools','data-collection-layout','compact');assert.equal(x.ids.get('collection-grid').classList.contains('compact-catalog'),true);
+  x.ids.get('owned-filter').value='favorites';x.run('renderCollection()');assert.equal((x.ids.get('collection-grid').innerHTML.match(/data-inspect=/g)||[]).length,2);
+  x.run("showView('decks')");x.ids.get('deck-owned').value='favorites';assert.equal(x.run("filteredCatalog('deck').length"),2);
+  const y=env({storage:Object.fromEntries(x.storage)});y.run("showView('collection')");assert.equal(y.run('profile.favorites.join()'),'4000,7');assert.equal(y.ids.get('collection-grid').classList.contains('compact-catalog'),true);
+  y.run('toggleFavorite(4000)');assert.equal(y.run('profile.favorites.join()'),'7');
+ });
+ await test('confluence filters expose exactly 48 cards and 6 complete preset plans',async()=>{
+  const x=env();x.run("showView('collection')");x.ids.get('owned-filter').value='confluence';assert.equal(x.run("filteredCatalog('collection').length"),48);
+  assert.equal(x.run('PRESETS.length'),43);assert.equal(x.run('COMBOS.length'),81);assert.equal(x.run('starterKitPresets().length'),27);
+  x.run('profile.gems=10000');x.ids.get('gacha-set').value='confluence';await x.run('pull(100)');assert.equal(x.run('lastPulls.every(result=>result.id>=4000&&result.id<4048)'),true);
+ });
+ await test('set changes disable empty themes and return to a valid summon focus',()=>{
+  const x=env();x.run("showView('gacha')");x.ids.get('gacha-banner').value='heat';x.ids.get('gacha-set').value='confluence';x.ids.get('gacha-set').listeners.change[0]();
+  assert.equal(x.ids.get('gacha-banner').value,'all');assert.match(x.ids.get('gacha-banner').innerHTML,/<option value="heat" disabled>/);
+  x.ids.get('gacha-banner').value='summon';x.run('renderGacha()');assert.equal(x.ids.get('gacha-banner').value,'summon');
+ });
+ await test('favorite storage failures stay visible inside the card dialog',()=>{
+  const x=env({deny:true});x.run('cardDetail(4000);toggleFavorite(4000)');assert.equal(x.run('profile.favorites.length'),0);assert.equal(x.ids.get('modal').open,true);assert.match(x.ids.get('modal-body').innerHTML,/role="alert"/);assert.match(x.ids.get('modal-body').innerHTML,/保存/);
+ });
+ await test('import failure keeps current profile, battle and dirty deck intact',async()=>{
+  const x=env({deny:true});x.run("draftName='保存前の案';draftDirty=true;const beforeImportBattle=JSON.stringify(battle);const beforeImportProfile=JSON.stringify(profile);const beforeImportToken=cpuToken");
+  await x.context.importSave({size:100,text:async()=>JSON.stringify({format:'arcana4000',version:4,xp:777,stage:9,owned:[0,1],decks:[]})});x.ids.get('modal-actions').children.at(-1).click();
+  assert.equal(x.run('JSON.stringify(battle)===beforeImportBattle'),true);assert.equal(x.run('JSON.stringify(profile)===beforeImportProfile'),true);assert.equal(x.run('cpuToken===beforeImportToken'),true);assert.equal(x.run('draftDirty'),true);assert.equal(x.run('draftName'),'保存前の案');assert.equal(x.ids.get('modal').open,true);assert.match(x.ids.get('modal-body').innerHTML,/role="alert"/);assert.match(x.ids.get('modal-body').innerHTML,/保存/);
+ });
+ await test('successful import resets summon result filters without mixing old history',async()=>{
+  const x=env();x.run("pullResultFilter='legend';pullResultPage=3;lastPulls=[{id:4000,rarity:'normal',isNew:true,dust:0}]");
+  const raw=JSON.parse(x.run('JSON.stringify(freshProfile())'));raw.history=[{id:112,rarity:'normal',isNew:true,dust:0}];raw.latestPullCount=1;
+  await x.context.importSave({size:100,text:async()=>JSON.stringify(raw)});x.ids.get('modal-actions').children.at(-1).click();x.run("showView('gacha')");
+  assert.equal(x.run('pullResultFilter'),'all');assert.equal(x.run('pullResultPage'),0);assert.equal(x.run('lastPulls.length'),1);assert.equal(x.run('lastPulls[0].id'),112);
+ });
  console.log(JSON.stringify({passed:results.length,failed:0,scope:'UI logic with DOM fixture; no browser rendering'}));
 })().catch(e=>{console.error(e);process.exitCode=1});

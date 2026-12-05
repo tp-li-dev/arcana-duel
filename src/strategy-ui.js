@@ -1,9 +1,14 @@
 /* Small, explicit decisions for mobile play and directed collection. */
 let mulliganSelection=new Set(),rewardSelection=null,rewardContinuation=null;
-function scrollToSelected(){if(!window.innerHeight||!window.matchMedia?.('(max-width: 640px)').matches)return;const node=$('selection'),r=node.getBoundingClientRect();if(r.bottom>window.innerHeight-100||r.top<100)node.scrollIntoView({block:'end',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}
-function selectHand(index,expectedId){if(!p||!cards[p.hand[index]])return;if(expectedId!==undefined&&p.hand[index]!==expectedId){showHandOverview();toast('手札が変わりました。もう一度選んでください');return;}selectedHand=index;renderBattle();scrollToSelected();}
-function overviewCard(c,index,selected=false,attribute='overviewIndex'){const attr=attribute.replace(/[A-Z]/g,m=>'-'+m.toLowerCase());return cardHTML(c,'hand-overview',{index,selected}).replace('data-overview-index=',`data-${attr}=`);}
-function showHandOverview(){if(!p)return;modal('手札を一覧から選ぶ',`<div class="hand-overview-grid">${p.hand.map((id,i)=>overviewCard(cards[id],i,i===selectedHand)).join('')}</div>`,[{label:'閉じる'}]);}
+function scrollToSelected(){if(!window.innerHeight||!window.matchMedia?.('(max-width: 640px)').matches)return;const node=$('selection'),r=node.getBoundingClientRect(),height=window.visualViewport?.height||window.innerHeight;if(r.bottom>height-100||r.top<100)node.scrollIntoView({block:'end',behavior:'auto'});}
+function selectHand(index,expectedId){if(!p||!cards[p.hand[index]])return false;if(expectedId!==undefined&&p.hand[index]!==expectedId){showHandOverview('手札が変わりました。もう一度選んでください。');toast('手札が変わりました。もう一度選んでください');return false;}const focused=document.activeElement?.dataset?.handIndex;selectedHand=index;renderBattle();if(focused!==undefined)document.querySelector(`#hand [data-hand-index="${index}"]`)?.focus({preventScroll:true});scrollToSelected();return true;}
+function overviewCard(c,index,selected=false,attribute='overviewIndex'){
+ const attr=attribute.replace(/[A-Z]/g,m=>'-'+m.toLowerCase());let html=cardHTML(c,'hand-overview',{index,selected}).replace('data-overview-index=',`data-${attr}=`);
+ if(attribute!=='overviewIndex')return html.replace(/<span class="hand-use-state[^\"]*">[^<]*<\/span>/g,'');
+ const reason=typeof handUseReason==='function'?handUseReason(index):'';if(reason)html=html.replace(/aria-label="([^"]*)"/,(_,label)=>`aria-label="${label}、${esc(reason)}"`);
+ return html;
+}
+function showHandOverview(notice=''){if(!p)return;const warning=typeof notice==='string'&&notice?`<p class="tactics-error" role="alert">${esc(notice)}</p>`:'';modal('手札を一覧から選ぶ',`${warning}<p class="hand-overview-note">選択後に効果を確認。カードはまだ使用しません。</p><div class="hand-overview-grid">${p.hand.map((id,i)=>overviewCard(cards[id],i,i===selectedHand)).join('')}</div>`,[{label:'閉じる'}]);}
 function showMulligan(reset=true){if(!canMulligan())return;if(reset)mulliganSelection=new Set();modal('初手を整える',`<p class="muted">交換する札を2枚まで選択。最初の行動前に1回だけ使えます。</p><div class="hand-overview-grid">${p.hand.map((id,i)=>overviewCard(cards[id],i,mulliganSelection.has(i),'mulliganIndex')).join('')}</div>`,[{label:'戻る'},{label:mulliganSelection.size+'枚を引き直す',primary:true,disabled:!mulliganSelection.size,run:()=>{if(mulligan([...mulliganSelection])){selectedHand=-1;renderBattle();toast('初手を引き直しました');}else toast('今は初手の交換ができません');}}]);}
 function drawTactically(){if(!p||!tacticalDraw(p)){toast('魔力・手札の空き・補充回数を確認してください');return;}renderBattle();if(battle.phase==='done')refreshAll();}
 function showEnemyIntent(){const prediction=predictEnemyIntent();if(!prediction)return;modal('次の一手の予測',`<h3>${esc(prediction.icon||'')} ${esc(prediction.name)}</h3><p>${esc(prediction.desc)}</p><p class="muted">今の盤面でターンを終了した場合の最初の行動です。あなたの行動で予測も変わります。</p>`,[{label:'閉じる'}]);}
@@ -13,13 +18,13 @@ function showSummonRace(race){const info=SUMMON_RACES[race];if(!info||!p)return;
 function showRewardPicker(continuation=null,reset=true){const pending=getPendingReward();if(!pending){continuation?.();return;}if(reset){rewardSelection=null;rewardContinuation=continuation;}modal(pending.boss?'節目のUR報酬':'勝利のカード報酬',`<p class="muted">3枚から1枚を選んで獲得。未所持のカードが優先されます。</p><div class="reward-choice-grid">${pending.offers.map(id=>cardHTML(cards[id],'collection',{selected:rewardSelection===id}).replace('data-inspect=', 'data-reward-choice=')).join('')}</div>`,[{label:'あとで選ぶ'},{label:'このカードを獲得',primary:true,disabled:!pending.offers.includes(rewardSelection),run:()=>{try{const result=claimBattleCard(rewardSelection),next=rewardContinuation;rewardContinuation=null;refreshAll();toast(result.isNew?result.card.name+'を獲得しました':'所持済みのため欠片+'+result.dust);next?.();}catch(error){toast(error.message);}}}]);}
 function renderConstructionKits(){
  const status=getStarterKitStatus(),select=$('kit-select'),old=Number(select.value);
- const choices=EXPANSION_PRESETS.map((preset,index)=>({preset,index,canClaim:canClaimStarterKit(index),claimed:profile.claimedKits.includes(starterKitId(preset))}));
+ const choices=starterKitPresets().map((preset,index)=>({preset,index,canClaim:canClaimStarterKit(index),claimed:profile.claimedKits.includes(starterKitId(preset))}));
  const chosen=choices.some(x=>x.index===old&&x.canClaim)?old:choices.find(x=>x.canClaim)?.index??Math.max(0,old);
  select.innerHTML=choices.map(({preset,index,canClaim,claimed})=>`<option value="${index}" ${index===chosen?'selected':''} ${claimed&&!canClaim?'disabled':''}>${esc(preset.name)}${claimed?(canClaim?'（強化版あり）':'（受取済）'):''}</option>`).join('');
  $('kit-available').textContent=status.available+'セット受取可能';renderKitNote();
 }
 function renderKitNote(){
- const index=Number($('kit-select').value),preset=EXPANSION_PRESETS[index],status=getStarterKitStatus();
+ const index=Number($('kit-select').value),preset=starterKitPresets()[index],status=getStarterKitStatus();
  if(!preset){$('kit-note').textContent='';$('claim-kit').disabled=true;return;}
  const retrofit=profile.claimedKits.includes(starterKitId(preset))&&canClaimStarterKit(index),ready=canClaimStarterKit(index),next=ECONOMY.kitEveryWins-profile.wins%ECONOMY.kitEveryWins;
  $('claim-kit').disabled=!ready;$('claim-kit').textContent=retrofit?'強化版を受け取る':'24枚を受け取る';
@@ -36,5 +41,5 @@ function receiveConstructionKit(){
  }catch(error){toast(error.message);}
 }
 
-function strategicClick(el){if(el.dataset.overviewIndex!==undefined){$('modal').close();selectHand(Number(el.dataset.overviewIndex),Number(el.dataset.cardId));return true;}if(el.dataset.mulliganIndex!==undefined){const index=Number(el.dataset.mulliganIndex);if(mulliganSelection.has(index))mulliganSelection.delete(index);else if(mulliganSelection.size<2)mulliganSelection.add(index);else toast('引き直しは2枚までです');showMulligan(false);return true;}if(el.dataset.rewardChoice!==undefined){rewardSelection=Number(el.dataset.rewardChoice);showRewardPicker(null,false);return true;}if(el.dataset.summonRace){showSummonRace(el.dataset.summonRace);return true;}if(el.dataset.action==='claim-reward'){showRewardPicker();return true;}return false;}
+function strategicClick(el){if(el.dataset.overviewIndex!==undefined){$('modal').close();if(selectHand(Number(el.dataset.overviewIndex),Number(el.dataset.cardId)))$('selected-name')?.focus({preventScroll:true});return true;}if(el.dataset.mulliganIndex!==undefined){const index=Number(el.dataset.mulliganIndex);if(mulliganSelection.has(index))mulliganSelection.delete(index);else if(mulliganSelection.size<2)mulliganSelection.add(index);else toast('引き直しは2枚までです');showMulligan(false);return true;}if(el.dataset.rewardChoice!==undefined){rewardSelection=Number(el.dataset.rewardChoice);showRewardPicker(null,false);return true;}if(el.dataset.summonRace){showSummonRace(el.dataset.summonRace);return true;}if(el.dataset.action==='claim-reward'){showRewardPicker();return true;}return false;}
 function bindStrategicUI(){$('hand-overview').addEventListener('click',showHandOverview);$('tactical-draw').addEventListener('click',drawTactically);$('mulligan').addEventListener('click',()=>showMulligan());$('enemy-intent-detail').addEventListener('click',showEnemyIntent);$('claim-reward').addEventListener('click',()=>showRewardPicker());$('claim-kit').addEventListener('click',receiveConstructionKit);$('kit-select').addEventListener('change',renderKitNote);}

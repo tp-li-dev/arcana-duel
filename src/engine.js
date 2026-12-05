@@ -20,6 +20,7 @@ const THEMES = {
 const RARITIES={normal:{name:'N',label:'ノーマル',dust:10,craft:30,rate:40},rare:{name:'R',label:'レア',dust:25,craft:60,rate:30},epic:{name:'SR',label:'スーパーレア',dust:60,craft:120,rate:22},legend:{name:'UR',label:'ウルトラレア',dust:150,craft:300,rate:8}};
 const TYPE_NAMES=['攻撃','防御','強化','スペル','特殊','呪い','法則'];
 const HOLD_LIMIT=2;
+const RESONANCE_TYPE_GOAL=3;
 const BASE_DECK=[0,1,3,4,7,8,9,13,15,18,20,24,25,30,31,33,34,42,48,49,50,51,52,53,54,55,56,57,58,60,61,62,63,64,65,66,67,68,76,79];
 let battle=null,p=null,e=null;
 let hookDepth=0, simulation=false;
@@ -71,7 +72,7 @@ function fighter(name,deck){return {name,max:60,hp:60,power:0,armor:0,shield:0,e
  antidote:0,masochism:0,insurance:0,weakGift:0,vulnGift:0,recycle:0,invertHeal:0,crown:0,
  ledger:0,loss:0,interest:0,overheal:0,toxicArmor:0,bank:0,
  heat:0,frost:0,charge:0,omen:0,minions:0,rift:0,combo:0,played:0,healed:0,damageTaken:0,discarded:0,exiled:0,drawn:0,refills:0,
- prevCost:-1,lastType:'',last:null,startHP:60,rules:[],turns:0,
+ prevCost:-1,lastType:'',last:null,startHP:60,rules:[],turns:0,turnTypes:[],resonated:false,
  deck:shuffle([...(deck||BASE_DECK)]),hand:[],discard:[],exile:[],held:[],carried:[],pendingRetained:[],resolvingRetained:null,
  tribes:{spirit:0,beast:0,undead:0,machine:0,dragon:0},sacrificePriority:'beast'};}
 // Track positions, not card IDs: a copied card is a separate occurrence.
@@ -86,7 +87,7 @@ function mana(a,n){a.energy=clamp(a.energy+n,0,resourceLimit(a,'energy'));return
 function gain(a,key,n){if(key==='mana'||key==='energy')return mana(a,n);if(key==='hp')return heal(a,n);if(key==='minions'&&typeof summon==='function'){if(n>=0)summon(a,'beast',n);else{a.minions=clamp(a.minions+n,0,12);syncSummons(a);}return a.minions;}a[key]=clamp((a[key]||0)+n,0,resourceLimit(a,key));return a[key];}
 function spend(a,key,n){if(key==='minions'&&typeof sacrifice==='function')return sacrifice(a,n);const value=Math.min(a[key]||0,clamp(n,0,resourceLimit(a,key)));a[key]=Math.max(0,(a[key]||0)-value);return value;}
 function rule(a,event,effect,n,target='self'){const found=a.rules.find(x=>x.event===event&&x.effect===effect&&x.target===target);if(found)found.n=Math.max(found.n,n);else a.rules.push({event,effect,n:clamp(n),target});}
-function trigger(a,event){if(hookDepth||!a.hp)return;hookDepth++;try{for(const r of [...a.rules]){if(r.event!==event)continue;const target=r.target==='enemy'?other(a):a;if(!target||!target.hp)continue;if(r.effect==='force')force(target,r.n);else if(r.effect==='heal')heal(target,r.n);else gain(target,r.effect,r.n);}}finally{hookDepth--;}}
+function trigger(a,event){if(hookDepth||!a.hp)return;hookDepth++;try{for(const r of [...a.rules]){if(event==='resonance'&&(a.hp<=0||other(a)?.hp<=0))break;if(r.event!==event)continue;const target=r.target==='enemy'?other(a):a;if(!target||!target.hp)continue;if(r.effect==='force')force(target,r.n);else if(r.effect==='heal')heal(target,r.n);else gain(target,r.effect,r.n);}}finally{hookDepth--;}}
 function lost(a,old){if(a.hp>=old)return;const amount=old-a.hp;a.damageTaken+=amount;if(a.ledger)a.loss+=amount;if(a.masochism)gain(a,'power',1);if(a.insurance)gain(a,'shield',4);trigger(a,'hurt');}
 function setHP(a,n){if(a.hp<=0)return 0;const old=a.hp;a.hp=clamp(n,0,a.max);lost(a,old);return old-a.hp;}
 function force(a,n){n=clamp(n,0,COMBAT_INTEGER_MAX);if(!a.hp||!n)return 0;const old=a.hp;a.hp=Math.max(0,a.hp-n);if(a.hp===0&&a.forceGuard){a.forceGuard=0;a.hp=1;log(a.name+'：強制ダメージを耐えた');}lost(a,old);log(a.name+'に強制'+(old-a.hp));return old-a.hp;}
@@ -107,7 +108,7 @@ const RULE_FLAGS=['antidote','masochism','insurance','weakGift','vulnGift','recy
 function resetEffects(a){for(const key of [...RULE_FLAGS,'shield','poison','power','armor','regen','weak','vuln','focus','reflect','boost','guard','debt','tax','freeze','loss','bomb','heat','frost','charge','omen','minions','rift'])a[key]=0;a.rules=[];if(typeof syncSummons==='function')syncSummons(a);else a.tribes={spirit:0,beast:0,undead:0,machine:0,dragon:0};}
 function normalize(a){a.hp=clamp(a.hp,0,a.max);for(const key of ['energy','shield','power','armor','poison','regen','weak','vuln','focus','reflect','boost','debt','tax','freeze','bomb','loss','heat','frost','charge','omen','minions','rift'])a[key]=clamp(a[key],0,resourceLimit(a,key));if(typeof syncSummons==='function')syncSummons(a);}
 function checkWinner(){if(!battle||battle.phase==='done')return battle&&battle.phase==='done';if(p.hp>0&&e.hp>0)return false;battle.phase='done';battle.winner=p.hp===0&&e.hp===0?'draw':e.hp===0?'player':'enemy';log(battle.winner==='player'?'決闘に勝利':battle.winner==='enemy'?'決闘に敗北':'相打ち');return true;}
-function begin(a){a.carried=handMarks(a,a.pendingRetained);a.pendingRetained=[];a.held=[];a.resolvingRetained=null;a.turns++;a.played=0;a.combo=0;a.prevCost=-1;a.lastType='';a.healed=0;a.damageTaken=0;a.discarded=0;a.exiled=0;a.drawn=0;a.refills=0;a.startHP=a.hp;a.shield=a.armor+(a.toxicArmor?a.poison:0);a.reflect=0;
+function begin(a){a.carried=handMarks(a,a.pendingRetained);a.pendingRetained=[];a.held=[];a.resolvingRetained=null;a.turns++;a.played=0;a.combo=0;a.prevCost=-1;a.lastType='';a.turnTypes=[];a.resonated=false;a.healed=0;a.damageTaken=0;a.discarded=0;a.exiled=0;a.drawn=0;a.refills=0;a.startHP=a.hp;a.shield=a.armor+(a.toxicArmor?a.poison:0);a.reflect=0;
  if(a.bomb){const n=a.bomb;a.bomb=0;force(a,n*10);if(checkWinner())return;}
  if(a.debt){const n=a.debt;a.debt=0;if(a.interest)gain(a,'power',Math.floor(n/2));force(a,n);if(checkWinner())return;}
  if(a.heat){const n=Math.floor(a.heat/2);a.heat=Math.floor(a.heat/2);force(a,n);if(checkWinner())return;}
@@ -120,9 +121,19 @@ function begin(a){a.carried=handMarks(a,a.pendingRetained);a.pendingRetained=[];
 }
 function finish(a){if(a.bank)a.boost+=Math.min(3,a.energy);trigger(a,'end');if(checkWinner())return;if(typeof resolveSummons==='function'){resolveSummons(a);if(checkWinner())return;}else if(a.minions>0&&a.hp&&other(a).hp){const b=other(a);const dmg=a.minions*2;const block=Math.min(b.shield,dmg);b.shield-=block;hurt(b,dmg-block);log(a.name+'の使い魔：'+(dmg-block)+'ダメージ');a.minions--;if(checkWinner())return;}if(a===e)a.held=chooseAIHolds(a,other(a));const keep=new Set(handMarks(a,a.held)),discarded=[];a.hand=a.hand.filter((id,index)=>{if(keep.has(index))return true;discarded.push(id);return false;});a.held=a.hand.map((_,i)=>i);a.pendingRetained=[...a.held];a.carried=[];for(const id of discarded){a.discard.push(id);a.discarded++;trigger(a,'discard');}if(a.hand.length)log(a.name+'：'+a.hand.length+'枚をキープ');if(a.weak)a.weak--;if(a.vuln)a.vuln--;}
 function canUse(a,id){const c=cards[id];return !!c&&a.hp>0&&c.cost<=a.energy&&!(id===42&&a.hp<9);}
+function distinctTurnTypes(a){return [...new Set((Array.isArray(a?.turnTypes)?a.turnTypes:[]).filter(type=>TYPE_NAMES.includes(type)))];}
+// Resolved card types count once. Card effects and their ordinary hooks finish
+// before the third distinct type awards mana/draw; neither dead side can trigger it.
+function resolveResonance(a,b,type){
+ a.turnTypes=distinctTurnTypes(a);if(TYPE_NAMES.includes(type)&&!a.turnTypes.includes(type))a.turnTypes.push(type);
+ if(a.resonated||a.turnTypes.length<RESONANCE_TYPE_GOAL||a.hp<=0||b.hp<=0)return false;
+ a.resonated=true;mana(a,1);draw(a,1);
+ if(a.hp>0&&b.hp>0)trigger(a,'resonance');
+ log(a.name+'：共鳴（魔力+1・1枚ドロー）');return true;
+}
 function use(a,b,index){if(battle?.phase==='done')return false;const id=a.hand[index],c=cards[id];if(!canUse(a,id))return false;a.energy-=c.cost;const retained=isCarried(a,index);removeHand(a,index);a.resolvingRetained=retained?id:null;log(a.name+'：'+c.name);try{c.fx(a,b);}finally{a.resolvingRetained=null;}a.combo=a.lastType===c.type?a.combo+1:1;a.lastType=c.type;a.prevCost=c.cost;a.played++;a.last=id;trackBattleProgress(a,'cardsPlayed');if(retained)trackBattleProgress(a,'retainedPlayed');
  if(c.type===X){a.exile.push(id);a.exiled++;trigger(a,'exile');}else a.discard.push(id);
- trigger(a,'card');normalize(a);normalize(b);checkWinner();return true;}
+ trigger(a,'card');normalize(a);normalize(b);resolveResonance(a,b,c.type);normalize(a);normalize(b);checkWinner();return true;}
 function createBattle(deck,stage,upgrades,trial=false,enemyDeck=null,seed=null){stage=clamp(stage,1,9999);const loadout=snapshotBattleLoadout(upgrades?.loadout),investment=Object.fromEntries(['hp','power','shield','energy'].map(key=>[key,clamp(upgrades?.[key],0,COMBAT_INTEGER_MAX)]));battle={round:1,phase:'player',winner:null,rewarded:false,trial,stage,upgrades:{...investment,loadout},economy:typeof snapshotEconomy==='function'?snapshotEconomy():null,loadout,progress:freshBattleProgress(),rng:seed||((Date.now()^Math.floor(Math.random()*0xffffffff))>>>0)||1,logs:[],enemyTheme:Object.keys(THEMES)[(stage-1)%16],cpuActions:0,mulliganUsed:false};
  p=fighter('あなた',deck);e=fighter('CPU',enemyDeck||BASE_DECK);p.permanent={...investment};p.max=p.hp=clamp(60+investment.hp*3+loadout.mods.maxHp,1,COMBAT_INTEGER_MAX);p.power=clamp(investment.power+loadout.mods.power,0,COMBAT_INTEGER_MAX);p.armor=investment.shield;e.max=e.hp=60+(stage-1)*6;e.power=Math.floor((stage-1)/3);e.armor=Math.floor((stage-1)/4);e.permanent={power:e.power,shield:e.armor,energy:Math.min(4,Math.floor((stage-1)/5))};battle.p=p;battle.e=e;log(trial?'試運転開始（報酬なし）':'第'+stage+'層の決闘');begin(p);
  // Opening bonuses are applied after normal turn setup and are never reapplied by begin().
@@ -132,5 +143,38 @@ function createBattle(deck,stage,upgrades,trial=false,enemyDeck=null,seed=null){
 function valueState(a,b){const pressure=a.antidote?-0.4:1.3;return a.hp*1.4-b.hp*1.5+Math.min(a.shield,35)*.38-Math.min(b.shield,35)*.35+a.power*2.0-b.power*1.5+a.armor*.9-b.armor*.8-a.poison*pressure+b.poison*(b.antidote?-.4:1.2)-a.debt*.75+b.debt*.8-a.bomb*6+b.bomb*6+a.energy*1.3+a.hand.length*1.7+a.rules.length*3+RULE_FLAGS.reduce((s,k)=>s+(a[k]?2:0),0)+a.charge*.35+a.omen*.5+a.rift*.4+a.minions*2.8-a.heat*.15+b.frost*.4;}
 function chooseAI(a=e,b=p){const original=battle,oldP=p,oldE=e,oldSimulation=simulation,oldHookDepth=hookDepth;const isPlayer=a===p,base=valueState(a,b);let best=null;for(let index=0;index<a.hand.length;index++){const id=a.hand[index];if(!canUse(a,id))continue;const clone=copy(original);battle=clone;p=clone.p;e=clone.e;const me=isPlayer?p:e,foe=isPlayer?e:p;simulation=true;let score=-1e6;try{use(me,foe,index);score=valueState(me,foe)-base;if(foe.hp===0&&me.hp>0)score+=100000;if(me.hp===0)score-=200000;if(cards[id].role==='setup'&&a.hand.some(i=>i!==id&&cards[i].theme===cards[id].theme&&cards[i].role==='payoff'))score+=6;score+=cards[id].type===R&&a.turns<4?2:0;}finally{simulation=oldSimulation;hookDepth=oldHookDepth;battle=original;p=oldP;e=oldE;}if(!best||score>best.score)best={index,id,score};}return best&&best.score>-5?best:null;}
 // Forecast the value of each remaining card next turn without touching live state.
-function chooseAIHolds(a=e,b=p){if(!battle||!a.hp||!a.hand.length)return[];const original=battle,oldP=p,oldE=e,oldSimulation=simulation,oldHookDepth=hookDepth,isPlayer=a===p;const ranked=[];for(let index=0;index<a.hand.length;index++){const id=a.hand[index],c=cards[id];if(!c)continue;const clone=copy(original);battle=clone;p=clone.p;e=clone.e;const me=isPlayer?p:e,foe=isPlayer?e:p;simulation=true;let score=-Infinity;try{battle.phase=isPlayer?'player':'cpu';const extra=isPlayer?battle.upgrades.energy:Math.min(4,Math.floor((battle.stage-1)/5));me.energy=clamp(Math.min(7,battle.round+3)+extra+me.boost-me.tax-Math.min(3,Math.floor(me.frost/3)),0,resourceLimit(me,'energy'));me.cap=me.energy;me.carried=[index];me.played=0;me.combo=0;me.prevCost=-1;me.lastType='';me.healed=0;me.damageTaken=0;me.discarded=0;me.exiled=0;me.drawn=0;me.startHP=me.hp;const before=valueState(me,foe);if(canUse(me,id)){use(me,foe,index);score=valueState(me,foe)-before;if(foe.hp===0&&me.hp>0)score+=100000;if(me.hp===0)score=-Infinity;if(c.role==='setup'&&a.hand.some((otherId,j)=>j!==index&&cards[otherId]?.theme===c.theme&&cards[otherId]?.role==='payoff'))score+=5;if(c.role==='payoff'&&a.hand.some((otherId,j)=>j!==index&&cards[otherId]?.theme===c.theme&&cards[otherId]?.role==='setup'))score+=3;}else if(c.cost<=me.energy+1&&c.role==='payoff')score=1;}finally{simulation=oldSimulation;hookDepth=oldHookDepth;battle=original;p=oldP;e=oldE;}if(score>0)ranked.push({index,score});}return ranked.sort((x,y)=>y.score-x.score||x.index-y.index).slice(0,HOLD_LIMIT).map(x=>x.index).sort((x,y)=>x-y);}
+function chooseAIHolds(a=e,b=p){if(!battle||!a.hp||!a.hand.length)return[];const original=battle,oldP=p,oldE=e,oldSimulation=simulation,oldHookDepth=hookDepth,isPlayer=a===p;const ranked=[];for(let index=0;index<a.hand.length;index++){const id=a.hand[index],c=cards[id];if(!c)continue;const clone=copy(original);battle=clone;p=clone.p;e=clone.e;const me=isPlayer?p:e,foe=isPlayer?e:p;simulation=true;let score=-Infinity;try{battle.phase=isPlayer?'player':'cpu';const extra=isPlayer?battle.upgrades.energy:Math.min(4,Math.floor((battle.stage-1)/5));me.energy=clamp(Math.min(7,battle.round+3)+extra+me.boost-me.tax-Math.min(3,Math.floor(me.frost/3)),0,resourceLimit(me,'energy'));me.cap=me.energy;me.carried=[index];me.played=0;me.combo=0;me.prevCost=-1;me.lastType='';me.turnTypes=[];me.resonated=false;me.healed=0;me.damageTaken=0;me.discarded=0;me.exiled=0;me.drawn=0;me.startHP=me.hp;const before=valueState(me,foe);if(canUse(me,id)){use(me,foe,index);score=valueState(me,foe)-before;if(foe.hp===0&&me.hp>0)score+=100000;if(me.hp===0)score=-Infinity;if(c.role==='setup'&&a.hand.some((otherId,j)=>j!==index&&cards[otherId]?.theme===c.theme&&cards[otherId]?.role==='payoff'))score+=5;if(c.role==='payoff'&&a.hand.some((otherId,j)=>j!==index&&cards[otherId]?.theme===c.theme&&cards[otherId]?.role==='setup'))score+=3;}else if(c.cost<=me.energy+1&&c.role==='payoff')score=1;}finally{simulation=oldSimulation;hookDepth=oldHookDepth;battle=original;p=oldP;e=oldE;}if(score>0)ranked.push({index,score});}return ranked.sort((x,y)=>y.score-x.score||x.index-y.index).slice(0,HOLD_LIMIT).map(x=>x.index).sort((x,y)=>x-y);}
 function predictEnemyIntent(){if(!battle||battle.phase!=='player'||!p||!e)return null;const original=battle,oldP=p,oldE=e,oldSimulation=simulation,oldHookDepth=hookDepth;try{battle=copy(original);p=battle.p;e=battle.e;simulation=true;hookDepth=0;battle.phase='cpu';finish(p);if(!checkWinner()){begin(e);checkWinner();}if(battle.phase==='done')return{kind:'terminal',name:battle.winner==='player'?'決着予測：あなたの勝利':battle.winner==='enemy'?'決着予測：相手の勝利':'決着予測：相打ち',icon:'⚑',desc:'ターン終了・開始時の効果で、相手の行動前に決着します。'};const move=chooseAI(e,p);if(move){const c=cards[move.id];return{kind:'card',id:c.id,name:c.name,icon:c.icon,desc:c.desc};}if(canTacticalDraw(e))return{kind:'draw',name:'手札補充',icon:'↻',desc:'魔力'+tacticalDrawCost(e)+'を使って手札を1枚補充します。'};return{kind:'end',name:'ターン終了',icon:'⌛',desc:'現在の盤面では札を使わずターンを終える見込みです。'};}finally{simulation=oldSimulation;hookDepth=oldHookDepth;battle=original;p=oldP;e=oldE;}}
+
+function cardOutcomeSnapshot(a){
+ const out={};for(const key of ['hp','max','shield','energy','power','armor','focus','drawn','minions','poison','debt','heat','frost','charge','omen','rift'])out[key]=Number.isFinite(a[key])?a[key]:0;
+ out.hand=a.hand.length;out.turnTypes=distinctTurnTypes(a);out.resonated=!!a.resonated;return out;
+}
+function cardOutcomeDelta(before,after){const delta={};for(const key of Object.keys(before))if(typeof before[key]==='number')delta[key]=after[key]-before[key];return delta;}
+// Resolve exactly one current hand occurrence inside a clone. Even random draws,
+// shuffle order, cached prime tests and nested forecast flags leave live state intact.
+function predictCardOutcome(index){
+ if(!battle||!p||!e||!Number.isInteger(index)||index<0||index>=p.hand.length)return null;
+ const id=p.hand[index],card=cards[id];if(!card)return null;
+ const beforeP=cardOutcomeSnapshot(p),beforeE=cardOutcomeSnapshot(e),retained=isCarried(p,index);
+ const reason=battle.phase==='done'||p.hp<=0||e.hp<=0?'決闘は終了しています':battle.phase!=='player'?'相手の行動中です':card.cost>p.energy?'魔力が'+(card.cost-p.energy)+'足りません':id===42&&p.hp<9?'HP9以上で使用できます':'';
+ const result=(afterP,afterE,playable,winner)=>({
+  index,cardId:id,cost:card.cost,retained,playable,reason,
+  player:{before:beforeP,after:afterP,delta:cardOutcomeDelta(beforeP,afterP)},
+  enemy:{before:beforeE,after:afterE,delta:cardOutcomeDelta(beforeE,afterE)},
+  drawn:afterP.drawn-beforeP.drawn,handDelta:afterP.hand-beforeP.hand,
+  resonanceTriggered:!beforeP.resonated&&afterP.resonated,
+  playerDied:afterP.hp<=0,enemyDied:afterE.hp<=0,winner:winner||null,
+  terminal:afterP.hp<=0||afterE.hp<=0,
+  randomEffect:!!card.randomEffect||id===28||id===39
+ });
+ if(reason)return result({...beforeP,turnTypes:[...beforeP.turnTypes]},{...beforeE,turnTypes:[...beforeE.turnTypes]},false,battle.winner);
+ const original=battle,oldP=p,oldE=e,oldSimulation=simulation,oldHookDepth=hookDepth,oldPrimeCache=new Map(primeHPCache);
+ try{
+  battle=copy(original);p=battle.p;e=battle.e;simulation=true;hookDepth=0;
+  const used=use(p,e,index);return result(cardOutcomeSnapshot(p),cardOutcomeSnapshot(e),used,battle.winner);
+ }finally{
+  simulation=oldSimulation;hookDepth=oldHookDepth;battle=original;p=oldP;e=oldE;
+  primeHPCache.clear();for(const [key,value]of oldPrimeCache)primeHPCache.set(key,value);
+ }
+}

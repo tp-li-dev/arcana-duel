@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
-const modules=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','deck-building.js','persistence.js','journey.js'].filter(name=>fs.existsSync(path.join(root,'src',name)));
+const modules=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','cards-confluence.js','deck-building.js','persistence.js','journey.js'].filter(name=>fs.existsSync(path.join(root,'src',name)));
 const source=modules.map(name=>fs.readFileSync(path.join(root,'src',name),'utf8')).join('\n');
 function runtime(initial={}){
  const data=new Map(Object.entries(initial));const localStorage={getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,String(value))};
@@ -81,7 +81,7 @@ test('kit entitlement starts at two and grows every two wins without consuming d
  r.run('profile.wins=2;');assert.equal(r.run('getStarterKitStatus().available'),1);assert.throws(()=>r.run('claimStarterKit(0)'),/受取済み/);assert.equal(r.run('getStarterKitStatus().available'),1);r.run('claimStarterKit(2);');assert.equal(r.run('getStarterKitStatus().available'),0);r.run('profile.wins=4;');assert.equal(r.run('getStarterKitStatus().available'),1);
 });
 test('all current kit identities are distinct, claimable and persist across saves',()=>{
- const r=runtime();r.run('profile.wins=999;');const total=r.run('EXPANSION_PRESETS.length');assert.equal(r.run('getStarterKitStatus().available'),total);
+ const r=runtime();r.run('profile.wins=999;');const total=r.run('starterKitPresets().length');assert.equal(r.run('getStarterKitStatus().available'),total);
  for(let i=0;i<total;i++){const kit=r.json('claimStarterKit('+i+')');assert.equal(kit.cards.length,24);assert.equal(r.run('validateDeck('+JSON.stringify(kit.deck)+',true)'),'');}
  assert.equal(r.run('new Set(profile.claimedKits).size'),total);assert.equal(r.run('getStarterKitStatus().available'),0);const expected=r.json('profile.claimedKits');r.run('profile=loadProfile(localStorage);');assert.deepEqual(r.json('profile.claimedKits'),expected);
 });
@@ -117,8 +117,8 @@ test('earlier kit recipients receive the stronger whole recipe once without spen
 
 test('currency purchases, card claims, kits and upgrades all roll back if saving fails',()=>{
  for(const operation of ['gachaDraw(10,"all",()=>0)','craftCard(112)','claimStarterKit("poison")','upgradeStat("energy",10)','claimBattleCard(profile.pendingReward.offers[0])']){
-  const r=runtime();r.run('profile.dust=1000;profile.points=100;');won(r);const before=r.json('profile'),saved=r.data.get('arcana-nexus-4000-v4');
-  r.run('localStorage.setItem=()=>{throw Error("quota")};');assert.throws(()=>r.run(operation),/保存できなかった/);assert.deepEqual(r.json('profile'),before,operation);assert.equal(r.data.get('arcana-nexus-4000-v4'),saved,operation);
+  const r=runtime();r.run('profile.dust=1000;profile.points=100;');won(r);const before=r.json('profile'),saved=r.data.get(r.run('SAVE_KEY'));
+  r.run('localStorage.setItem=()=>{throw Error("quota")};');assert.throws(()=>r.run(operation),/保存できなかった/);assert.deepEqual(r.json('profile'),before,operation);assert.equal(r.data.get(r.run('SAVE_KEY')),saved,operation);
  }
 });
 
@@ -130,8 +130,8 @@ test('failed battle reward persistence can retry exactly once without duplicatin
 
 test('claims reject another tab’s saved changes but allow normal unsaved local edits and rapid consecutive claims',()=>{
  const r=runtime();r.run('saveProfile();profile.points=30;upgradeStat("hp",10);upgradeStat("shield",10);');assert.equal(r.run('profile.points'),10);
- const before=r.json('profile'),disk={...before,gems:before.gems+300};r.data.set('arcana-nexus-4000-v4',JSON.stringify(disk));
- assert.throws(()=>r.run('gachaDraw(1,"all",()=>0)'),/別の画面/);assert.deepEqual(r.json('profile'),before);assert.deepEqual(JSON.parse(r.data.get('arcana-nexus-4000-v4')),disk);
+ const before=r.json('profile'),disk={...before,gems:before.gems+300};r.data.set(r.run('SAVE_KEY'),JSON.stringify(disk));
+ assert.throws(()=>r.run('gachaDraw(1,"all",()=>0)'),/別の画面/);assert.deepEqual(r.json('profile'),before);assert.deepEqual(JSON.parse(r.data.get(r.run('SAVE_KEY'))),disk);
  r.run('profile=loadProfile(localStorage);upgradeStat("energy",10);');assert.equal(r.run('profile.energy'),10);assert.equal(r.run('profile.points'),0);
 });
 

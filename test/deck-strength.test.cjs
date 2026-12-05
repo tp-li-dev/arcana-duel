@@ -3,11 +3,11 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const {runtime}=require('../scripts/benchmark-presets.cjs');
 
-test('every reviewed deck name resolves and all 37 presets form legal 20–40 card decks',()=>{
+test('every reviewed deck name resolves and all 43 presets form legal 20–40 card decks',()=>{
  const r=runtime();
  assert.deepEqual(r.json('Object.values(DECK_PLANS).flatMap(p=>[...p.essential,...p.support]).concat(DECK_COMMON_ENGINE,DECK_SAFE_FALLBACK).filter(name=>!cards.some(c=>c.name===name))'),[]);
- const decks=r.json('(()=>{const rows=[];for(const preset of [...PRESETS_A,...PRESETS_B,...EXPANSION_PRESETS])for(const size of [20,24,30,40]){const ids=buildStrategicDeck(preset.theme,preset.core,size,false);rows.push({name:preset.name,size,ids,missing:preset.core.filter(name=>!ids.some(id=>cards[id].name===name)),cost:ids.reduce((n,id)=>n+cards[id].cost,0)/size});}return rows})()');
- assert.equal(decks.length,37*4);
+ const decks=r.json('(()=>{const rows=[];for(const preset of [...PRESETS_A,...PRESETS_B,...EXPANSION_PRESETS,...CONFLUENCE_PRESETS])for(const size of [20,24,30,40]){const ids=buildStrategicDeck(preset.theme,preset.core,size,false);rows.push({name:preset.name,size,ids,missing:preset.core.filter(name=>!ids.some(id=>cards[id].name===name)),cost:ids.reduce((n,id)=>n+cards[id].cost,0)/size});}return rows})()');
+ assert.equal(decks.length,43*4);
  for(const row of decks){assert.equal(row.ids.length,row.size,row.name);assert.equal(new Set(row.ids).size,row.size,row.name);assert.deepEqual(row.missing,[],row.name);assert.ok(row.cost<=2,row.name+' has a playable opening curve');}
 });
 
@@ -19,7 +19,7 @@ test('24-card kit recipes retain the complete combo and do not depend on ownersh
 
 test('owned-only builds honor ownership and the legacy card ceiling without adding destructive filler',()=>{
  const r=runtime();
- const rows=r.json('(()=>{profile=freshProfile();const out=[];for(const preset of [...PRESETS_A,...PRESETS_B,...EXPANSION_PRESETS])for(const size of [20,24,40]){const ids=buildStrategicDeck(preset.theme,preset.core,size,true,seededRandom(3),400);out.push({name:preset.name,size,ids,unowned:ids.filter(id=>!isOwned(id)),unrequested:ids.filter(id=>["世界の再起動","反転世界","全財産ベット","最後の保険金","共倒れ条約"].includes(cards[id].name)&&!preset.core.includes(cards[id].name))});}return out})()');
+ const rows=r.json('(()=>{profile=freshProfile();const out=[];for(const preset of [...PRESETS_A,...PRESETS_B,...EXPANSION_PRESETS,...CONFLUENCE_PRESETS])for(const size of [20,24,40]){const ids=buildStrategicDeck(preset.theme,preset.core,size,true,seededRandom(3),400);out.push({name:preset.name,size,ids,unowned:ids.filter(id=>!isOwned(id)),unrequested:ids.filter(id=>["世界の再起動","反転世界","全財産ベット","最後の保険金","共倒れ条約"].includes(cards[id].name)&&!preset.core.includes(cards[id].name))});}return out})()');
  for(const row of rows){assert.equal(row.ids.length,row.size,row.name);assert.deepEqual(row.unowned,[],row.name);assert.deepEqual(row.unrequested,[],row.name);assert.ok(row.ids.every(id=>id<400));}
 });
 

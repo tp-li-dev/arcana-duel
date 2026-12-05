@@ -1,11 +1,11 @@
-# ARCANA DUEL 4,000 card API
+# ARCANA DUEL card API (4,048 cards)
 
 New card files are standalone JS fragments concatenated after original 112 definitions. Register each with:
 `N(name, icon, cost, type, shortDescription, (a,b)=>{...}, {theme,rarity,role,tags})`.
 `a` user, `b` foe. Types constants A attack, D defense, B buff, S spell, X special (exhaust on use), U curse, R rule.
 rarity `normal|rare|epic|legend`. role `setup|payoff|support`. Japanese descriptions <=80 characters preferred, precise integers/conditions/caps. Unique names, no numerical recolors. All new cards immediately usable in sandbox/trial, owned cards used for progression.
 
-State: hp,max,shield,power,armor,poison,regen,weak,vuln,focus,reflect,boost,guard,forceGuard,debt,tax,freeze,bomb,loss,played,startHP,energy,cap,heat,frost,charge,omen,minions,rift,combo,healed,damageTaken,discarded,exiled,drawn,prevCost,lastType,last,hand,deck,discard,exile. `played` is cards already played this turn (current excluded); `combo` is number of consecutive same-type previous cards. `damageTaken`, `healed`, `discarded`, `exiled`, `drawn` are THIS TURN. `loss` is legacy cumulative ledger. `prevCost=-1` before first play. `lastType=''` before first play. Hand limit 9. Mana cap20. Cards arrays hold integer card IDs. hp integer capped max. All non-HP numbers clamp 0..999, power0..200. New resources: heat at own start deals floor(heat/2) true damage to self then heat=floor(heat/2); frost at own start reduces mana by min(3,floor(frost/3)), then frost=max(0,frost-3); charge no innate effect; omen no innate effect; minions at own turn END deal count*2 normal attack WITHOUT power/focus bonuses then minions decreases1 (cap12); rift no innate effect. Enemies use same resources.
+State: hp,max,shield,power,armor,poison,regen,weak,vuln,focus,reflect,boost,guard,forceGuard,debt,tax,freeze,bomb,loss,played,startHP,energy,cap,heat,frost,charge,omen,minions,rift,combo,healed,damageTaken,discarded,exiled,drawn,prevCost,lastType,last,hand,deck,discard,exile. `played` is cards already played this turn (current excluded); `combo` is number of consecutive same-type previous cards. `damageTaken`, `healed`, `discarded`, `exiled`, `drawn` are THIS TURN. `loss` is legacy cumulative ledger. `prevCost=-1` before first play. `lastType=''` before first play. Hand limit 9. Mana cap is 20 + permanent energy investment. Cards arrays hold integer card IDs. hp integer capped max. Other status numbers clamp 0..999; power cap is 200 + permanent power investment; shield/armor cap includes permanent shield investment. HP and permanent growth use safe integers. New resources: heat at own start deals floor(heat/2) true damage to self then heat=floor(heat/2); frost at own start reduces mana by min(3,floor(frost/3)), then frost=max(0,frost-3); charge no innate effect; omen no innate effect; minions have per-race own turn END effects (see below); then one unit returns (total cap12); rift no innate effect. Enemies use same resources.
 
 Helpers:
 - `hit(a,b,n,pierce=false)` normal attack incl power/focus/weak/vuln and shield, guard/reflect. returns HP loss.
@@ -14,7 +14,7 @@ Helpers:
 - `heal(a,n)` normal heal; legacy invertHeal sends full requested heal to foe as true damage; overheal converts overflow to shield. returns actual heal.
 - `setHP(a,n)` clamp hp and fire HP loss hooks, no guard (HP rewrite). No resurrection once hp0 during a card except explicit rewind allowed if card says so; calls below handle.
 - `draw(a,n)`: draw up to hand9, recycle discard only when deck empty, cannot draw resolving card.
-- `mana(a,n)`: add/subtract clamp0..20.
+- `mana(a,n)`: add/subtract clamp0..resourceLimit(actor, "energy").
 - `gain(a,key,n)`: add resource/status clamp; can use direct += except hp,energy.
 - `spend(a,key,n)`: remove min(current,n), return removed.
 - `toss(a,n,exhaust=false)`: discard/exile LEFTMOST n hand cards, return count, triggers hooks. Current resolving card already removed.
@@ -57,9 +57,9 @@ End effects per creature: spirit heals 1 and grants omen 1; beast attacks for 2;
 
 ## Saves and acquisition
 
-`SAVE_KEY = 'arcana-nexus-4000-v3'` stores format `arcana4000`, version 3. The v2 key remains a migration source; both v2 and v3 JSON imports are accepted. Import older saves without removing their existing localStorage keys. Preserve original ownership and deck card IDs.
+`SAVE_KEY = 'arcana-nexus-4000-v5'` stores format `arcana4000`, version 5. The v4, v3 and v2 keys remain migration sources; v2, v3, v4 and v5 JSON imports are accepted. Keep the old keys intact, so an old cached app cannot overwrite v5's new IDs. Preserve originVersion and all compensation/claim records; apology eligibility remains originVersion < 4. Import older saves without removing their existing localStorage keys. Preserve original ownership and deck card IDs.
 
-Economic values live in `ECONOMY`. `gachaDraw(count, banner, random, set)` accepts all/original/expansion. Pity is shared across sets. Use `getPendingReward` and `claimBattleCard` for the saved victory choice. Unclaimed rewards block the next reward battle, but not a trial.
+Economic values live in `ECONOMY`. `gachaDraw(count, banner, random, set)` accepts counts 1/10/100 and sets all/original/expansion/confluence. Use `gachaPrice(count)` for current live pricing; 100 costs ten times the current ten-pull cost. Every ten-card block guarantees SR+; 20-pull UR pity spans the whole batch. Results, cost and a 200-entry history commit atomically. `latestPullCount` restores the last batch. `gachaSetOptions()` supplies current labels/counts. `starterKitPresets()` returns the 21 existing plus 6 confluence kits. Pity is shared across sets. Use `getPendingReward` and `claimBattleCard` for the saved victory choice. Unclaimed rewards block the next reward battle, but not a trial.
 
 Construction kits use `preset.id || preset.theme` as the unique claim key. Five race presets share `theme = 'summon'`, so do not use theme alone for their identity.
 
@@ -70,3 +70,13 @@ Load `journey.js` after persistence, and `journey-ui.js` before app. Optional `p
 `createBattle` snapshots `upgrades.loadout = getJourneyLoadout()` into `battle.loadout`. Supported starting modifiers are maxHp, shield, energy, focus, omen, power, heat, summonRace and summonCount. Effects apply once; maxHP/power adjust the fighter base. The opening summon is not mission progress.
 
 `battle.progress = {cardsPlayed,summoned,sacrificed,retainedPlayed,tacticalDraws}` counts successful player actions only. `recordJourneyBattle` commits these at the end of a non-trial battle via `awardBattle`, once per battle. AI simulations never affect real progress, normal returns are not sacrifices, and all match metrics belong to the calendar period in which the match ends. Lifetime wins, stage, pulls and ownership use existing profile fields, preserving old progress.
+
+## Confluence and UI contracts
+
+`cards-confluence.js` appends IDs 4000–4047, after cards-expansion and before deck-building. `CONFLUENCE_PRESETS` has six entries (`id`, `theme`, `core` of six names, reviewed `support`, `focus`, `note`); `CONFLUENCE_COMBOS` has twelve. Existing IDs remain fixed.
+
+`turnTypes` and `resonated` reset at own turn start. After a card and card-event rules resolve, three distinct played types trigger mana +1 and draw 1 once, provided both actors remain alive. Applies to both actors.
+
+`predictCardOutcome(index)` returns null for an invalid selection, or `{playable,reason,player:{before,after,delta},enemy:{before,after,delta},drawn,handDelta,resonanceTriggered,playerDied,enemyDied,winner,terminal,randomEffect}`. It must restore live actor/battle references, RNG, logs, hook state and progress.
+
+`profile.favorites` stores valid card IDs. Settings include `handLayout: fan|grid`, `confirmEndTurn: boolean`, and `collectionLayout: cards|compact`. Changes use `profileTransaction` for rollback and concurrent-save protection. Battle UI calls `renderTacticsUI`, `bindTacticsUI`, `tacticsClick`; end-turn buttons call `requestEndPlayerTurn`. Build order and artifacts are authoritative in `build.py`.

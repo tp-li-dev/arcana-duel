@@ -1,0 +1,59 @@
+/* Battle controls keep the same footprint as cards enter and leave the hand. */
+.tactics-tools { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 2px 0 8px; }
+.tactics-layout { display: flex; flex: 0 0 auto; padding: 3px; gap: 2px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel-2); }
+.tactics-layout button { min-height: 44px; min-width: 54px; padding: 7px 10px; border-radius: 6px; background: transparent; color: var(--muted); font-size: 12px; }
+.tactics-layout button[aria-pressed="true"] { color: var(--gold); background: var(--panel); box-shadow: 0 1px 4px var(--shadow); }
+.tactics-resonance { display: inline-flex; align-items: center; justify-content: center; flex: 1 1 auto; gap: 6px; min-width: 0; min-height: 44px; padding: 7px 6px; color: var(--muted); background: transparent; font-size: 11px; }
+.tactics-resonance b { font: 11px var(--mono); white-space: nowrap; }
+.tactics-resonance-pips { display: flex; gap: 4px; }
+.tactics-resonance-pips i { width: 6px; height: 6px; border: 1px solid var(--violet); border-radius: 2px; transform: rotate(45deg); }
+.tactics-resonance-pips .is-filled { background: var(--violet); }
+.tactics-resonance.is-ready { color: var(--mint); }.tactics-resonance.is-ready i { border-color: var(--mint); background: var(--mint); }
+.tactics-settings { flex: 0 0 44px; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 9px; color: var(--muted); background: var(--button-bg); font-size: 21px; }
+.hand-use-state { display: block; flex: none; min-height: 18px; margin-top: 2px; color: var(--muted); font-size: 10px; line-height: 1.65; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hand-use-state.is-unavailable { color: var(--rose); }.hand-use-state.is-held { color: var(--mint); }
+.tactics-hand .card-summary { height: 76px; min-height: 76px; -webkit-line-clamp: 3; }
+.tactics-hand.hand-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); grid-auto-rows: calc((var(--hand-card-height) - 8px) / 2); align-content: start; gap: 8px; overflow-x: hidden; overflow-y: auto; scroll-snap-type: y proximity; overscroll-behavior-y: contain; scroll-padding-block: 4px; }
+.tactics-hand.hand-grid>.game-card, .tactics-hand.hand-grid>.hand-placeholder { width: auto; height: 100%; min-height: 0; padding: 7px 8px; scroll-snap-align: start; }
+.tactics-hand.hand-grid .card-top { min-height: 22px; padding-right: 26px; }.tactics-hand.hand-grid .card-type { font-size: 9px; padding: 1px 5px; }
+.tactics-hand.hand-grid .card-cost { top: 6px; right: 7px; width: 23px; height: 25px; font-size: 12px; border-radius: 6px; }
+.tactics-hand.hand-grid .card-name { font-size: 12px; height: 33px; min-height: 33px; margin: 3px 0; line-height: 1.35; }
+.tactics-hand.hand-grid .card-summary { height: 33px; min-height: 33px; padding: 0; font-size: 11px; line-height: 1.5; -webkit-line-clamp: 2; border: 0; background: none; }
+.tactics-hand.hand-grid .card-symbol, .tactics-hand.hand-grid .card-bottom { display: none; }
+.tactics-hand.hand-grid .hand-use-state { min-height: 16px; margin-top: 1px; font-size: 10px; line-height: 1.6; }
+.tactics-hand.hand-grid>.game-card.is-held::after { top: 10px; left: auto; right: 35px; font-size: 7px; }
+.tactics-hand.hand-grid .hand-placeholder span { bottom: 12px; }.tactics-hand.hand-grid .hand-placeholder::before { font-size: 25px; }
+.hand-overview-grid .hand-use-state { margin: 5px 0; font-size: 11px; white-space: normal; }
+.hand-overview-note { color: var(--muted); font-size: 12px; line-height: 1.7; }
+.tactics-selection { align-items: stretch; }
+.tactics-selection .selected-heading { min-height: 52px; margin-bottom: 6px; }
+.tactics-selection .selected-card-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.5; }
+.tactics-selection #selected-desc { height: 5.4em; min-height: 5.4em; max-height: 5.4em; overflow-y: auto; overscroll-behavior: contain; padding-right: 5px; line-height: 1.8; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.tactics-selection .selected-tags { display: none; }
+.selected-preview { height: 66px; min-height: 66px; overflow-y: auto; overscroll-behavior: contain; padding-top: 8px; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.tactics-forecast-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; margin-bottom: 5px; color: var(--faint); font-size: 10px; line-height: 1.6; }
+.tactics-outcome { font-size: 11px; font-weight: 600; }.tactics-outcome.is-danger, .tactics-unavailable { color: var(--rose); }.tactics-outcome.is-victory { color: var(--mint); }
+.tactics-forecast-stats { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.tactics-stat { display: inline-flex; align-items: baseline; gap: 4px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; color: var(--muted); background: var(--panel); font-size: 10px; line-height: 1.5; }
+.tactics-stat b { font-family: var(--mono); font-weight: 500; }.tactics-stat.is-cost { color: var(--rose); }.tactics-stat.is-gain { color: var(--mint); }.tactics-stat.is-resonance { color: var(--violet); }
+.tactics-selection .tactics-unavailable { margin: 0; font-size: 12px; color: var(--rose); }
+.tactics-forecast-empty { font-size: 11px; color: var(--faint); }
+.tactics-selection .battle-actions { align-self: end; }
+.tactics-selection button:focus-visible, .tactics-layout button:focus-visible, .tactics-tools>button:focus-visible, .tactics-hand>.game-card:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.tactics-dialog { font-size: 13px; line-height: 1.8; }
+.tactics-dialog .tactics-note { margin-top: 10px; color: var(--muted); font-size: 12px; line-height: 1.8; }
+.tactics-type-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }.tactics-type-list>span { padding: 4px 9px; border: 1px solid var(--line); border-radius: 6px; color: var(--violet); font-size: 12px; }
+.tactics-setting-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 17px; }.tactics-setting-row select { min-width: 120px; font-size: 16px; }
+.tactics-check { display: flex; align-items: center; gap: 10px; min-height: 48px; margin-top: 15px; color: var(--text); cursor: pointer; }
+.tactics-check input { width: 21px; height: 21px; min-width: 21px; min-height: 21px; padding: 0; accent-color: var(--gold); }
+.tactics-dialog .tactics-error, .modal-body>.tactics-error { margin: 0 0 12px; padding: 9px 11px; border: 1px solid var(--rose); border-radius: 8px; color: var(--rose); background: var(--rose-tint); font-size: 12px; }
+.tactics-end-summary { color: var(--gold); font-size: 15px; }
+@media (max-width: 760px) {
+ .tactics-tools { gap: 5px; }.tactics-layout button { min-width: 48px; padding-inline: 8px; }.tactics-resonance { gap: 5px; padding-inline: 3px; }.tactics-resonance-pips { gap: 3px; }
+ .tactics-selection .selected-heading { min-height: 48px; }.tactics-selection .selected-icon { width: 35px; height: 39px; font-size: 22px; }
+ .tactics-selection .battle-actions { gap: 7px; }
+ .tactics-selection .battle-actions #play-card { min-height: 48px; }.tactics-selection .battle-actions .btn-secondary { min-height: 46px; }
+}
+@media (max-width: 360px) {
+ .tactics-layout button { min-width: 43px; font-size: 11px; }.tactics-resonance-pips { display: none; }.tactics-resonance { font-size: 11px; }
+}

@@ -6,7 +6,7 @@ const path=require('node:path');
 const vm=require('node:vm');
 const source=path.join(__dirname,'..','src');
 const sourceText=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','deck-building.js','persistence.js','journey.js'].map(name=>fs.readFileSync(path.join(source,name),'utf8')).join('\n');
-const CURRENT='arcana-nexus-4000-v4',PREVIOUS='arcana-nexus-400-v1',LEGACY='arcana-ascension-1';
+const CURRENT='arcana-nexus-4000-v5',PREVIOUS='arcana-nexus-400-v1',LEGACY='arcana-ascension-1';
 function runtime(initial={}){
  const data=new Map(Object.entries(initial));
  const localStorage={getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,String(value)),removeItem:key=>data.delete(key)};
@@ -23,7 +23,7 @@ test('400-card save migrates progress and deck identities, grants 800 once and b
  assert.equal(after.gems,before.gems+800);assert.equal(after.pity,19);assert.equal(after.acquisitionGift,true);
  assert.deepEqual(after.owned,before.owned);assert.deepEqual(after.decks,before.decks);assert.equal(after.activeDeck,before.activeDeck);
  assert.equal(after.settings.speed,750);assert.equal(after.settings.theme,'auto');assert.equal(after.history[0].id,399);
- assert.equal(after.format,'arcana4000');assert.equal(after.version,4);assert.match(r.run('migrationNotice'),/引き継ぎ/);
+ assert.equal(after.format,'arcana4000');assert.equal(after.version,5);assert.match(r.run('migrationNotice'),/引き継ぎ/);
  assert.equal(r.data.get(PREVIOUS),raw);assert.equal(r.run('saveProfile()'),true);assert.equal(r.data.get(PREVIOUS),raw);
  assert.deepEqual(JSON.parse(r.data.get(CURRENT)),after);
 });
@@ -31,7 +31,7 @@ test('400-card save migrates progress and deck identities, grants 800 once and b
 test('v1 JSON import preserves the same owned cards and deck slot order',()=>{
  const r=runtime(),old=oldProfile();const actual=r.json('validateProfile('+JSON.stringify(old)+')');
  assert.deepEqual(actual.owned,old.owned);assert.deepEqual(actual.decks,old.decks);assert.equal(actual.activeDeck,old.activeDeck);assert.equal(actual.gems,1256);
- assert.equal(actual.format,'arcana4000');assert.equal(actual.version,4);
+ assert.equal(actual.format,'arcana4000');assert.equal(actual.version,5);
 });
 
 test('current save takes precedence over both previous generations',()=>{
@@ -62,8 +62,8 @@ test('last card 3999 remains valid through crafting, deck saving and export-impo
 });
 
 test('auto, dark and light preferences survive actual saved JSON roundtrips',()=>{
- const r=runtime();for(const theme of ['auto','dark','light']){r.run('profile.settings={speed:180,theme:'+JSON.stringify(theme)+'};saveProfile();profile=loadProfile(localStorage);');assert.deepEqual(r.json('profile.settings'),{speed:180,theme});}
- assert.deepEqual(r.json('(()=>{const raw=freshProfile();raw.settings={speed:500,theme:"pink"};return validateProfile(raw).settings})()'),{speed:450,theme:'auto'});
+ const r=runtime();for(const theme of ['auto','dark','light']){r.run('profile.settings={speed:180,theme:'+JSON.stringify(theme)+'};saveProfile();profile=loadProfile(localStorage);');assert.deepEqual(r.json('profile.settings'),{speed:180,theme,handLayout:"fan",confirmEndTurn:true,collectionLayout:"cards"});}
+ assert.deepEqual(r.json('(()=>{const raw=freshProfile();raw.settings={speed:500,theme:"pink"};return validateProfile(raw).settings})()'),{speed:450,theme:'auto',handLayout:'fan',confirmEndTurn:true,collectionLayout:'cards'});
 });
 
 test('unsupported format-version pairs are rejected without discarding an existing profile',()=>{
@@ -112,10 +112,10 @@ test('expanded random deck generation can be capped to old cards and respects ow
  r.run('profile.owned.push(3999);');const owned=r.json('buildDeck("energy",[cards[3999].name],30,true,()=>.25)');assert.ok(owned.includes(3999));assert.equal(r.run('validateDeck('+JSON.stringify(owned)+')'),'');
 });
 
-test('v4 preserves old v3 and v2 keys, all existing progress and large upgrade levels',()=>{
+test('v5 preserves old v3 and v2 keys, all existing progress and large upgrade levels',()=>{
  const r=runtime();r.run('const previous={...freshProfile(),version:3,gems:17,points:500,hp:120,power:250,shield:1000,energy:100,claimedKits:["poison"]};delete previous.kitRevisions;localStorage.setItem(PREVIOUS_SAVE_KEY,JSON.stringify(previous));localStorage.setItem(EARLIER_SAVE_KEY,JSON.stringify({...previous,version:2,gems:9999}));profile=loadProfile(localStorage);');
  const oldV3=r.data.get('arcana-nexus-4000-v3'),oldV2=r.data.get('arcana-nexus-4000-v2');
- assert.deepEqual(r.json('[profile.version,profile.gems,profile.points,profile.hp,profile.power,profile.shield,profile.energy]'),[4,17,500,120,250,1000,100]);
+ assert.deepEqual(r.json('[profile.version,profile.gems,profile.points,profile.hp,profile.power,profile.shield,profile.energy]'),[5,17,500,120,250,1000,100]);
  assert.equal(r.run('getStarterKitStatus().upgradeAvailable'),1);
  r.run('saveProfile();upgradeStat("hp","max");profile=loadProfile(localStorage);');assert.equal(r.run('profile.hp'),620);assert.equal(r.run('profile.points'),0);
  assert.equal(r.data.get('arcana-nexus-4000-v3'),oldV3);assert.equal(r.data.get('arcana-nexus-4000-v2'),oldV2);
@@ -124,5 +124,5 @@ test('v4 preserves old v3 and v2 keys, all existing progress and large upgrade l
 
 test('v2 imports and fallback loads continue to work without an intermediate v3 save',()=>{
  const r=runtime();r.run('const older={...freshProfile(),version:2,gems:6,points:9};delete older.journey;delete older.kitRevisions;localStorage.setItem(EARLIER_SAVE_KEY,JSON.stringify(older));profile=loadProfile(localStorage);');
- assert.equal(r.run('profile.version'),4);assert.equal(r.run('profile.gems'),6);assert.equal(r.run('profile.points'),9);assert.equal(r.run('saveProfile()'),true);assert.ok(r.data.has(CURRENT));assert.ok(r.data.has('arcana-nexus-4000-v2'));
+ assert.equal(r.run('profile.version'),5);assert.equal(r.run('profile.gems'),6);assert.equal(r.run('profile.points'),9);assert.equal(r.run('saveProfile()'),true);assert.ok(r.data.has(CURRENT));assert.ok(r.data.has('arcana-nexus-4000-v2'));
 });

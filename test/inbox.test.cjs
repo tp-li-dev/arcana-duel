@@ -22,7 +22,8 @@ function migrate(r,{version=3,kits=[]}={}){r.run('const old={...freshProfile(),v
 function plain(value){return JSON.parse(JSON.stringify(value));}
 
 test('apology compensation targets pre-v4 players and never auto-awards on viewing',()=>{
- const r=runtime();assert.deepEqual(r.json('getInboxView().items'),[]);assert.equal(r.run('profile.originVersion'),4);
+ const r=runtime();assert.deepEqual(r.json('getInboxView().items'),[]);assert.equal(r.run('profile.originVersion'),5);
+ r.run('profile=validateProfile({...profile,version:4,originVersion:4});');assert.equal(r.run('profile.originVersion'),4);assert.deepEqual(r.json('getInboxView().items'),[]);
  migrate(r);const before=r.json('profile'),item=r.json('getInboxView().items.find(item=>item.id===INBOX_APOLOGY_ID)');
  assert.equal(item.claimable,true);assert.deepEqual(item.rewards,{gems:20000,dust:3000,points:50,cards:[]});assert.match(item.body,/申し訳ありません/);assert.deepEqual(r.json('profile'),before);
  const result=r.json('claimInboxMessage(INBOX_APOLOGY_ID)');assert.deepEqual(result,{gems:20000,dust:3000,points:50,cards:[],claimedCount:1});assert.equal(r.run('profile.gems'),before.gems+20000);assert.equal(r.run('profile.dust'),before.dust+3000);assert.equal(r.run('profile.points'),before.points+50);
@@ -104,8 +105,8 @@ test('strict feed validation rejects executable fields, invalid amounts, ids, da
 });
 
 test('invalid newer feed leaves cached offline messages and economy intact',async()=>{
- let next=feed(3,[campaign()],{tenCost:300});const r=runtime({fetch:async()=>response(next)});await r.run('syncInbox({force:true})');const saved=r.data.get('arcana-nexus-4000-v4');
- next=feed(4,[campaign('bad',{gems:-1})]);const view=plain(await r.run('syncInbox({force:true})'));assert.equal(view.statusCode,'invalid');assert.equal(r.run('ECONOMY.tenCost'),300);assert.equal(r.data.get('arcana-nexus-4000-v4'),saved);assert.equal(view.items[0].id,'campaign:gift');
+ let next=feed(3,[campaign()],{tenCost:300});const r=runtime({fetch:async()=>response(next)});await r.run('syncInbox({force:true})');const saved=r.data.get(r.run('SAVE_KEY'));
+ next=feed(4,[campaign('bad',{gems:-1})]);const view=plain(await r.run('syncInbox({force:true})'));assert.equal(view.statusCode,'invalid');assert.equal(r.run('ECONOMY.tenCost'),300);assert.equal(r.data.get(r.run('SAVE_KEY')),saved);assert.equal(view.items[0].id,'campaign:gift');
 });
 
 test('timeout aborts the request at five seconds and offline failures retain cached feed',async()=>{
@@ -133,8 +134,8 @@ test('live prices apply to the next purchase and battle reward tuning applies on
 });
 
 test('claiming or refreshing cannot overwrite another tab’s saved progress',async()=>{
- const r=runtime({fetch:async()=>response(feed())});migrate(r);const before=r.json('profile'),external={...before,gems:before.gems+123};r.data.set('arcana-nexus-4000-v4',JSON.stringify(external));
- assert.throws(()=>r.run('claimInboxMessage(INBOX_APOLOGY_ID)'),/別の画面/);assert.deepEqual(r.json('profile'),before);const view=plain(await r.run('syncInbox({force:true})'));assert.match(view.status,/別の画面/);assert.deepEqual(r.json('profile'),before);assert.deepEqual(JSON.parse(r.data.get('arcana-nexus-4000-v4')),external);
+ const r=runtime({fetch:async()=>response(feed())});migrate(r);const before=r.json('profile'),external={...before,gems:before.gems+123};r.data.set(r.run('SAVE_KEY'),JSON.stringify(external));
+ assert.throws(()=>r.run('claimInboxMessage(INBOX_APOLOGY_ID)'),/別の画面/);assert.deepEqual(r.json('profile'),before);const view=plain(await r.run('syncInbox({force:true})'));assert.match(view.status,/別の画面/);assert.deepEqual(r.json('profile'),before);assert.deepEqual(JSON.parse(r.data.get(r.run('SAVE_KEY'))),external);
 });
 
 test('repository feed follows the schema without fixing a campaign revision or reward amount',()=>{

@@ -1,5 +1,9 @@
-const CATALOG_SIZE=4000;
-const SAVE_KEY='arcana-nexus-4000-v4', PREVIOUS_SAVE_KEY='arcana-nexus-4000-v3', EARLIER_SAVE_KEY='arcana-nexus-4000-v2', ORIGINAL_SAVE_KEY='arcana-nexus-400-v1', LEGACY_KEY='arcana-ascension-1';
+const BASE_CATALOG_SIZE=4000;
+const CATALOG_SIZE=BASE_CATALOG_SIZE+(typeof CONFLUENCE_CARD_COUNT!=='undefined'?CONFLUENCE_CARD_COUNT:0);
+const GACHA_SET_KEYS=Object.freeze(['all','original','expansion','confluence']);
+const GACHA_HISTORY_LIMIT=200;
+// New catalog IDs and preferences must not be normalized away by an older open tab.
+const SAVE_KEY='arcana-nexus-4000-v5', V4_SAVE_KEY='arcana-nexus-4000-v4', PREVIOUS_SAVE_KEY='arcana-nexus-4000-v3', EARLIER_SAVE_KEY='arcana-nexus-4000-v2', ORIGINAL_SAVE_KEY='arcana-nexus-400-v1', LEGACY_KEY='arcana-ascension-1';
 const UPGRADE_KEYS=Object.freeze(['hp','power','shield','energy']);
 const STARTER_KIT_REVISION=2;
 const ECONOMY_DEFAULTS=Object.freeze({singleCost:50,tenCost:400,urPity:20,startingGems:2400,migrationGift:800,rarityRates:Object.freeze({normal:40,rare:30,epic:22,legend:8}),winBaseGems:1200,winGemsPerStage:20,winGemsCap:2000,winDust:120,winXP:150,winPoints:5,lossGems:300,lossDust:40,lossXP:50,lossPoints:2,bossEvery:5,bossGems:2400,bossDust:300,bossXP:250,bossPoints:10,startingKits:2,kitEveryWins:2});
@@ -8,7 +12,7 @@ const ECONOMY=Object.freeze(Object.defineProperties({},Object.fromEntries(Object
 function snapshotEconomy(){return Object.fromEntries(Object.keys(ECONOMY_DEFAULTS).map(key=>[key,ECONOMY[key]]));}
 let profile=null,storageOK=true,storageMessage='',migrationNotice='',lastSavedProfileText=null;
 function secureRandom(){try{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]/4294967296;}catch{return Math.random();}}
-function freshProfile(){return {format:'arcana4000',version:4,originVersion:4,xp:0,stage:1,wins:0,points:0,hp:0,power:0,shield:0,energy:0,gems:ECONOMY.startingGems,dust:0,pity:0,totalPulls:0,owned:Array.from({length:112},(_,i)=>i),decks:[{id:'deck-1',name:'引き継ぎの錬金術',cards:[...BASE_DECK]}],activeDeck:'deck-1',history:[],settings:{speed:450,theme:'auto'},pendingReward:null,claimedKits:[],kitRevisions:{},acquisitionGift:true,journey:null,inbox:null};}
+function freshProfile(){return {format:'arcana4000',version:5,originVersion:5,xp:0,stage:1,wins:0,points:0,hp:0,power:0,shield:0,energy:0,gems:ECONOMY.startingGems,dust:0,pity:0,totalPulls:0,owned:Array.from({length:112},(_,i)=>i),favorites:[],decks:[{id:'deck-1',name:'引き継ぎの錬金術',cards:[...BASE_DECK]}],activeDeck:'deck-1',history:[],latestPullCount:0,settings:{speed:450,theme:'auto',handLayout:'fan',confirmEndTurn:true,collectionLayout:'cards'},pendingReward:null,claimedKits:[],kitRevisions:{},acquisitionGift:true,journey:null,inbox:null};}
 // Only the integer representation has a ceiling; there is no gameplay level limit.
 function progressionNumber(value){const number=Number(value);return Number.isFinite(number)?Math.min(Number.MAX_SAFE_INTEGER,Math.max(0,Math.floor(number))):0;}
 function addProgression(value,amount){return Math.min(Number.MAX_SAFE_INTEGER,progressionNumber(value)+progressionNumber(amount));}
@@ -16,9 +20,10 @@ function validIDs(a){return Array.isArray(a)?[...new Set(a.filter(x=>Number.isIn
 function cleanName(s,fallback='マイデッキ'){return typeof s==='string'&&s.trim()?s.trim().slice(0,28):fallback;}
 function validateProfile(raw,legacy=false){if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('セーブデータの形式が違います');
  if(!legacy&&!['arcana400','arcana4000'].includes(raw.format))throw Error('ARCANA DUELのセーブファイルを選択してください');
- if(!legacy&&!(raw.format==='arcana400'&&raw.version===1||raw.format==='arcana4000'&&[2,3,4].includes(raw.version)))throw Error('この版では読み込めないセーブ形式です');
+ if(!legacy&&!(raw.format==='arcana400'&&raw.version===1||raw.format==='arcana4000'&&[2,3,4,5].includes(raw.version)))throw Error('この版では読み込めないセーブ形式です');
  const out=freshProfile();for(const k of ['xp','wins','points',...UPGRADE_KEYS])out[k]=progressionNumber(raw[k]);out.stage=clamp(raw.stage||1,1,9999);
- out.originVersion=legacy||raw.format==='arcana400'?1:raw.version<4?raw.version:[1,2,3,4].includes(raw.originVersion)?raw.originVersion:4;
+ out.favorites=validIDs(raw.favorites);
+ out.originVersion=legacy||raw.format==='arcana400'?1:raw.version<4?raw.version:Number.isInteger(raw.originVersion)&&raw.originVersion>=1&&raw.originVersion<=raw.version?raw.originVersion:raw.version;
  if(legacy){const ids=validIDs(raw.deck).filter(x=>x<112);if(ids.length>=20&&ids.length<=40)out.decks[0].cards=ids;out.inbox=typeof normalizeInbox==='function'?normalizeInbox(raw.inbox,out):null;return out;}
  if(!Array.isArray(raw.owned)||!Array.isArray(raw.decks))throw Error('所持カードまたはデッキの情報がありません');
  const migrationGift=raw.format==='arcana400'&&raw.acquisitionGift!==true?ECONOMY.migrationGift:0;
@@ -26,9 +31,10 @@ function validateProfile(raw,legacy=false){if(!raw||typeof raw!=='object'||Array
  const seen=new Set();out.decks=raw.decks.slice(0,12).map((d,i)=>{if(!d||typeof d!=='object')return null;let id=typeof d.id==='string'&&/^deck-[a-zA-Z0-9-]{1,40}$/.test(d.id)?d.id:'deck-'+(i+1);let suffix=i;while(seen.has(id))id='deck-import-'+(suffix++);seen.add(id);return {id,name:cleanName(d.name,'デッキ '+(i+1)),cards:validIDs(d.cards).slice(0,40)};}).filter(Boolean);
  if(!out.decks.length)out.decks=freshProfile().decks;
  out.activeDeck=out.decks.some(d=>d.id===raw.activeDeck)?raw.activeDeck:out.decks[0].id;
- out.history=Array.isArray(raw.history)?raw.history.slice(-60).filter(v=>v&&Number.isInteger(v.id)&&cards[v.id]).map(v=>({id:v.id,isNew:!!v.isNew,dust:clamp(v.dust),rarity:cards[v.id].rarity})):[];
- out.settings={speed:raw.settings&&[180,450,750].includes(raw.settings.speed)?raw.settings.speed:450,theme:['auto','light','dark'].includes(raw.settings?.theme)?raw.settings.theme:'auto'};
- out.claimedKits=Array.isArray(raw.claimedKits)?[...new Set(raw.claimedKits.filter(id=>EXPANSION_PRESETS.some(preset=>starterKitId(preset)===id)))].slice(0,EXPANSION_PRESETS.length):[];
+ out.history=Array.isArray(raw.history)?raw.history.slice(-GACHA_HISTORY_LIMIT).filter(v=>v&&Number.isInteger(v.id)&&cards[v.id]).map(v=>({id:v.id,isNew:!!v.isNew,dust:clamp(v.dust),rarity:cards[v.id].rarity})):[];
+ out.latestPullCount=[1,10,100].includes(raw.latestPullCount)&&raw.latestPullCount<=out.history.length?raw.latestPullCount:0;
+ out.settings={speed:raw.settings&&[180,450,750].includes(raw.settings.speed)?raw.settings.speed:450,theme:['auto','light','dark'].includes(raw.settings?.theme)?raw.settings.theme:'auto',handLayout:['fan','grid'].includes(raw.settings?.handLayout)?raw.settings.handLayout:'fan',confirmEndTurn:typeof raw.settings?.confirmEndTurn==='boolean'?raw.settings.confirmEndTurn:true,collectionLayout:['cards','compact'].includes(raw.settings?.collectionLayout)?raw.settings.collectionLayout:'cards'};
+ const kits=starterKitPresets();out.claimedKits=Array.isArray(raw.claimedKits)?[...new Set(raw.claimedKits.filter(id=>kits.some(preset=>starterKitId(preset)===id)))].slice(0,kits.length):[];
  out.kitRevisions=Object.fromEntries(out.claimedKits.filter(id=>raw.kitRevisions?.[id]===STARTER_KIT_REVISION).map(id=>[id,STARTER_KIT_REVISION]));
  out.pendingReward=validatePendingReward(raw.pendingReward);
  out.journey=typeof normalizeJourney==='function'?normalizeJourney(raw.journey,out):null;
@@ -37,7 +43,7 @@ function validateProfile(raw,legacy=false){if(!raw||typeof raw!=='object'||Array
 }
 function validatePendingReward(raw){if(!raw||typeof raw!=='object'||!Array.isArray(raw.offers))return null;const stage=clamp(raw.stage,1,9999),boss=stage%ECONOMY.bossEvery===0;if(raw.boss!==boss)return null;const offers=validIDs(raw.offers).filter(id=>id>=112&&(boss?cards[id].rarity==='legend':['rare','epic'].includes(cards[id].rarity))).slice(0,3);return offers.length?{offers,boss,stage}:null;}
 function loadProfile(storage){lastSavedProfileText=null;try{
- for(const key of [SAVE_KEY,PREVIOUS_SAVE_KEY,EARLIER_SAVE_KEY,ORIGINAL_SAVE_KEY]){const current=storage.getItem(key);if(!current)continue;try{const raw=JSON.parse(current),result=validateProfile(raw);if(key===SAVE_KEY)lastSavedProfileText=current;else migrationNotice=raw.format==='arcana400'?'所持カード・育成・デッキを4,000種類版へ引き継ぎました'+(raw.acquisitionGift!==true?' · 更新支援の星石+'+ECONOMY.migrationGift:''):'これまでの進行を引き継ぎました。育成の上限を解放し、受取済みの構築セットも強化版を受け取れます';return result;}catch(err){storageMessage='保存データを読み込めません。元データを退避しました';migrationNotice='保存データを読み込めなかったため、復旧用のコピーを残しました';try{storage.setItem(key+'-recovery',current);}catch{}}}
+ for(const key of [SAVE_KEY,V4_SAVE_KEY,PREVIOUS_SAVE_KEY,EARLIER_SAVE_KEY,ORIGINAL_SAVE_KEY]){const current=storage.getItem(key);if(!current)continue;try{const raw=JSON.parse(current),result=validateProfile(raw);if(key===SAVE_KEY)lastSavedProfileText=current;else migrationNotice=raw.format==='arcana400'?'所持カード・育成・デッキを'+CATALOG_SIZE.toLocaleString()+'種類版へ引き継ぎました'+(raw.acquisitionGift!==true?' · 更新支援の星石+'+ECONOMY.migrationGift:''):raw.version>=4?'所持カード・育成・受取記録を引き継ぎました。新カードと100連召喚に対応しました':'これまでの進行を引き継ぎました。育成の上限を解放し、受取済みの構築セットも強化版を受け取れます';return result;}catch(err){storageMessage='保存データを読み込めません。元データを退避しました';migrationNotice='保存データを読み込めなかったため、復旧用のコピーを残しました';try{storage.setItem(key+'-recovery',current);}catch{}}}
  const legacy=storage.getItem(LEGACY_KEY);if(legacy){const data=validateProfile(JSON.parse(legacy),true);migrationNotice='前の版の育成・デッキを引き継ぎました';return data;}return freshProfile();
  }catch{storageOK=false;storageMessage='ブラウザ保存を利用できません。セーブを書き出してください';return freshProfile();}}
 
@@ -49,14 +55,26 @@ function isOwned(id){return profile.owned.includes(id);}
 function activeDeck(){return profile.decks.find(d=>d.id===profile.activeDeck)||profile.decks[0];}
 function validateDeck(ids,requireOwned=true){if(ids.length<20||ids.length>40)return 'デッキは20〜40枚にしてください';if(new Set(ids).size!==ids.length)return '同名カードは1枚までです';if(ids.some(id=>!Number.isInteger(id)||!cards[id]))return '不明なカードが含まれています';if(requireOwned&&ids.some(id=>!isOwned(id)))return '未所持カードが含まれています。試運転で試せます';return '';}
 function acquisitionRandom(random){if(typeof random!=='function')throw Error('抽選の設定が不正です');const n=random();if(!Number.isFinite(n)||n<0||n>=1)throw Error('抽選の値が不正です');return n;}
-function gachaDraw(count,banner='all',random=secureRandom,set='all'){if(![1,10].includes(count))throw Error('引く回数が不正です');if(banner!=='all'&&!THEMES[banner])throw Error('召喚テーマが不正です');if(!['all','original','expansion'].includes(set))throw Error('召喚セットが不正です');const price=count===10?ECONOMY.tenCost:ECONOMY.singleCost;if(profile.gems<price)throw Error('星石が足りません。決闘で集められます');const result=[],owned=new Set(profile.owned);let high=false,pity=profile.pity,dustGain=0;
- for(let i=0;i<count;i++){pity++;const pityGuarantee=pity>=ECONOMY.urPity;let rarity;if(pityGuarantee)rarity='legend';else{const roll=acquisitionRandom(random)*100;let ceiling=0;rarity='legend';for(const [key,rate]of Object.entries(ECONOMY.rarityRates)){ceiling+=rate;if(roll<ceiling){rarity=key;break;}}}const tenGuarantee=count===10&&i===9&&!high;if(tenGuarantee&&['normal','rare'].includes(rarity))rarity='epic';
- const eligible=cards.filter(c=>c.id>=112&&c.rarity===rarity&&(set==='all'||set==='original'&&c.id<400||set==='expansion'&&c.id>=400));const focused=eligible.filter(c=>c.theme===banner);let pool=banner!=='all'&&focused.length&&acquisitionRandom(random)<.7?focused:eligible;
- // Every roll advances its rarity collection before producing duplicates.
- const unowned=pool.filter(c=>!owned.has(c.id)),fallback=eligible.filter(c=>!owned.has(c.id));if(unowned.length)pool=unowned;else if(fallback.length)pool=fallback;
- if(!pool.length)throw Error('召喚候補が見つかりません');const selected=pool[Math.floor(acquisitionRandom(random)*pool.length)],isNew=!owned.has(selected.id),dust=isNew?0:RARITIES[rarity].dust;owned.add(selected.id);dustGain+=dust;
+function gachaPrice(count){if(![1,10,100].includes(count))throw Error('引く回数が不正です');return count===1?ECONOMY.singleCost:ECONOMY.tenCost*(count/10);}
+function gachaSetIncludes(card,set){const id=card?.id;if(!Number.isInteger(id)||id<112||id>=cards.length)return false;return set==='all'||set==='original'&&id<400||set==='expansion'&&id>=400&&id<BASE_CATALOG_SIZE||set==='confluence'&&id>=BASE_CATALOG_SIZE;}
+function gachaSetOptions(){const counts={all:0,original:0,expansion:0,confluence:0};for(const card of cards){if(card.id<112)continue;counts.all++;counts[card.id<400?'original':card.id<BASE_CATALOG_SIZE?'expansion':'confluence']++;}const names={all:'すべて',original:'旧作',expansion:'拡張',confluence:'共鳴篇'};return GACHA_SET_KEYS.map(id=>({id,name:names[id]+' '+counts[id].toLocaleString()+'種類',count:counts[id],available:counts[id]>0}));}
+function createGachaPools(set,banner,owned){
+ const pools=Object.fromEntries(Object.keys(RARITIES).map(rarity=>[rarity,{all:[],focus:[],missing:[],focusMissing:[]}]));
+ // Index the catalog once per purchase, then update only the affected rarity pools.
+ for(const card of cards){if(!gachaSetIncludes(card,set))continue;const pool=pools[card.rarity],missing=!owned.has(card.id);pool.all.push(card);if(missing)pool.missing.push(card);if(card.theme===banner){pool.focus.push(card);if(missing)pool.focusMissing.push(card);}}
+ if(Object.values(pools).some(pool=>!pool.all.length))throw Error('この収録セットの召喚候補が見つかりません');return pools;
+}
+function removeGachaCandidate(pool,id){let low=0,high=pool.length;while(low<high){const middle=(low+high)>>>1;if(pool[middle].id<id)low=middle+1;else high=middle;}if(pool[low]?.id===id)pool.splice(low,1);}
+function gachaDraw(count,banner='all',random=secureRandom,set='all'){
+ const price=gachaPrice(count);if(banner!=='all'&&!THEMES[banner])throw Error('召喚テーマが不正です');if(!GACHA_SET_KEYS.includes(set))throw Error('召喚セットが不正です');if(profile.gems<price)throw Error('星石が足りません。決闘で集められます');assertAcquisitionFresh();
+ const result=[],owned=new Set(profile.owned),pools=createGachaPools(set,banner,owned);let high=false,pity=profile.pity,dustGain=0;
+ for(let i=0;i<count;i++){if(i%10===0)high=false;pity++;const pityGuarantee=pity>=ECONOMY.urPity;let rarity;if(pityGuarantee)rarity='legend';else{const roll=acquisitionRandom(random)*100;let ceiling=0;rarity='legend';for(const [key,rate]of Object.entries(ECONOMY.rarityRates)){ceiling+=rate;if(roll<ceiling){rarity=key;break;}}}const tenGuarantee=count>=10&&(i+1)%10===0&&!high;if(tenGuarantee&&['normal','rare'].includes(rarity))rarity='epic';
+ const candidates=pools[rarity],focused=banner!=='all'&&candidates.focus.length&&acquisitionRandom(random)<.7;
+ const pool=focused?(candidates.focusMissing.length?candidates.focusMissing:candidates.missing.length?candidates.missing:candidates.focus):(candidates.missing.length?candidates.missing:candidates.all);
+ const selected=pool[Math.floor(acquisitionRandom(random)*pool.length)],isNew=!owned.has(selected.id),dust=isNew?0:RARITIES[rarity].dust;
+ if(isNew){owned.add(selected.id);removeGachaCandidate(candidates.missing,selected.id);removeGachaCandidate(candidates.focusMissing,selected.id);}dustGain+=dust;
  if(rarity==='legend')pity=0;if(['epic','legend'].includes(rarity))high=true;result.push({id:selected.id,isNew,dust,rarity});}
- return profileTransaction(()=>{profile.gems-=price;profile.owned=[...owned];profile.dust=clamp(profile.dust+dustGain,0,1e9);profile.pity=pity;profile.totalPulls=clamp(profile.totalPulls+count,0,1e9);profile.history=[...profile.history,...result].slice(-60);return result;});
+ return profileTransaction(()=>{profile.gems-=price;profile.owned=[...owned];profile.dust=clamp(profile.dust+dustGain,0,1e9);profile.pity=pity;profile.totalPulls=clamp(profile.totalPulls+count,0,1e9);profile.history=[...profile.history,...result].slice(-GACHA_HISTORY_LIMIT);profile.latestPullCount=count;return result;});
 }
 function craftCard(id){const c=cards[id];if(!Number.isInteger(id)||!c||isOwned(id))throw Error('このカードはすでに所持しているか、見つかりません');const price=RARITIES[c.rarity].craft;if(profile.dust<price)throw Error('創造の欠片が足りません');return profileTransaction(()=>{profile.dust-=price;profile.owned.push(id);return c;});}
 function craftDeckCards(ids){if(!Array.isArray(ids)||ids.length<1||ids.length>40||new Set(ids).size!==ids.length||ids.some(id=>!Number.isInteger(id)||!cards[id]))throw Error('作成するデッキのカードを確認してください');const missing=ids.filter(id=>!isOwned(id));if(!missing.length)throw Error('このデッキのカードはすべて所持しています');const dustSpent=missing.reduce((sum,id)=>sum+RARITIES[cards[id].rarity].craft,0);if(profile.dust<dustSpent)throw Error('創造の欠片が足りません。必要 '+dustSpent+' 欠片');return profileTransaction(()=>{profile.dust-=dustSpent;profile.owned.push(...missing);return {ids:missing,count:missing.length,dustSpent};});}
@@ -73,9 +91,10 @@ function awardBattle(random=secureRandom){if(!battle||battle.phase!=='done'||bat
  try{profileTransaction(()=>{profile.xp=addProgression(profile.xp,xp);profile.points=addProgression(profile.points,points);profile.gems=clamp(profile.gems+gems,0,1e9);profile.dust=clamp(profile.dust+dust,0,1e9);if(win){profile.wins=addProgression(profile.wins,1);profile.stage=Math.min(9999,Math.max(profile.stage,battle.stage+1));if(pending)profile.pendingReward=pending;}if(typeof recordJourneyBattle==='function')recordJourneyBattle(battle);});}
  catch(error){if(previousJourneyRecorded===undefined)delete battle.journeyRecorded;else battle.journeyRecorded=previousJourneyRecorded;throw error;}
  battle.rewarded=true;battle.reward={xp,points,gems,dust,trial:false,boss,offers:pending?[...pending.offers]:[]};return battle.reward;}
-function getStarterKitStatus(){const total=EXPANSION_PRESETS.length,entitled=Math.min(total,ECONOMY.startingKits+Math.floor(profile.wins/ECONOMY.kitEveryWins)),claimed=(profile.claimedKits||[]).length,newAvailable=Math.max(0,entitled-claimed),upgradeAvailable=(profile.claimedKits||[]).filter(id=>profile.kitRevisions?.[id]!==STARTER_KIT_REVISION).length;return {entitled,claimed,newAvailable,upgradeAvailable,available:newAvailable+upgradeAvailable,total};}
+function starterKitPresets(){return [...EXPANSION_PRESETS,...(typeof CONFLUENCE_PRESETS!=='undefined'?CONFLUENCE_PRESETS:[])];}
+function getStarterKitStatus(){const total=starterKitPresets().length,entitled=Math.min(total,ECONOMY.startingKits+Math.floor(profile.wins/ECONOMY.kitEveryWins)),claimed=(profile.claimedKits||[]).length,newAvailable=Math.max(0,entitled-claimed),upgradeAvailable=(profile.claimedKits||[]).filter(id=>profile.kitRevisions?.[id]!==STARTER_KIT_REVISION).length;return {entitled,claimed,newAvailable,upgradeAvailable,available:newAvailable+upgradeAvailable,total};}
 function starterKitId(preset){return preset.id||preset.theme;}
-function starterKitPreset(selection){if(Number.isInteger(selection))return EXPANSION_PRESETS[selection];const id=typeof selection==='object'&&selection?starterKitId(selection):selection;return EXPANSION_PRESETS.find(p=>starterKitId(p)===id);}
+function starterKitPreset(selection){const presets=starterKitPresets();if(Number.isInteger(selection))return presets[selection];const id=typeof selection==='object'&&selection?starterKitId(selection):selection;return presets.find(p=>starterKitId(p)===id);}
 function canClaimStarterKit(selection){const preset=starterKitPreset(selection);if(!preset)return false;const id=starterKitId(preset),claimed=(profile.claimedKits||[]).includes(id);return claimed?profile.kitRevisions?.[id]!==STARTER_KIT_REVISION:getStarterKitStatus().newAvailable>0;}
 function buildStarterKitDeck(coreIds,theme){return buildStrategicStarterDeck(coreIds,theme);}
 function claimStarterKit(selection){
@@ -91,6 +110,6 @@ function randomize(a,random=secureRandom){a=[...a];for(let i=a.length-1;i>0;i--)
 function buildDeck(theme,coreNames=[],count=30,ownedOnly=false,random=secureRandom,maxId=cards.length){return buildStrategicDeck(theme,coreNames,count,ownedOnly,random,maxId);}
 function initializeCatalog(){const legacyThemes={poison:[19,48,49,50,51,77,84,85,90,91],debt:[34,56,57,58,59,82,83],blood:[4,29,30,39,42,44,52,53,54,55,78,79,80,81,86,110,111],bomb:[100,101,102,103],shield:[7,8,12,14,23,35,64,65,66,68,104],grave:[37,69,70,71,93,94,95],chain:[3,18,46,47,60,72,73,96,97,98,99],heal:[9,10,11,17,26,74,76,87,88,105,106,107],numeric:[6,27,28,31,32,33,36,40,41,45,75,89],energy:[15,16,22,25,38,43,61,62,63,67,108,109],heat:[0,2,24],charge:[1],omen:[20,21]};
  for(const [id,c] of cards.entries()){c.id=id;if(c.id<112){c.theme=Object.keys(legacyThemes).find(k=>legacyThemes[k].includes(c.id))||'chain';c.tags=[c.theme];c.role=c.type===A?'payoff':[R,B,U].includes(c.type)?'setup':'support';}c.tags=[...new Set([c.theme,...(c.tags||[])])];c.searchText=(c.name+' '+c.desc+' '+(THEMES[c.theme]?.name||'')+' '+c.type+' '+(c.aspectLabel||'')).toLowerCase();}
- if(cards.length!==CATALOG_SIZE)throw Error('カード登録数が4,000枚ではありません: '+cards.length);if(new Set(cards.map(c=>c.name)).size!==CATALOG_SIZE)throw Error('カード名が重複しています');
+ if(cards.length!==CATALOG_SIZE)throw Error('カード登録数が'+CATALOG_SIZE.toLocaleString()+'枚ではありません: '+cards.length);if(new Set(cards.map(c=>c.name)).size!==CATALOG_SIZE)throw Error('カード名が重複しています');
  for(const c of cards){if(!THEMES[c.theme]||!RARITIES[c.rarity]||typeof c.fx!=='function')throw Error('カード定義を確認してください: '+c.name);}
 }
