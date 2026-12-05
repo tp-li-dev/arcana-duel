@@ -91,3 +91,11 @@
 @media (max-width: 760px) {
  .stat-tile { padding: 11px 14px; }.stat-tile>strong { font-size: 22px; }
 }
+
+/* Draw assist: highlight the swap button when the selected card cannot work yet. */
+#cycle-card.is-suggested { border-color: var(--gold); color: var(--gold); }
+/* Four battle actions (play / keep / swap / end turn): keep every row balanced. */
+@media (max-width: 1180px) { .battle-actions { grid-template-columns: 1.35fr 1fr 1fr 1fr; } }
+@media (max-width: 760px) { .battle-actions { grid-template-columns: repeat(3,minmax(0,1fr)); } .battle-actions #play-card { grid-column: 1/-1; } }
+@media (min-width: 1181px) { .battle-actions #end-turn { grid-column: 1/-1; } }
+@media (max-width: 360px) { .battle-actions .btn-secondary { padding-left: 4px; padding-right: 4px; font-size: 11px; white-space: nowrap; } .battle-actions #end-turn svg { display: none; } }

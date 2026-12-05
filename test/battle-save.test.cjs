@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
-const FILES=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','cards-confluence.js','deck-building.js','persistence.js','battle-save.js'];
+const FILES=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','cards-confluence.js','deck-building.js','persistence.js','battle-save.js','draw-assist-data.js','draw-assist.js'];
 function load(){
  const memory=new Map(),flags={failSet:false,failRemove:false,toasts:[]};
  const localStorage={getItem:k=>memory.has(k)?memory.get(k):null,setItem(k,v){if(flags.failSet)throw Error('quota');memory.set(k,String(v));},removeItem(k){if(flags.failRemove)throw Error('blocked');memory.delete(k);}};
@@ -139,7 +139,7 @@ test('only player-phase states are saved; CPU turns keep the last safe snapshot'
 });
 
 test('an older tab cannot overwrite a newer save; adopting the stored generation lets it save again',()=>{
- const t=load();t.run('start(40)');assert.equal(t.run('saveBattleNow(true)').reason,'saved');
+ const t=load();t.run('start(41)');assert.equal(t.run('saveBattleNow(true)').reason,'saved');
  const other=t.stored();other.generation+=5;t.memory.set('arcana-battle-v1',JSON.stringify(other));
  t.run('advance(3)');
  const stale=t.run('saveBattleNow(true)');assert.equal(stale.reason,'stale');
