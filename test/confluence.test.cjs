@@ -25,7 +25,7 @@ test('48 distinct authored effects append without moving the first 4,000 card ID
  assert.equal(new Set(list.map(c=>c.name)).size,48);assert.equal(r.run('new Set(cards.map(c=>c.name)).size'),4048);
  assert.deepEqual(list.map(c=>c.id),Array.from({length:48},(_,i)=>4000+i));
  for(const card of list){assert.ok(card.confluence);assert.ok(card.desc.length>8);assert.ok(card.cost>=0&&card.cost<=3);}
- assert.deepEqual(r.json('Object.fromEntries(Object.keys(RARITIES).map(r=>[r,cards.slice(4000).filter(c=>c.rarity===r).length]))'),{normal:12,rare:18,epic:12,legend:6});
+ assert.deepEqual(r.json('Object.fromEntries(Object.keys(RARITIES).filter(r=>r!=="mythic").map(r=>[r,cards.slice(4000).filter(c=>c.rarity===r).length]))'),{normal:12,rare:18,epic:12,legend:6});
 });
 
 test('all six presets have six valid anchors, complete support lists, and twelve valid combo guides',()=>{

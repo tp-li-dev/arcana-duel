@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
-const source=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','cards-confluence.js','cards-mana.js','cards-enabler.js','cards-hp.js','cards-slayer-a.js','cards-slayer-b.js','cards-fiend-a.js','cards-fiend-b.js','cards-enabler2.js','faction-kits.js','starter-kit-recipes.js','deck-building.js','persistence.js','journey.js','inbox.js'].map(name=>fs.readFileSync(path.join(root,'src',name),'utf8')).join('\n');
+const source=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','cards-confluence.js','cards-mana.js','cards-enabler.js','cards-hp.js','cards-slayer-a.js','cards-slayer-b.js','cards-fiend-a.js','cards-fiend-b.js','cards-enabler2.js','cards-apex.js','cards-allinone.js','cards-lr.js','cards-w-blood-1.js','cards-w-blood-2.js','cards-w-blood-3.js','cards-w-bomb-1.js','cards-w-bomb-2.js','cards-w-bomb-3.js','cards-w-chain-1.js','cards-w-chain-2.js','cards-w-chain-3.js','cards-w-charge-1.js','cards-w-charge-2.js','cards-w-charge-3.js','cards-w-debt-1.js','cards-w-debt-2.js','cards-w-debt-3.js','cards-w-energy-1.js','cards-w-energy-2.js','cards-w-energy-3.js','cards-w-fiend-1.js','cards-w-fiend-2.js','cards-w-fiend-3.js','cards-w-frost-1.js','cards-w-frost-2.js','cards-w-frost-3.js','cards-w-gen-1.js','cards-w-gen-10.js','cards-w-gen-2.js','cards-w-gen-3.js','cards-w-gen-4.js','cards-w-gen-5.js','cards-w-gen-6.js','cards-w-gen-7.js','cards-w-gen-8.js','cards-w-gen-9.js','cards-w-grave-1.js','cards-w-grave-2.js','cards-w-grave-3.js','cards-w-heal-1.js','cards-w-heal-2.js','cards-w-heal-3.js','cards-w-heat-1.js','cards-w-heat-2.js','cards-w-heat-3.js','cards-w-numeric-1.js','cards-w-numeric-2.js','cards-w-numeric-3.js','cards-w-omen-1.js','cards-w-omen-2.js','cards-w-omen-3.js','cards-w-poison-1.js','cards-w-poison-2.js','cards-w-poison-3.js','cards-w-rift-1.js','cards-w-rift-2.js','cards-w-rift-3.js','cards-w-shield-1.js','cards-w-shield-2.js','cards-w-shield-3.js','cards-w-slayer-1.js','cards-w-slayer-2.js','cards-w-slayer-3.js','cards-w-summon-1.js','cards-w-summon-2.js','cards-w-summon-3.js','faction-kits.js','starter-kit-recipes.js','deck-building.js','persistence.js','journey.js','inbox.js'].map(name=>fs.readFileSync(path.join(root,'src',name),'utf8')).join('\n');
 function runtime(){
  const data=new Map(),storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,String(v))};
  const ctx=vm.createContext({console,localStorage:storage,TextEncoder,TextDecoder,AbortController,location:{protocol:'https:',href:'https://example.test/'},setTimeout:()=>0,clearTimeout:()=>{}});
@@ -15,7 +15,7 @@ function runtime(){
 
 test('every kit recipe is fixed data: 24 unique existing ids below 4096 (revision-4 kits may use 起点補完篇II cards) that contain the six core cards',()=>{
  const r=runtime();
- const rows=r.json(`starterKitPresets().map(p=>{const core=p.core.map(n=>cards.find(c=>c.name===n).id),fixed=starterKitRecipeIds(core,starterKitId(p));return {id:starterKitId(p),ok:!!fixed&&fixed.length===24&&new Set(fixed).size===24&&fixed.every(i=>Number.isInteger(i)&&i<(starterKitRevision(starterKitId(p))===4?cards.length:FACTION_PRESETS.some(f=>f.id===starterKitId(p))?cards.length:4096)&&cards[i])&&core.every(i=>fixed.includes(i))}})`);
+ const rows=r.json(`starterKitPresets().map(p=>{const core=p.core.map(n=>cards.find(c=>c.name===n).id),fixed=starterKitRecipeIds(core,starterKitId(p));return {id:starterKitId(p),ok:!!fixed&&fixed.length===24&&new Set(fixed).size===24&&fixed.every(i=>Number.isInteger(i)&&i<(starterKitRevision(starterKitId(p))>=4?cards.length:FACTION_PRESETS.some(f=>f.id===starterKitId(p))?cards.length:4096)&&cards[i])&&core.every(i=>fixed.includes(i))}})`);
  assert.equal(rows.length,37);
  for(const row of rows)assert.ok(row.ok,row.id);
 });
@@ -70,4 +70,19 @@ test('claiming a kit grants its fixed recipe and records the current revision',(
  const recipe=r.json('(()=>{const p=starterKitPresets().find(x=>starterKitId(x)==="poison");return buildStarterKitRecipe(p.core.map(n=>cards.find(c=>c.name===n).id),p.theme,"poison")})()');
  assert.ok(recipe.every(id=>ids.includes(id)));
  assert.equal(r.run('profile.kitRevisions.poison'),r.run('STARTER_KIT_REVISION'));
+});
+
+test('revision 5: re-tuned kits are compensated once through the inbox; unchanged kits are untouched',()=>{
+ const r=runtime();migrate(r,['charge','poison','slayer-brand']);
+ r.run('profileTransaction(()=>{profile.kitRevisions={charge:3,poison:3,"slayer-brand":3};});saveProfile();profile=loadProfile(localStorage);');
+ assert.deepEqual(r.json('inboxOutdatedKits(5)').sort(),['charge','slayer-brand']);
+ const mail=r.json('getInboxView().items.find(i=>i.id===INBOX_KIT_V5_ID)');
+ assert.ok(mail&&mail.claimable&&mail.kitIds.length===2&&mail.rewards.cards.length>0);
+ assert.equal(r.json('profile.kitRevisions.poison'),3);
+ const before=r.json('profile'),claimedBefore=before.claimedKits.length;
+ const res=r.json('claimInboxMessage(INBOX_KIT_V5_ID)');assert.ok(res.cards.length>0);
+ assert.equal(r.json('profile.kitRevisions.charge'),5);assert.equal(r.json('profile.claimedKits.length'),claimedBefore);
+ assert.equal(r.json('profile.dust'),before.dust);
+ assert.throws(()=>r.run('claimInboxMessage(INBOX_KIT_V5_ID)'),/受取済み/);
+ assert.deepEqual(r.json('inboxOutdatedKits(5)'),[]);
 });

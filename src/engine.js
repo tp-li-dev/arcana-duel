@@ -21,7 +21,7 @@ const THEMES = {
 };
 // Enemy rotation, random decks and starter kits only cycle the original themes so existing progression is unchanged.
 const CLASSIC_THEME_COUNT=16;
-const RARITIES={normal:{name:'N',label:'ノーマル',dust:10,craft:30,rate:40},rare:{name:'R',label:'レア',dust:25,craft:60,rate:30},epic:{name:'SR',label:'スーパーレア',dust:60,craft:120,rate:22},legend:{name:'UR',label:'ウルトラレア',dust:150,craft:300,rate:8}};
+const RARITIES={normal:{name:'N',label:'ノーマル',dust:10,craft:30,rate:40},rare:{name:'R',label:'レア',dust:25,craft:60,rate:30},epic:{name:'SR',label:'スーパーレア',dust:60,craft:120,rate:22},legend:{name:'UR',label:'ウルトラレア',dust:150,craft:300,rate:8},mythic:{name:'LR',label:'レジェンドレア',dust:400,craft:900,rate:0.5}};
 const TYPE_NAMES=['攻撃','防御','強化','スペル','特殊','呪い','法則'];
 const HOLD_LIMIT=2;
 // Percent damage reduction never reaches 100: some damage always gets through, so no stack is invulnerable.
@@ -99,7 +99,7 @@ function setHP(a,n){if(a.hp<=0)return 0;const old=a.hp;a.hp=clamp(n,0,a.max);los
 function force(a,n){n=clamp(n,0,COMBAT_INTEGER_MAX);if(!a.hp||!n)return 0;const old=a.hp;a.hp=Math.max(0,a.hp-n);if(a.hp===0&&a.forceGuard){a.forceGuard=0;a.hp=1;log(a.name+'：強制ダメージを耐えた');}lost(a,old);log(a.name+'に強制'+(old-a.hp));return old-a.hp;}
 // 神罰: true damage that feeds on the target's accumulated sin (罪). Ignores shield, reflect and percent reduction like force().
 // The sin is consumed unless keep is set. A foe without sin takes only the base amount.
-function smite(a,b,base,per=2,keep=false){if(!b||!b.hp)return 0;const sin=clamp(b.sin,0,COMBAT_INTEGER_MAX);if(!keep)b.sin=0;const n=clamp(base,0,COMBAT_INTEGER_MAX)+Math.min(COMBAT_INTEGER_MAX,sin*clamp(per,0,999));log('神罰'+(sin?'（罪 '+sin+'）':''));return force(b,n);}
+function smite(a,b,base,per=2,keep=false){if(!b||!b.hp)return 0;const sin=clamp(b.sin,0,COMBAT_INTEGER_MAX);if(!keep)b.sin=0;const n=clamp(clamp(base,0,COMBAT_INTEGER_MAX)+clamp(a?.power,0,COMBAT_INTEGER_MAX)+Math.min(COMBAT_INTEGER_MAX,sin*clamp(per,0,999)),0,COMBAT_INTEGER_MAX);log('神罰'+(sin?'（罪 '+sin+'）':''));return force(b,n);}
 function hurt(a,n){n=clamp(n,0,COMBAT_INTEGER_MAX);if(!a.hp||!n)return 0;if(a.resist>0){const cut=Math.floor(n*(100-clamp(a.resist,0,RESIST_CAP))/100);if(cut<n)log(a.name+'：軽減'+clamp(a.resist,0,RESIST_CAP)+'%');n=Math.max(1,cut);}const old=a.hp;a.hp=Math.max(0,a.hp-n);if(a.hp===0&&a.guard){a.guard=0;a.hp=1;log(a.name+'：不死鳥が発動');}lost(a,old);return old-a.hp;}
 function growMax(a,n,fill=true){n=clamp(n,0,COMBAT_INTEGER_MAX);if(!a.hp||!n)return 0;const old=a.max;a.max=Math.min(COMBAT_INTEGER_MAX,a.max+n);const d=a.max-old;if(fill)a.hp=Math.min(a.max,a.hp+d);if(d)log(a.name+'：最大HP+'+d);return d;}
 function shrinkMax(a,n){n=clamp(n,0,COMBAT_INTEGER_MAX);if(!a.hp||!n)return 0;const old=a.max;a.max=Math.max(1,a.max-n);a.hp=Math.min(a.hp,a.max);return old-a.max;}

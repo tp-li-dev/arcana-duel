@@ -38,7 +38,7 @@ python3 build.py --check    # コミット済み生成物が src と一致する
 python3 build.py --package  # デプロイ用 zip を dist/ に作成
 ```
 JS の読み込み順（`build.py` の `scripts`、1 本のスクリプトに連結される）:
-`legacy-cards → engine → summons → cards-a → cards-b → cards-expansion → cards-confluence → cards-mana → cards-enabler → cards-enabler2 → starter-kit-recipes → deck-building → persistence → battle-save → enemies → challenge → journey → inbox → strategy-ui → journey-ui → inbox-ui → tactics-ui → piles-ui → summon-ui → collection-ui → fx → challenge-ui → app`
+`legacy-cards → engine → summons → cards-a → cards-b → cards-expansion → cards-confluence → cards-mana → cards-enabler → cards-enabler2 → cards-apex → cards-allinone → cards-lr → cards-w-*（百花繚乱篇 64 本、build.py の scripts 参照）→ faction-kits → starter-kit-recipes → deck-building → persistence → battle-save → enemies → challenge → journey → inbox → strategy-ui → journey-ui → inbox-ui → tactics-ui → piles-ui → summon-ui → collection-ui → fx → challenge-ui → app`
 CSS は `styles.css` → `tactics.css`、HTML は `shell.html`、PWA は `pwa.js` / `sw-template.js`。すべて同一グローバルスコープなので、トップレベル識別子（カード種別定数 `A` `D` `B` `S` `X` `U` `R` を含む）の重複に注意。
 **カードを追加したら** `node scripts/draw-analysis.cjs --table` で前提表 `src/draw-assist-data.js`（引きの補正が使う生成物）を再生成してコミットする（古いと `test/draw-assist.test.cjs` が落ちる。詳細は `docs/draw-design.md`）。
 カード API と状態フィールドは `CONTRACT.md`、共鳴篇は `docs/confluence-design.md`、配信は `docs/live-updates.md`。
@@ -46,6 +46,7 @@ CSS は `styles.css` → `tactics.css`、HTML は `shell.html`、PWA は `pwa.js
 ## テスト
 ```bash
 for t in test/*.test.cjs; do node "$t" > /dev/null || echo "FAIL $t"; done
+node scripts/run-tests.cjs            # 並列実行版（CPU コア数ぶん同時。失敗だけ表示、遅いテスト上位も出す）。`node scripts/run-tests.cjs wave` で名前絞り込み
 ```
 Node 標準のみ（`node:test` / `vm`）。ブラウザ確認は同梱の Playwright（`require('playwright')`）で、320/360/390/430/768/1024/1440/1920px、ダーク／ホワイト両方を見る。
 - 新機能には自動テストを追加。カード効果は `test/engine-cards.test.cjs`（全カード×6シナリオ）と `test/all-cards-smoke.test.cjs`（全カード×両席×低／高投資）で NaN/Infinity/例外を検出。

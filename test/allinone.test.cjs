@@ -15,7 +15,7 @@ test('40 all-in-one cards, 20 per faction, sitting between the apex edition and 
  assert.equal(rows.length,40);
  assert.equal(rows.filter(r=>r.theme==='slayer').length,20);assert.equal(rows.filter(r=>r.theme==='fiend').length,20);
  assert.ok(rows.every(r=>r.id>=run('APEX_END')&&r.id<run('AIO_END')&&r.cost<=5));
- assert.equal(run('CATALOG_SIZE'),run('AIO_END'));assert.equal(run('cards.length'),run('CATALOG_SIZE'));
+ assert.equal(run('CATALOG_SIZE'),run('WAVE_END'));assert.equal(run('cards.length'),run('CATALOG_SIZE'));
  assert.equal(rows.filter(r=>r.rarity==='legend').length,4);
 });
 test('the edition is a gacha set and its cards are in the set',()=>{
@@ -27,7 +27,7 @@ test('the edition is a gacha set and its cards are in the set',()=>{
 test('every card runs safely from both seats at low and high investment',()=>{
  const bad=json(`(()=>{const bad=[];for(const c of cards.filter(c=>c.edition==='aio')){for(const seat of [0,1])for(const sin of [0,12,999])for(const low of [false,true]){
   try{const b=createBattle(BASE_DECK,1,{},true,BASE_DECK);const a=seat?b.e:b.p,o=seat?b.p:b.e;a.energy=20;a.hand=[c.id];if(low)a.hp=Math.max(1,Math.floor(a.max/5));o.sin=sin;a.sin=sin;
-   const fn=typeof playCard==='function'?playCard:null;if(fn)fn(a,0);
+   c.fx(a,o);
    for(const f of [a,o])for(const k of ['hp','max','shield','sin','resist','poison','debt'])if(typeof f[k]==='number'&&!Number.isFinite(f[k]))bad.push(c.name+':'+k);}
   catch(err){bad.push(c.name+':'+err.message);}}}return bad;})()`);
  assert.deepEqual(bad,[]);

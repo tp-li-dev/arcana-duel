@@ -66,7 +66,7 @@ function fxDetectEvents(prev,next,cardList,bossEvery=5){
 }
 function fxPullHighlights(results,count){
  const list=Array.isArray(results)?results:[];
- const legend=list.filter(r=>r&&r.rarity==='legend').slice(0,8);
+ const legend=list.filter(r=>r&&(r.rarity==='legend'||r.rarity==='mythic')).slice(0,8);
  if(legend.length)return legend;
  const epic=list.filter(r=>r&&r.rarity==='epic');
  return count>=10&&epic.length?[epic[0]]:count===1&&epic.length?[epic[0]]:[];
@@ -247,8 +247,8 @@ function fxPullReveal(results,count){
  overlay.addEventListener('close',()=>{if(fxReveal&&fxReveal.overlay===overlay){clearTimeout(fxReveal.timer);fxReveal=null;}overlay.remove();});
  const card=overlay.querySelector('.fx-reveal-card'),show=()=>{
   fxReveal.index++;if(fxReveal.index>=list.length){fxCloseReveal();return;}
-  const r=list[fxReveal.index],c=typeof cards!=='undefined'?cards[r.id]:null,ur=r.rarity==='legend';
-  card.className='fx-reveal-card rarity-'+r.rarity;card.querySelector('.fx-reveal-rarity').textContent=r.rarity==='legend'?'UR':'SR';
+  const r=list[fxReveal.index],c=typeof cards!=='undefined'?cards[r.id]:null,ur=r.rarity==='legend'||r.rarity==='mythic';
+  card.className='fx-reveal-card rarity-'+r.rarity;card.querySelector('.fx-reveal-rarity').textContent=r.rarity==='mythic'?'LR':r.rarity==='legend'?'UR':'SR';
   card.querySelector('.fx-reveal-icon').textContent=c?.icon||'✦';card.querySelector('.fx-reveal-name').textContent=c?.name||'カード';
   card.querySelector('.fx-reveal-meta').textContent=(r.isNew?'NEW · ':'')+(c?.type||'');
   overlay.querySelector('.fx-reveal-count').textContent=(fxReveal.index+1)+' / '+list.length;

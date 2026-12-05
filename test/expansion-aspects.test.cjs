@@ -18,7 +18,7 @@ test('Every core has 15 named mechanical aspects, stable ordered IDs and usable 
  assert.equal(EXPANSION_CORES.length,240);assert.equal(EXPANSION_ASPECTS.length,15);
  const groups=new Map();for(const c of cards.slice(400)){if(!groups.has(c.coreKey))groups.set(c.coreKey,[]);groups.get(c.coreKey).push(c);assert.ok(c.expansion);assert.equal(c.coreName,c.baseName);assert.equal(c.coreKey,c.baseKey);assert.ok(c.aspectLabel&&c.comboHint&&c.baseDescription)}
  assert.equal(groups.size,240);for(const group of groups.values()){assert.equal(group.length,15);assert.equal(new Set(group.map(c=>c.aspect)).size,15);for(let i=1;i<15;i++)assert.equal(group[i].id,group[0].id+i)}
- for(const theme of Object.keys(THEMES).slice(0,CLASSIC_THEME_COUNT))for(const rarity of Object.keys(RARITIES))assert.ok(cards.some(c=>c.expansion&&c.theme===theme&&c.rarity===rarity));
+ for(const theme of Object.keys(THEMES).slice(0,CLASSIC_THEME_COUNT))for(const rarity of Object.keys(RARITIES).filter(k=>k!=='mythic'))assert.ok(cards.some(c=>c.expansion&&c.theme===theme&&c.rarity===rarity));
 });
 test('Blood seal pays before the core and does not resolve benefits after lethal payment',()=>{fresh();p.hp=3;cast('血印・静電気の手袋');assert.equal(p.hp,0);assert.equal(p.charge,0);assert.equal(p.focus,0);assert.equal(battle.winner,'enemy')});
 test('Credit is created before a core that converts debt',()=>{fresh();p.hp=40;cast('借約・利息の分解');assert.equal(p.debt,0);assert.equal(p.heat,6);assert.equal(p.hp,46)});

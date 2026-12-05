@@ -29,7 +29,7 @@ test('48 distinct mana cards append after confluence without moving any earlier 
  assert.equal(new Set(list.map(c=>c.name)).size,48);assert.equal(r.run('new Set(cards.map(c=>c.name)).size'),4163);
  assert.equal(new Set(list.map(c=>c.desc)).size,48);
  for(const card of list){assert.equal(card.edition,'mana');assert.ok(card.tags.includes('mana'));assert.ok(card.desc.length>8&&card.desc.length<=90,card.name);assert.ok(card.cost>=0&&card.cost<=3);}
- assert.deepEqual(r.json('Object.fromEntries(Object.keys(RARITIES).map(r=>[r,cards.slice(4048,4096).filter(c=>c.rarity===r).length]))'),{normal:12,rare:18,epic:12,legend:6});
+ assert.deepEqual(r.json('Object.fromEntries(Object.keys(RARITIES).filter(r=>r!=="mythic").map(r=>[r,cards.slice(4048,4096).filter(c=>c.rarity===r).length]))'),{normal:12,rare:18,epic:12,legend:6});
  const themes={};for(const card of list)themes[card.theme]=(themes[card.theme]||0)+1;assert.deepEqual(themes,{energy:8,heal:8,shield:8,omen:8,debt:8,summon:8});
  assert.equal(r.run('cards.slice(4048,4096).filter(c=>c.cost===3&&c.type===X).length'),6);
 });

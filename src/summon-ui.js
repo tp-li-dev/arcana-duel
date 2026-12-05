@@ -3,7 +3,7 @@
 const PULL_PAGE_SIZE=20;
 let pullResultPage=0,pullResultFilter='all';
 function pullSummary(results){
- const rarity={normal:0,rare:0,epic:0,legend:0};let fresh=0,dust=0;
+ const rarity={normal:0,rare:0,epic:0,legend:0,mythic:0};let fresh=0,dust=0;
  for(const result of results){if(result.isNew)fresh++;dust+=result.dust||0;if(result.rarity in rarity)rarity[result.rarity]++;}
  return {count:results.length,fresh,duplicates:results.length-fresh,dust,rarity};
 }
@@ -12,7 +12,7 @@ function renderPullResults(){
  const summaryEl=$('gacha-summary'),tools=$('gacha-result-tools'),pagerEl=$('gacha-result-pager');
  summaryEl.hidden=!summary.count;tools.hidden=!summary.count;
  summaryEl.innerHTML=summary.count?`<div class="pull-summary-lead"><strong>${summary.count}<small>枚の召喚結果</small></strong><span>新規 <b>${summary.fresh}</b> · 重複 ${summary.duplicates}<br>欠片 <b>+${summary.dust.toLocaleString()}</b></span></div><div class="pull-rarity-counts">${Object.entries(summary.rarity).reverse().map(([rarity,n])=>`<span class="rarity-${rarity}">${RARITIES[rarity].name} <b>${n}</b></span>`).join('')}</div>`:'';
- tools.innerHTML=[['all','すべて',summary.count],['new','新規',summary.fresh],['legend','UR',summary.rarity.legend],['epic','SR',summary.rarity.epic],['duplicate','重複',summary.duplicates]].map(([id,label,n])=>`<button type="button" class="btn-secondary" data-pull-filter="${id}" aria-pressed="${pullResultFilter===id}">${label} <span>${n}</span></button>`).join('');
+ tools.innerHTML=[['all','すべて',summary.count],['new','新規',summary.fresh],['mythic','LR',summary.rarity.mythic],['legend','UR',summary.rarity.legend],['epic','SR',summary.rarity.epic],['duplicate','重複',summary.duplicates]].map(([id,label,n])=>`<button type="button" class="btn-secondary" data-pull-filter="${id}" aria-pressed="${pullResultFilter===id}">${label} <span>${n}</span></button>`).join('');
  const filtered=lastPulls.filter(result=>pullResultFilter==='all'||pullResultFilter==='new'&&result.isNew||pullResultFilter==='duplicate'&&!result.isNew||result.rarity===pullResultFilter);
  const pages=Math.max(1,Math.ceil(filtered.length/PULL_PAGE_SIZE));pullResultPage=clamp(pullResultPage,0,pages-1);
  const host=$('gacha-results');host.classList.toggle('pull-list',large);
@@ -25,7 +25,7 @@ function renderPullResults(){
 function renderGacha(){
  renderHeader();renderConstructionKits();$('claim-reward').hidden=!getPendingReward();
  refreshSummonThemes();
- $('gacha-pity').innerHTML=`<span>UR保証まで <strong>${ECONOMY.urPity-profile.pity}</strong> 回</span><span>所持 <strong>${profile.owned.length.toLocaleString()}</strong> / ${cards.length.toLocaleString()}</span>`;
+ $('gacha-pity').innerHTML=`<span>UR保証まで <strong>${ECONOMY.urPity-profile.pity}</strong> 回</span>${cards.some(c=>c.rarity==='mythic')?`<span>LR保証まで <strong>${ECONOMY.lrPity-(profile.lrPity||0)}</strong> 回</span>`:''}<span>所持 <strong>${profile.owned.length.toLocaleString()}</strong> / ${cards.length.toLocaleString()}</span>`;
  for(const [key,count] of [['one',1],['ten',10],['hundred',100]]){const price=gachaPrice(count);$('pull-'+key).disabled=pullBusy||profile.gems<price;$('pull-'+key).setAttribute('aria-busy',String(pullBusy));$('gacha-cost-'+key).textContent=price.toLocaleString()+' 星石'+(count===10?' · SR以上保証':count===100?' · 10枚ごとにSR以上':'');}
  if(!lastPulls.length)lastPulls=profile.history.slice(-(profile.latestPullCount||10));
  renderPullResults();

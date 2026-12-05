@@ -58,8 +58,13 @@ test('ten pulls: 400 gems and at least one SR or higher, even with low rolls', (
   assert.equal(r.run('profile.pity'), 10);
 });
 
+test('the top 0.5% of rolls is LR once LR cards exist (otherwise UR), UR or better stays 8%', () => {
+  const r = runtime();
+  const expected = r.run("cards.some(c=>c.rarity==='mythic')") ? 'mythic' : 'legend';
+  assert.equal(r.run('gachaDraw(1,"all",()=>.99999)[0].rarity'), expected);
+});
 test('natural rarity boundaries follow N40%, R30%, SR22%, UR8%', () => {
-  for (const [roll, expected] of [[0,'normal'],[.39999,'normal'],[.40,'rare'],[.69999,'rare'],[.70,'epic'],[.91999,'epic'],[.92,'legend'],[.99999,'legend']]) {
+  for (const [roll, expected] of [[0,'normal'],[.39999,'normal'],[.40,'rare'],[.69999,'rare'],[.70,'epic'],[.91999,'epic'],[.92,'legend'],[.99499,'legend']]) {
     const r = runtime();
     assert.equal(r.run(`gachaDraw(1,"all",()=>${roll})[0].rarity`), expected, 'roll=' + roll);
   }

@@ -10,8 +10,8 @@
   --button-bg: #30283b; --button-hover: #3c3149; --button-text: #e9ddf0;
   --primary-start: #e7cc98; --primary-end: #cca86e; --primary-text: #281d10;
   --card-bg: #241d2f; --card-top: #302739; --card-border: #675572;
-  --card-rare: #202a3b; --card-epic: #32213d; --card-legend: #392e24;
-  --rarity-normal: #bbb0c6; --rarity-rare: #a9c9f3; --rarity-epic: #d6b2fa; --rarity-legend: #edd199;
+  --card-rare: #202a3b; --card-epic: #32213d; --card-legend: #392e24; --card-mythic: #3a2430;
+  --rarity-normal: #bbb0c6; --rarity-rare: #a9c9f3; --rarity-epic: #d6b2fa; --rarity-legend: #edd199; --rarity-mythic: #ff9fc6;
   --card-selected: #3c3029; --card-summary: #ffffff05; --inset-line: #ffffff0b;
   --board-top: #241c2e; --board-bottom: #19141f; --track: #08060d80;
   --portrait-player: #39294a; --portrait-enemy: #432833;
@@ -33,8 +33,8 @@
   --button-bg: #eee7f3; --button-hover: #e3d8eb; --button-text: #493557;
   --primary-start: #e9ce95; --primary-end: #d8b46f; --primary-text: #39260a;
   --card-bg: #ffffff; --card-top: #f7f2fb; --card-border: #c0afce;
-  --card-rare: #edf4fe; --card-epic: #f5eafa; --card-legend: #fcf2dd;
-  --rarity-normal: #6f607c; --rarity-rare: #365f94; --rarity-epic: #7d428f; --rarity-legend: #88621c;
+  --card-rare: #edf4fe; --card-epic: #f5eafa; --card-legend: #fcf2dd; --card-mythic: #fde8f1;
+  --rarity-normal: #6f607c; --rarity-rare: #365f94; --rarity-epic: #7d428f; --rarity-legend: #88621c; --rarity-mythic: #a3195b;
   --card-selected: #fff5dc; --card-summary: #ffffff80; --inset-line: #43305212;
   --board-top: #ffffff; --board-bottom: #f2edf7; --track: #dbd1e4;
   --portrait-player: #e9ddf4; --portrait-enemy: #f7e1e6;
@@ -162,7 +162,7 @@ label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color:
 .card-symbol { display: grid; place-items: center; height: 48px; flex: none; font-size: 31px; line-height: 1; }.card-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; height: 39px; min-height: 39px; flex: none; font-size: 12px; font-weight: 600; line-height: 1.6; margin: 5px 0 7px; overflow-wrap: anywhere; color: var(--text); }
 .card-summary { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; flex: none; font-size: 11px; line-height: 1.65; height: 74px; min-height: 74px; color: var(--muted); overflow-wrap: anywhere; }.hand .card-summary { height: 92px; min-height: 92px; font-size: 12px; line-height: 1.6; padding: 5px 7px; border-radius: 8px; border: 1px solid var(--inset-line); background: var(--card-summary); }
 .card-bottom { display: flex; align-items: center; justify-content: space-between; gap: 5px; min-height: 26px; flex: none; border-top: 1px solid var(--inset-line); padding-top: 6px; margin-top: auto; }.card-rarity { color: var(--rarity,var(--rarity-normal)); font: 9px var(--mono); line-height: 1.4; min-width: 0; display: flex; flex-direction: column; gap: 2px; }.card-rarity small { color: var(--muted); font-family: inherit; font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }.owned-badge { color: var(--gold); font-size: 10px; white-space: nowrap; flex: none; }.hand .card-rarity { width: 100%; flex-direction: row; align-items: center; justify-content: space-between; }.hand .owned-badge { display: none; }
-.rarity-normal { --rarity: var(--rarity-normal); }.rarity-rare { --rarity: var(--rarity-rare); --card-top: var(--card-rare); }.rarity-epic { --rarity: var(--rarity-epic); --card-top: var(--card-epic); }.rarity-legend { --rarity: var(--rarity-legend); --card-top: var(--card-legend); border-color: var(--gold); }.rarity-legend .card-cost { color: var(--gold); border-color: var(--gold); }
+.rarity-normal { --rarity: var(--rarity-normal); }.rarity-rare { --rarity: var(--rarity-rare); --card-top: var(--card-rare); }.rarity-epic { --rarity: var(--rarity-epic); --card-top: var(--card-epic); }.rarity-legend { --rarity: var(--rarity-legend); --card-top: var(--card-legend); border-color: var(--gold); }.rarity-legend .card-cost { color: var(--gold); border-color: var(--gold); }.rarity-mythic { --rarity: var(--rarity-mythic); --card-top: var(--card-mythic); border-color: var(--rarity-mythic); box-shadow: 0 0 12px color-mix(in srgb,var(--rarity-mythic) 45%,transparent); }.rarity-mythic .card-cost { color: var(--rarity-mythic); border-color: var(--rarity-mythic); }
 .card-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(166px,1fr)); gap: 12px; min-width: 0; }.card-grid .game-card { height: 270px; }.card-grid .card-bottom { min-height: 33px; }
 
 /* Selection panel grows with its text; controls never overlap the description. */

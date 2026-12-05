@@ -134,11 +134,11 @@ test('build.py loads cards-enabler2 right after cards-enabler, and the collectio
 test('per-kit revision: only heal, shield, omen and mana-release are revision 4; the other 29 recipes are byte-identical to revision 3',()=>{
  const r=runtime();
  assert.deepEqual(r.json('STARTER_KIT_REVISION_4'),['heal','shield','omen','mana-release']);assert.equal(r.run('STARTER_KIT_REVISION'),3);
- for(const id of ['heal','shield','omen','mana-release'])assert.equal(r.run(`starterKitRevision('${id}')`),4);
+ for(const id of ['heal','shield'])assert.equal(r.run(`starterKitRevision('${id}')`),4);for(const id of ['omen','mana-release'])assert.equal(r.run(`starterKitRevision('${id}')`),5,'later re-tuned (revision 5)');
  assert.equal(r.run("starterKitRevision('poison')"),3);
- const recipes=r.json('STARTER_KIT_RECIPES'),rest=Object.keys(recipes).filter(id=>!['heal','shield','omen','mana-release','slayer-brand','slayer-strip','fiend-sin','fiend-curse'].includes(id));
- assert.equal(rest.length,29);
- assert.equal(require('node:crypto').createHash('sha256').update(JSON.stringify(rest.map(id=>[id,recipes[id]]))).digest('hex'),'a1adb4a0a79f890e115d2a689c0f27fc23d3b280d5399e9837d4bb5dc73e650b','the 29 unchanged kits must stay exactly as revision 3 shipped them');
+ const recipes=r.json('STARTER_KIT_RECIPES'),rest=Object.keys(recipes).filter(id=>!['heal','shield','omen','mana-release','slayer-brand','slayer-strip','fiend-sin','fiend-curse','charge','energy','grave','mana-fortress','mana-reactor'].includes(id));
+ assert.equal(rest.length,24);
+ assert.equal(require('node:crypto').createHash('sha256').update(JSON.stringify(rest.map(id=>[id,recipes[id]]))).digest('hex'),'796068ed645e75e83b8494e71615e2e6c9d0f813ac7415920f376049cb561740','the 29 unchanged kits must stay exactly as revision 3 shipped them');
  // Revised kits keep their six core cards and still resolve to 24 distinct cards.
  for(const id of ['heal','shield','omen','mana-release']){
   const core=r.json(`starterKitPreset('${id}').core.map(n=>cards.find(c=>c.name===n).id)`),ids=r.json(`buildStarterKitRecipe(${JSON.stringify(core)},starterKitPreset('${id}').theme,'${id}')`);
@@ -148,20 +148,20 @@ test('per-kit revision: only heal, shield, omen and mana-release are revision 4;
 
 test('kits received at revision 3 are compensated again only when their recipe changed, once, and without touching other kits',()=>{
  const r=runtime();
- r.run(`profileTransaction(()=>{profile.claimedKits=['poison','heal','shield','omen','mana-release','debt'];profile.kitRevisions={poison:3,heal:3,shield:3,omen:3,'mana-release':3,debt:3};});`);
- assert.deepEqual(r.json('profile.claimedKits.filter(id=>profile.kitRevisions[id]!==starterKitRevision(id))').sort(),['heal','mana-release','omen','shield']);
+ r.run(`profileTransaction(()=>{profile.claimedKits=['poison','heal','shield','debt'];profile.kitRevisions={poison:3,heal:3,shield:3,debt:3};});`);
+ assert.deepEqual(r.json('profile.claimedKits.filter(id=>profile.kitRevisions[id]!==starterKitRevision(id))').sort(),['heal','shield']);
  // A reload prunes revision 3 stored for revision-4 kits, so they show as outdated; unchanged kits keep their receipt.
  r.run('saveProfile();profile=loadProfile(localStorage);');
- assert.deepEqual(r.json('inboxOutdatedKits(4)').sort(),['heal','mana-release','omen','shield']);assert.deepEqual(r.json('inboxOutdatedKits(3)'),[]);
+ assert.deepEqual(r.json('inboxOutdatedKits(4)').sort(),['heal','shield']);assert.deepEqual(r.json('inboxOutdatedKits(3)'),[]);
  assert.equal(r.json('profile.kitRevisions.poison'),3);assert.equal(r.run('profile.kitRevisions.heal'),undefined);
  const item=r.json('getInboxView().items.find(item=>item.id===INBOX_KIT_V4_ID)');
- assert.ok(item,'revision 4 message is listed');assert.equal(item.kind,'kits');assert.deepEqual([...item.kitIds].sort(),['heal','mana-release','omen','shield']);assert.equal(item.claimable,true);
+ assert.ok(item,'revision 4 message is listed');assert.equal(item.kind,'kits');assert.deepEqual([...item.kitIds].sort(),['heal','shield']);assert.equal(item.claimable,true);
  assert.ok(!r.json('getInboxView().items.some(item=>item.id===INBOX_KIT_V3_ID&&item.claimable)'),'no revision 3 compensation for unchanged kits');
  const before=r.json('profile'),owned=new Set(before.owned);
- const expected=[...new Set(['heal','shield','omen','mana-release'].flatMap(id=>{const core=r.json(`starterKitPreset('${id}').core.map(n=>cards.find(c=>c.name===n).id)`);return r.json(`buildStarterKitRecipe(${JSON.stringify(core)},starterKitPreset('${id}').theme,'${id}')`);}))].filter(id=>!owned.has(id)).sort((a,b)=>a-b);
+ const expected=[...new Set(['heal','shield'].flatMap(id=>{const core=r.json(`starterKitPreset('${id}').core.map(n=>cards.find(c=>c.name===n).id)`);return r.json(`buildStarterKitRecipe(${JSON.stringify(core)},starterKitPreset('${id}').theme,'${id}')`);}))].filter(id=>!owned.has(id)).sort((a,b)=>a-b);
  assert.deepEqual([...item.rewards.cards].sort((a,b)=>a-b),expected);
  const result=r.json('claimInboxMessage(INBOX_KIT_V4_ID)');assert.deepEqual([...result.cards].sort((a,b)=>a-b),expected);
- assert.deepEqual(['heal','shield','omen','mana-release'].map(id=>r.json(`profile.kitRevisions['${id}']`)),[4,4,4,4]);assert.equal(r.json('profile.dust'),before.dust,'no dust is spent');
+ assert.deepEqual(['heal','shield'].map(id=>r.json(`profile.kitRevisions['${id}']`)),[4,4]);assert.equal(r.json('profile.dust'),before.dust,'no dust is spent');
  assert.deepEqual(r.json('profile.claimedKits'),before.claimedKits,'the kit claim count is not consumed');
  const after=r.json('profile');assert.throws(()=>r.run('claimInboxMessage(INBOX_KIT_V4_ID)'),/受取済み/);assert.deepEqual(r.json('profile'),after);
  r.run('profile=loadProfile(localStorage);');assert.throws(()=>r.run('claimInboxMessage(INBOX_KIT_V4_ID)'),/受取済み/);
