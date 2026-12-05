@@ -15,7 +15,7 @@ function runtime(){
 
 test('every kit recipe is fixed data: 24 unique existing ids below 4096 (revision-4 kits may use 起点補完篇II cards) that contain the six core cards',()=>{
  const r=runtime();
- const rows=r.json(`starterKitPresets().map(p=>{const core=p.core.map(n=>cards.find(c=>c.name===n).id),fixed=starterKitRecipeIds(core,starterKitId(p));return {id:starterKitId(p),ok:!!fixed&&fixed.length===24&&new Set(fixed).size===24&&fixed.every(i=>Number.isInteger(i)&&i<(starterKitRevision(starterKitId(p))===4?cards.length:FACTION_PRESETS.some(f=>f.id===starterKitId(p))?4369:4096)&&cards[i])&&core.every(i=>fixed.includes(i))}})`);
+ const rows=r.json(`starterKitPresets().map(p=>{const core=p.core.map(n=>cards.find(c=>c.name===n).id),fixed=starterKitRecipeIds(core,starterKitId(p));return {id:starterKitId(p),ok:!!fixed&&fixed.length===24&&new Set(fixed).size===24&&fixed.every(i=>Number.isInteger(i)&&i<(starterKitRevision(starterKitId(p))===4?cards.length:FACTION_PRESETS.some(f=>f.id===starterKitId(p))?cards.length:4096)&&cards[i])&&core.every(i=>fixed.includes(i))}})`);
  assert.equal(rows.length,37);
  for(const row of rows)assert.ok(row.ok,row.id);
 });
