@@ -9,7 +9,7 @@ R.run(`
 function duelHook(left,right,seed,maxRounds,stage,upgrades,hook){createBattle(left,stage,upgrades,true,right,seed);if(hook)hook();simulation=true;try{for(let round=1;round<=maxRounds&&battle.phase!=='done';round++){for(const playerTurn of [true,false]){if(battle.phase==='done')break;const a=playerTurn?p:e,b=playerTurn?e:p;battle.phase=playerTurn?'player':'cpu';if(!playerTurn)begin(a);for(let action=0;action<32&&battle.phase!=='done';action++){const choice=chooseAI(a,b);if(choice){use(a,b,choice.index);continue;}if(canTacticalDraw(a)){tacticalDraw(a);continue;}break;}if(battle.phase==='done')break;if(playerTurn)a.held=chooseAIHolds(a,b);finish(a);checkWinner();}if(battle.phase==='done')break;battle.round++;battle.phase='player';begin(p);}return {winner:battle.winner||'timeout',rounds:battle.round,hp:p.hp,enemyHP:e.hp};}finally{simulation=false;}}
 function factionPool(theme){return cards.filter(c=>c.theme===theme).map(c=>c.id)}
 function factionDeck(theme,random,size){
- const pool=factionPool(theme),pick=(pred,n,out)=>{const c=pool.filter(id=>pred(cards[id])&&!out.includes(id));for(let i=0;i<n&&c.length;i++){const k=Math.floor(random()*c.length);out.push(c.splice(k,1)[0]);}};
+ const pool=factionPool(theme),pick=(pred,n,out)=>{const c=pool.filter(id=>pred(cards[id])&&cards[id].cost<9&&!out.includes(id));for(let i=0;i<n&&c.length;i++){const k=Math.floor(random()*c.length);out.push(c.splice(k,1)[0]);}};
  const out=[];
  pick(c=>c.cost<=1,Math.round(size*0.33),out);pick(c=>c.cost===2,Math.round(size*0.3),out);pick(c=>c.cost>=3&&c.cost<=4,Math.round(size*0.25),out);pick(c=>c.cost>=5,Math.round(size*0.12),out);
  pick(()=>true,size-out.length,out);return out.slice(0,size);
