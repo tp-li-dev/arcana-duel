@@ -8,7 +8,7 @@ function runtime(){
  const data=new Map(),storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,String(v)),removeItem:k=>data.delete(k)};
  const ctx=vm.createContext({console,Date,Math,JSON,TextEncoder,TextDecoder,crypto:require('node:crypto').webcrypto,localStorage:storage});
  for(const f of files)vm.runInContext(fs.readFileSync(path.join(root,'src',f),'utf8'),ctx,{filename:f});
- vm.runInContext('initializeCatalog();profile=freshProfile();',ctx);
+ vm.runInContext('initializeCatalog();profile=freshProfile();profile.wins=3;',ctx);
  return {run:c=>vm.runInContext(c,ctx,{timeout:60000}),json:c=>JSON.parse(vm.runInContext('JSON.stringify('+c+')',ctx,{timeout:60000}))};
 }
 test('the update gift is a built-in, claimable-once message with gems and dust only',()=>{
@@ -35,4 +35,9 @@ test('the gift does not touch gacha pity, ownership or decks',()=>{
  const r=runtime();const before=r.json('({owned:profile.owned,decks:profile.decks,pity:profile.pity})');
  r.run('claimInboxMessage(INBOX_UPDATE_ID)');
  assert.deepEqual(r.json('({owned:profile.owned,decks:profile.decks,pity:profile.pity})'),before);
+});
+test('a brand-new profile does not see the gift; a played one does',()=>{
+ const r=runtime();
+ r.run('profile=freshProfile();');assert.equal(r.run("getInboxView().items.some(i=>i.id===INBOX_UPDATE_ID)"),false);
+ r.run('profile.wins=1;');assert.equal(r.run("getInboxView().items.some(i=>i.id===INBOX_UPDATE_ID)"),true);
 });
