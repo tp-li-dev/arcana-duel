@@ -14,7 +14,8 @@ function load(){
   for(let k=0;k<24;k++){const move=chooseAI();if(!move){if(tacticalDraw(e))continue;break;}use(e,p,move.index);if(battle.phase==='done')return;}
   finish(e);if(checkWinner())return;battle.round++;battle.phase='player';begin(p);}
  function advance(actions){for(let n=0;n<actions&&battle.phase!=='done';n++){if(battle.phase==='player'&&playerStep()){if(battle.phase==='done')break;continue;}if(battle.phase==='player')endTurn();}return JSON.stringify(battle);}
- function start(seed,stage=1,upgrades={hp:0,power:0,shield:0,energy:0},trial=false){createBattle(activeDeckIds(),stage,upgrades,trial,enemyDeckForTest(stage),seed);}
+ function startRaw(seed,stage=1,upgrades={hp:0,power:0,shield:0,energy:0},trial=false){createBattle(activeDeckIds(),stage,upgrades,trial,enemyDeckForTest(stage),seed);}
+ function start(seed,stage=1,upgrades,trial=false){startRaw(seed,stage,upgrades,trial);battle.progress.cardsPlayed=1;}
  function activeDeckIds(){return [...BASE_DECK];}
  function enemyDeckForTest(stage){return [...BASE_DECK];}
  `,ctx);
@@ -167,4 +168,15 @@ test('index.html wires the module before app.js and keeps the resume prompt non-
  assert.ok(app.includes('autosaveBattle();\n}'));assert.ok(app.includes('offerBattleResume()'));
  const source=fs.readFileSync(path.join(root,'src/battle-save.js'),'utf8');
  assert.ok(/addEventListener\('close',resume/.test(source));
+});
+
+test('a battle the player has not acted in is never saved, and a stale untouched save is dropped instead of prompting',()=>{
+ const t=load();t.run('startRaw(5)');
+ assert.equal(t.run('saveBattleNow(true)').reason,'no-progress');assert.equal(t.stored(),null);
+ t.run('start(5)');assert.equal(t.run('saveBattleNow(true)').ok,true);assert.ok(t.stored());
+ // an old save written by an untouched battle must not trigger the resume prompt
+ const u=load();u.run('startRaw(6)');u.run('battle.progress.cardsPlayed=1;saveBattleNow(true);battle.progress.cardsPlayed=0');
+ const rec=u.stored();rec.battle.progress.cardsPlayed=0;
+ assert.equal(u.run('battleHasProgress('+JSON.stringify(rec.battle)+')'),false);
+ assert.equal(u.run('battleHasProgress({round:2,progress:{}})'),true);
 });
