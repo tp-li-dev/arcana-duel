@@ -136,7 +136,7 @@ test('per-kit revision: only heal, shield, omen and mana-release are revision 4;
  assert.deepEqual(r.json('STARTER_KIT_REVISION_4'),['heal','shield','omen','mana-release']);assert.equal(r.run('STARTER_KIT_REVISION'),3);
  for(const id of ['heal','shield','omen','mana-release'])assert.equal(r.run(`starterKitRevision('${id}')`),4);
  assert.equal(r.run("starterKitRevision('poison')"),3);
- const recipes=r.json('STARTER_KIT_RECIPES'),rest=Object.keys(recipes).filter(id=>!['heal','shield','omen','mana-release'].includes(id));
+ const recipes=r.json('STARTER_KIT_RECIPES'),rest=Object.keys(recipes).filter(id=>!['heal','shield','omen','mana-release','slayer-brand','slayer-strip','fiend-sin','fiend-curse'].includes(id));
  assert.equal(rest.length,29);
  assert.equal(require('node:crypto').createHash('sha256').update(JSON.stringify(rest.map(id=>[id,recipes[id]]))).digest('hex'),'a1adb4a0a79f890e115d2a689c0f27fc23d3b280d5399e9837d4bb5dc73e650b','the 29 unchanged kits must stay exactly as revision 3 shipped them');
  // Revised kits keep their six core cards and still resolve to 24 distinct cards.
