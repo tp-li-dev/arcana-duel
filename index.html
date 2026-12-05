@@ -3534,12 +3534,21 @@ function clearBattleSave(){
  battleSaveLastBody='';
  try{battleSaveStorage()?.removeItem(BATTLE_SAVE_KEY);}catch{}
 }
+// A battle the player has not acted in (the one created automatically at launch) is never saved,
+// so it cannot trigger a "resume?" prompt on the next launch.
+function battleHasProgress(b){
+ if(!b||typeof b!=='object')return false;
+ if(Number.isFinite(b.round)&&b.round>1)return true;
+ const progress=b.progress;if(!progress||typeof progress!=='object')return false;
+ return Object.values(progress).some(v=>Number.isFinite(v)&&v>0);
+}
 // Returns {ok,reason}. Failure never interrupts the battle.
 function saveBattleNow(force=false){
  try{
   const storage=battleSaveStorage();if(!storage||!battle||simulation)return{ok:false,reason:'skip'};
   if(battle.phase==='done'||battle.rewarded){clearBattleSave();return{ok:false,reason:'finished'};}
   if(battle.phase!=='player')return{ok:false,reason:'not-player-phase'};
+  if(!battleHasProgress(battle))return{ok:false,reason:'no-progress'};
   const body=JSON.stringify(battle);if(!force&&body===battleSaveLastBody)return{ok:true,reason:'unchanged'};
   let stored=null;try{stored=JSON.parse(storage.getItem(BATTLE_SAVE_KEY)||'null');}catch{}
   const storedGen=Number.isFinite(stored?.generation)?stored.generation:0;
@@ -3558,6 +3567,7 @@ function autosaveBattle(){
 function offerBattleResume(){
  const found=readBattleSave();
  if(!found.record){if(found.reason==='invalid')clearBattleSave();return false;}
+ if(found.record&&!battleHasProgress(found.record.battle)){clearBattleSave();return false;}
  const record=found.record,b=record.battle,when=new Date(record.savedAt),pad=n=>String(n).padStart(2,'0');
  const label=(when.getMonth()+1)+'/'+when.getDate()+' '+pad(when.getHours())+':'+pad(when.getMinutes());
  let decided=false;
