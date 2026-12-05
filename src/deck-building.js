@@ -141,12 +141,19 @@ function strategicDeckBuild(theme,coreNames,count,allowed,random,options={}){
  for(const name of support)add(name);
  const fallback=options.randomized?DECK_SAFE_FALLBACK.slice(0,4).concat(randomize(DECK_SAFE_FALLBACK.slice(4),random)):DECK_SAFE_FALLBACK;
  for(const name of fallback)add(name);
+ // Automatic builds only: swap stuck cards for starters so dependent cards are not dead draws.
+ // Fixed starter-kit recipes call this without `repair`, so granted kits never change.
+ if(options.repair&&typeof repairDeckPrereqs==='function'&&ids.length>=20){
+  const locked=new Set();
+  for(const name of [...coreNames,...plan.essential,...DECK_COMMON_ENGINE]){const card=byName.get(name);if(card)locked.add(card.id);}
+  return [...repairDeckPrereqs(ids,{allowed,locked,random:options.randomized?random:null})];
+ }
  return ids;
 }
 
 function buildStrategicDeck(theme,coreNames=[],count=24,ownedOnly=false,random=secureRandom,maxId=cards.length,options={}){
  const owned=new Set(profile?.owned||[]),max=Number.isFinite(maxId)?Math.max(0,maxId):cards.length;
- return strategicDeckBuild(theme,coreNames,count,card=>card.id<max&&(!ownedOnly||owned.has(card.id)),random,options);
+ return strategicDeckBuild(theme,coreNames,count,card=>card.id<max&&(!ownedOnly||owned.has(card.id)),random,{repair:true,...options});
 }
 
 function buildStarterKitRecipe(coreIds,theme){

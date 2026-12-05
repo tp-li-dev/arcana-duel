@@ -1,0 +1,45 @@
+/* Deck analysis panel: compact summary first, details on demand. Theme variables only. */
+.deck-analysis { margin-bottom: 14px; padding: 14px 16px; }
+.deck-analysis .section-caption { margin-bottom: 10px; }
+.da-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr); gap: 14px; align-items: end; }
+.da-meter { min-width: 0; }
+.da-meter-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 5px; color: var(--muted); font-size: 12px; }
+.da-meter-head b { color: var(--text); font: 600 18px var(--mono); }
+.da-track { display: block; height: 7px; border-radius: 5px; background: var(--track); overflow: hidden; }
+.da-track i { display: block; height: 100%; border-radius: 5px; background: var(--violet); }
+.da-stab .da-track i { background: linear-gradient(90deg,#8661ad,#bd9be8); }
+.da-power .da-track i { background: linear-gradient(90deg,#b08a3e,#e3c070); }
+.da-facts { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--muted); font-size: 12px; line-height: 1.7; }
+.da-facts b { color: var(--text); font-family: var(--mono); font-weight: 600; }
+.da-issues, .da-fixes, .da-kinds { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; }
+.da-issue { padding: 8px 10px; border: 1px solid var(--line); border-left-width: 3px; border-radius: 8px; background: var(--panel-2); font-size: 12.5px; line-height: 1.7; overflow-wrap: anywhere; }
+.da-issue.da-high { border-left-color: var(--rose); }
+.da-issue.da-mid { border-left-color: var(--gold); }
+.da-issue.da-info, .da-issue.da-good { border-left-color: var(--violet); color: var(--muted); }
+.da-fix { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font-size: 12.5px; line-height: 1.6; }
+.da-fix span { min-width: 0; overflow-wrap: anywhere; }
+.da-fix small { display: block; color: var(--muted); font-size: 11.5px; }
+.da-fix .btn-secondary { flex: 0 0 auto; min-height: 44px; padding: 8px 12px; font-size: 12px; }
+.da-fix.da-warn { border-style: dashed; color: var(--muted); }
+.da-link { padding: 4px 2px; min-height: 32px; border: 0; background: none; color: var(--violet); text-decoration: underline; font-size: 11.5px; cursor: pointer; }
+.da-details { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
+.da-details>summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--violet); font-size: 12px; }
+.da-curve { display: flex; align-items: flex-end; gap: 8px; height: 70px; margin: 6px 0 12px; }
+.da-bar { flex: 1 1 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 3px; min-width: 0; }
+.da-bar i { display: block; width: 100%; max-width: 34px; min-height: 2px; border-radius: 4px 4px 0 0; background: var(--gold); opacity: .8; }
+.da-bar b { font: 11px var(--mono); color: var(--muted); }
+.da-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.da-chip { padding: 3px 9px; border: 1px solid var(--line); border-radius: 12px; font-size: 11.5px; color: var(--muted); }
+.da-kind { display: grid; grid-template-columns: minmax(96px,1.1fr) minmax(0,1.2fr) minmax(60px,1fr) 38px; align-items: center; gap: 10px; font-size: 12px; }
+.da-kind b { font: 600 12px var(--mono); text-align: right; }
+.da-kind-count { color: var(--muted); font-size: 11.5px; white-space: nowrap; }
+.da-mini { height: 6px; }
+.da-kind.da-none .da-mini i { background: var(--rose); }
+.da-kind.da-low .da-mini i { background: var(--gold); }
+.da-kind.da-ok .da-mini i { background: #83cba7; }
+.da-note, .da-empty { margin: 10px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.7; }
+@media (max-width: 760px) {
+ .da-grid { grid-template-columns: 1fr 1fr; }.da-facts { grid-column: 1/-1; }
+ .da-kind { grid-template-columns: minmax(0,1fr) 38px; }.da-kind-count { grid-column: 1/-1; grid-row: 2; }.da-kind .da-mini { grid-column: 1/-1; grid-row: 3; }
+ .da-fix { align-items: stretch; flex-direction: column; }.da-fix .btn-secondary { width: 100%; }
+}
