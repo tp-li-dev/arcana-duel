@@ -72,7 +72,7 @@
 .pile-icon { font-size: 18px; text-align: center; }
 .pile-name { min-width: 0; overflow-wrap: anywhere; line-height: 1.5; }
 .pile-meta { color: var(--muted); font-size: 11px; white-space: nowrap; }
-.pile-inspect { min-height: 36px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--violet); font-size: 11px; }
+.pile-inspect { min-height: 40px; min-width: 44px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--violet); font-size: 11px; }
 .pile-empty { padding: 22px 10px; text-align: center; color: var(--muted); font-size: 13px; }
 .pile-pager { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; }
 .pile-pager>span { color: var(--muted); font: 12px var(--mono); }.pile-pager button { min-width: 74px; }

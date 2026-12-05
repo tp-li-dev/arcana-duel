@@ -50,7 +50,7 @@ function loadProfile(storage){lastSavedProfileText=null;try{
  const legacy=storage.getItem(LEGACY_KEY);if(legacy){const data=validateProfile(JSON.parse(legacy),true);migrationNotice='前の版の育成・デッキを引き継ぎました';return data;}return freshProfile();
  }catch{storageOK=false;storageMessage='ブラウザ保存を利用できません。セーブを書き出してください';return freshProfile();}}
 
-function saveProfile(){try{const text=JSON.stringify(profile);localStorage.setItem(SAVE_KEY,text);lastSavedProfileText=text;storageOK=true;storageMessage='自動保存済み';return true;}catch{storageOK=false;storageMessage='保存できません。セーブの書き出しをご利用ください';return false;}}
+function saveProfile(){try{const disk=localStorage.getItem(SAVE_KEY);if(lastSavedProfileText!==null&&disk!==null&&disk!==lastSavedProfileText){storageOK=false;storageMessage='別の画面でセーブが更新されています。再読み込みしてください';return false;}const text=JSON.stringify(profile);localStorage.setItem(SAVE_KEY,text);lastSavedProfileText=text;storageOK=true;storageMessage='自動保存済み';return true;}catch{storageOK=false;storageMessage='保存できません。セーブの書き出しをご利用ください';return false;}}
 function assertAcquisitionFresh(){let disk;try{disk=localStorage.getItem(SAVE_KEY);}catch{throw Error('保存を利用できません。セーブを書き出してください');}if(lastSavedProfileText!==null&&disk!==lastSavedProfileText)throw Error('別の画面でセーブが更新されています。この画面を再読み込みしてください');}
 function profileTransaction(operation){assertAcquisitionFresh();const before=copy(profile);try{const result=operation();if(!saveProfile())throw Error('保存できなかったため変更していません。保存先を確認してもう一度お試しください');return result;}catch(error){profile=before;throw error;}}
 function ownedSet(){return new Set(profile.owned);}
