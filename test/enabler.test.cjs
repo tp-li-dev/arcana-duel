@@ -197,7 +197,7 @@ test('the shipped draw table covers the starters and is generated for the whole 
 
 test('index.html and the build list wire the starter cards after the mana edition and before deck building',()=>{
  const build=fs.readFileSync(path.join(root,'build.py'),'utf8');
- assert.ok(build.indexOf("'cards-mana.js', 'cards-enabler.js','cards-enabler2.js',")>0);assert.ok(build.indexOf("'cards-enabler.js','cards-enabler2.js'")<build.indexOf("'deck-building.js'"));
+ assert.ok(build.indexOf("'cards-mana.js', 'cards-enabler.js',")>0);assert.ok(build.indexOf("'cards-enabler.js'")<build.indexOf("'deck-building.js'"));
  const app=fs.readFileSync(path.join(root,'src/app.js'),'utf8');assert.ok(app.includes('...ENABLER_COMBOS'));assert.ok(app.includes('起点補完篇41種類'));
  const combos=runtime().json('ENABLER_COMBOS');assert.equal(combos.length,10);
  const r=runtime();const missing=r.json('ENABLER_COMBOS.flatMap(guide=>guide.cards).filter(name=>!cards.some(c=>c.name===name))');assert.deepEqual(missing,[]);

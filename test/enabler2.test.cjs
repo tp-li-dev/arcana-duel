@@ -121,12 +121,12 @@ test('summons keep the 10-pull guarantee and UR ceiling with the new cards in th
 });
 
 test('the shipped draw table covers the new cards',()=>{
- const r=runtime();assert.equal(r.run('DRAW_TABLE_CARDS'),4163);
+ const r=runtime();assert.equal(r.run('DRAW_TABLE_CARDS'),4395);
 });
 
 test('build.py loads cards-enabler2 right after cards-enabler, and the collection can filter the new edition',()=>{
  const build=fs.readFileSync(path.join(root,'build.py'),'utf8');
- assert.ok(build.indexOf("'cards-enabler.js','cards-enabler2.js',")>0);assert.ok(build.indexOf("'cards-enabler2.js'")<build.indexOf("'deck-building.js'"));
+ assert.ok(build.indexOf("'cards-fiend-b.js', 'cards-enabler2.js',")>0);assert.ok(build.indexOf("'cards-enabler2.js'")<build.indexOf("'deck-building.js'"));
  const app=fs.readFileSync(path.join(root,'src/app.js'),'utf8');assert.ok(app.includes("value=\"enabler2\">起点補完篇II"));assert.ok(app.includes('ENABLER2_COMBOS'));
  for(const file of ['AGENTS.md','CLAUDE.md'])assert.ok(fs.readFileSync(path.join(root,file),'utf8').includes('cards-enabler → cards-enabler2 →'));
 });

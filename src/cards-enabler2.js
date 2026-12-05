@@ -1,4 +1,4 @@
-/* 起点補完篇II: 26 authored cards, appended at IDs 4369–4394.
+/* 起点補完篇II: 26 authored cards, appended after the faction editions (IDs 4369–4394 in the shipped build).
  * 起点補完篇 left three race supplies thin: machine soldiers, dragons and the undead have
  * only a few cheap Normal/Rare summoners, and the payoff cards for those races (about 40
  * each) vastly outnumber them. Each card here summons one of those races AND carries a
@@ -14,7 +14,7 @@
 const ENABLER2_CARD_COUNT=26;
 const ENABLER2_COMBOS=[];
 {
- if(cards.length!==4369)throw Error('起点補完篇IIの登録開始位置を確認してください');
+ if(cards.length!==4137+(typeof HP_CARD_COUNT!=='undefined'?HP_CARD_COUNT:0)+(typeof SLAYER_A_COUNT!=='undefined'?SLAYER_A_COUNT+SLAYER_B_COUNT:0)+(typeof FIEND_A_COUNT!=='undefined'?FIEND_A_COUNT+FIEND_B_COUNT:0))throw Error('起点補完篇IIの登録開始位置を確認してください');
  const start=cards.length;
  const add=(theme,name,icon,cost,type,desc,fx,tags,rarity='normal')=>{
   const races=tags.filter(tag=>['spirit','beast','undead','machine','dragon'].includes(tag));
