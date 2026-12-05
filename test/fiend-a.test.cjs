@@ -12,12 +12,11 @@ function runtime(){
  const ctx=vm.createContext({console,Date,Math,JSON,crypto:require('node:crypto').webcrypto,performance,Uint32Array,localStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v)}});
  for(const f of files)vm.runInContext(fs.readFileSync(path.join(root,'src',f),'utf8'),ctx,{filename:f});
  vm.runInContext("initializeCatalog();profile=freshProfile();",ctx);
- vm.runInContext(fs.readFileSync(path.join(root,'src','cards-fiend-a.js'),'utf8'),ctx,{filename:'cards-fiend-a.js'});
  vm.runInContext("function fresh(){createBattle([],1,{hp:0,power:0,shield:0,energy:0},true,[],777);p.hand=[];e.hand=[];p.deck=[];e.deck=[];p.shield=0;e.shield=0;p.power=0;e.power=0;return {p,e}}",ctx);
  return {run:code=>vm.runInContext(code,ctx)};
 }
 const RACE_NAME={spirit:'精霊',beast:'幻獣',undead:'不死者',machine:'機械兵',dragon:'竜'};
-const fiendIds=r=>JSON.parse(r.run("JSON.stringify(cards.filter(c=>c.edition==='fiend').map(c=>c.id))"));
+const fiendIds=r=>JSON.parse(r.run("JSON.stringify(cards.filter(c=>(c.edition==='fiend'&&c.id>=SLAYER_END&&c.id<SLAYER_END+50)).map(c=>c.id))"));
 
 test('FIEND_A_COUNT is 50 and exactly 50 fiend cards are appended at the end of the catalog',()=>{
  const r=runtime();
@@ -25,7 +24,7 @@ test('FIEND_A_COUNT is 50 and exactly 50 fiend cards are appended at the end of 
  const ids=fiendIds(r);
  assert.equal(ids.length,50);
  assert.deepEqual(ids,Array.from({length:50},(_,i)=>ids[0]+i),'contiguous IDs');
- assert.equal(ids[49],r.run('cards.length-1'));
+ assert.equal(ids[49],r.run('SLAYER_END+49'));
 });
 
 test('card names are unique across the whole catalog',()=>{
@@ -36,14 +35,14 @@ test('card names are unique across the whole catalog',()=>{
 
 test('rarity split is normal 15 / rare 15 / epic 12 / legend 8',()=>{
  const r=runtime();
- const rarity=JSON.parse(r.run("JSON.stringify(cards.filter(c=>c.edition==='fiend').map(c=>c.rarity))"));
+ const rarity=JSON.parse(r.run("JSON.stringify(cards.filter(c=>(c.edition==='fiend'&&c.id>=SLAYER_END&&c.id<SLAYER_END+50)).map(c=>c.rarity))"));
  const count=k=>rarity.filter(x=>x===k).length;
  assert.deepEqual([count('normal'),count('rare'),count('epic'),count('legend')],[15,15,12,8]);
 });
 
 test('costs are integers 0-8, half are cost 0-2, and only legend/epic cost 5 or more (6 cards)',()=>{
  const r=runtime();
- const rows=JSON.parse(r.run("JSON.stringify(cards.filter(c=>c.edition==='fiend').map(c=>({cost:c.cost,rarity:c.rarity})))"));
+ const rows=JSON.parse(r.run("JSON.stringify(cards.filter(c=>(c.edition==='fiend'&&c.id>=SLAYER_END&&c.id<SLAYER_END+50)).map(c=>({cost:c.cost,rarity:c.rarity})))"));
  assert.ok(rows.every(x=>Number.isInteger(x.cost)&&x.cost>=0&&x.cost<=8));
  assert.ok(rows.filter(x=>x.cost<=2).length>=25,'cost 0-2 is about half');
  const high=rows.filter(x=>x.cost>=5);
@@ -53,7 +52,7 @@ test('costs are integers 0-8, half are cost 0-2, and only legend/epic cost 5 or 
 
 test('summon cards: 25 total, five per race, each tagged with its race and described consistently',()=>{
  const r=runtime();
- const rows=JSON.parse(r.run("JSON.stringify(cards.filter(c=>c.edition==='fiend'&&c.summonRace).map(c=>({id:c.id,race:c.summonRace,races:c.summonRaces,desc:c.desc})))"));
+ const rows=JSON.parse(r.run("JSON.stringify(cards.filter(c=>(c.edition==='fiend'&&c.id>=SLAYER_END&&c.id<SLAYER_END+50)&&c.summonRace).map(c=>({id:c.id,race:c.summonRace,races:c.summonRaces,desc:c.desc})))"));
  assert.equal(rows.length,25);
  const per={};
  for(const row of rows){
@@ -66,7 +65,7 @@ test('summon cards: 25 total, five per race, each tagged with its race and descr
 
 test('summon cards each add a distinct effect set after the summon sentence',()=>{
  const r=runtime();
- const tails=JSON.parse(r.run("JSON.stringify(cards.filter(c=>c.edition==='fiend'&&c.summonRace).map(c=>c.desc.replace(/^[^。]+。/,'')))"));
+ const tails=JSON.parse(r.run("JSON.stringify(cards.filter(c=>(c.edition==='fiend'&&c.id>=SLAYER_END&&c.id<SLAYER_END+50)&&c.summonRace).map(c=>c.desc.replace(/^[^。]+。/,'')))"));
  assert.equal(new Set(tails).size,tails.length,'no duplicate extra-effect combinations');
 });
 
@@ -74,7 +73,7 @@ test('every fiend card runs without exceptions or invalid numbers for both seats
  const r=runtime();
  const report=r.run(`(function(){
   const bad=[];
-  const ids=cards.filter(c=>c.edition==='fiend').map(c=>c.id);
+  const ids=cards.filter(c=>(c.edition==='fiend'&&c.id>=SLAYER_END&&c.id<SLAYER_END+50)).map(c=>c.id);
   const keys=['hp','max','shield','armor','power','resist','sin','poison','weak','vuln','debt','frost','energy','minions','heat','rift','omen'];
   for(const id of ids)for(const seat of [0,1])for(const mode of ['full','ten','one'])for(const sin of [0,10]){
    const {p,e}=fresh();

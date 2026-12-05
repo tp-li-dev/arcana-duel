@@ -8,7 +8,8 @@ const FIEND_END=SLAYER_END+(typeof FIEND_A_COUNT!=='undefined'?FIEND_A_COUNT+FIE
 const CATALOG_SIZE=FIEND_END;
 // Gacha-able late editions (the starter-kit "enabler" cards stay outside the gacha).
 const LATE_EDITIONS=Object.freeze([{key:'hp',name:'HPコンボ篇',from:ENABLER_END,to:HP_END},{key:'slayer',name:'神殺し篇',from:HP_END,to:SLAYER_END},{key:'fiend',name:'邪神篇',from:SLAYER_END,to:FIEND_END}]);
-const GACHA_SET_KEYS=Object.freeze(['all','original','expansion','confluence','mana','hp','slayer','fiend']);
+
+const GACHA_SET_KEYS=Object.freeze(['all','original','expansion','confluence','mana',...LATE_EDITIONS.filter(ed=>ed.to>ed.from).map(ed=>ed.key)]);
 const GACHA_HISTORY_LIMIT=200;
 // New catalog IDs and preferences must not be normalized away by an older open tab.
 const SAVE_KEY='arcana-nexus-4000-v5', V4_SAVE_KEY='arcana-nexus-4000-v4', PREVIOUS_SAVE_KEY='arcana-nexus-4000-v3', EARLIER_SAVE_KEY='arcana-nexus-4000-v2', ORIGINAL_SAVE_KEY='arcana-nexus-400-v1', LEGACY_KEY='arcana-ascension-1';

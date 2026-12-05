@@ -5,7 +5,6 @@ const root=path.resolve(__dirname,'..');
 const build=fs.readFileSync(path.join(root,'build.py'),'utf8');
 const files=[...build.match(/scripts = \[(.*?)\]/s)[1].matchAll(/'([^']+\.js)'/g)].map(m=>m[1]).filter(f=>!/-ui\.js$|^fx\.js$|^app\.js$|^tab-sync\.js$/.test(f));
 // build.py does not list cards-fiend-b.js yet (integration decides the order). Load it right after cards-enabler.js.
-if(!files.includes('cards-fiend-b.js'))files.splice(files.indexOf('cards-enabler.js')+1,0,'cards-fiend-b.js');
 
 let shared=null;
 function runtime(){
@@ -15,7 +14,7 @@ function runtime(){
  for(const f of files)vm.runInContext(fs.readFileSync(path.join(root,'src',f),'utf8'),ctx,{filename:f});
  // initializeCatalog() still expects the pre-integration CATALOG_SIZE (4137). Only that count guard is bypassed here,
  // after the ID assignment loop has run. The full-catalog name check is done by this file's own tests.
- vm.runInContext(`try{initializeCatalog()}catch(err){if(!/カード登録数/.test(err.message))throw err}
+ vm.runInContext(`initializeCatalog();
 profile=freshProfile();
 function fresh(){createBattle([],1,{hp:0,power:0,shield:0,energy:0},true,[],777);p.hand=[];e.hand=[];p.deck=[];e.deck=[];return {p,e}}
 function fiendId(name){return cards.find(c=>c.name===name).id}
@@ -47,7 +46,7 @@ const ROLES=['setup','payoff','support'];
 test('FIEND_B_COUNT is 50 and exactly 50 fiend-B cards are registered',()=>{
  const r=runtime();
  assert.equal(r.run('FIEND_B_COUNT'),50);
- const list=JSON.parse(r.run("JSON.stringify(cards.filter(c=>c.edition==='fiend').map(c=>({id:c.id,name:c.name,icon:c.icon,cost:c.cost,type:c.type,rarity:c.rarity,role:c.role,theme:c.theme,desc:c.desc})))"));
+ const list=JSON.parse(r.run("JSON.stringify(cards.filter(c=>(c.edition==='fiend'&&c.id>=SLAYER_END+50&&c.id<FIEND_END)).map(c=>({id:c.id,name:c.name,icon:c.icon,cost:c.cost,type:c.type,rarity:c.rarity,role:c.role,theme:c.theme,desc:c.desc})))"));
  assert.equal(list.length,50);
  assert.ok(list.every(c=>c.theme==='fiend'));
 });
@@ -58,7 +57,7 @@ test('card names are unique across the whole catalog',()=>{
 });
 
 test('every fiend-B card has a valid shape and a short description',()=>{
- const list=JSON.parse(runtime().run("JSON.stringify(cards.filter(c=>c.edition==='fiend').map(c=>({name:c.name,icon:c.icon,cost:c.cost,type:c.type,rarity:c.rarity,role:c.role,desc:c.desc,fx:typeof c.fx})))"));
+ const list=JSON.parse(runtime().run("JSON.stringify(cards.filter(c=>(c.edition==='fiend'&&c.id>=SLAYER_END+50&&c.id<FIEND_END)).map(c=>({name:c.name,icon:c.icon,cost:c.cost,type:c.type,rarity:c.rarity,role:c.role,desc:c.desc,fx:typeof c.fx})))"));
  for(const c of list){
   assert.ok(Number.isInteger(c.cost)&&c.cost>=0&&c.cost<=8,`${c.name} cost`);
   assert.ok(TYPES.includes(c.type),`${c.name} type ${c.type}`);
@@ -178,7 +177,7 @@ test('rule cards fire the stated event for the owner and the foe',()=>{
 
 test('every card survives both seats, HP 60/10/1 and sin 0/10/500 with finite integer state',()=>{
  const r=runtime();
- const names=JSON.parse(r.run("JSON.stringify(cards.filter(c=>c.edition==='fiend').map(c=>c.name))"));
+ const names=JSON.parse(r.run("JSON.stringify(cards.filter(c=>(c.edition==='fiend'&&c.id>=SLAYER_END+50&&c.id<FIEND_END)).map(c=>c.name))"));
  const bad=[];
  for(const name of names)for(const self of [true,false])for(const hp of ['full',10,1])for(const sin of [0,10,500]){
   const o={self,hp,sin};

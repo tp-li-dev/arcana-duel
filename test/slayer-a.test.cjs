@@ -7,7 +7,6 @@ const root=path.resolve(__dirname,'..');
 const build=fs.readFileSync(path.join(root,'build.py'),'utf8');
 const files=[...build.match(/scripts = \[(.*?)\]/s)[1].matchAll(/'([^']+\.js)'/g)].map(m=>m[1]).filter(f=>!/-ui\.js$|^fx\.js$|^app\.js$|^tab-sync\.js$/.test(f));
 // Same position as build.py will give it: right after cards-enabler.js.
-files.splice(files.indexOf('cards-enabler.js')+1,0,'cards-slayer-a.js');
 
 function runtime(){
  const store=new Map();
@@ -17,18 +16,16 @@ function runtime(){
   // persistence.js asserts the integrated catalog size (4,137 before this file exists). The
   // integrator updates that count when wiring cards-slayer-a.js into build.py. This test drops
   // only that guard; it checks id continuity and name uniqueness itself.
-  if(f==='persistence.js')src=src.replace(/if\(cards\.length!==CATALOG_SIZE\)throw[^;]*;/,'').replace(/if\(new Set\(cards\.map\(c=>c\.name\)\)\.size!==CATALOG_SIZE\)throw[^;]*;/,'');
   vm.runInContext(src,ctx,{filename:f});
   // THEMES is a fixed registry in engine.js and has no 'slayer' entry on this branch. The
   // integrator adds it there. The test registers the same entry so the catalog validator accepts it.
-  if(f==='engine.js')vm.runInContext("THEMES.slayer={name:'神殺し',icon:'🗡️',color:'#c9a85a',hint:'神を討ち、罪を神罰へ変える'};",ctx);
  }
  vm.runInContext("initializeCatalog();profile=freshProfile();function fresh(){createBattle([],1,{hp:0,power:0,shield:0,energy:0},true,[],777);p.hand=[];e.hand=[];p.deck=[];e.deck=[];return {p,e}}",ctx);
  return {run:code=>vm.runInContext(code,ctx),ctx};
 }
 
 const RUN=runtime();
-const slayer=RUN.run("cards.filter(c=>c.edition==='slayer').map(c=>({id:c.id,name:c.name,icon:c.icon,cost:c.cost,type:c.type,desc:c.desc,rarity:c.rarity,role:c.role,theme:c.theme,summonRace:c.summonRace,summonRaces:c.summonRaces,tags:c.tags}))");
+const slayer=RUN.run("cards.filter(c=>(c.edition==='slayer'&&c.id>=HP_END&&c.id<HP_END+50)).map(c=>({id:c.id,name:c.name,icon:c.icon,cost:c.cost,type:c.type,desc:c.desc,rarity:c.rarity,role:c.role,theme:c.theme,summonRace:c.summonRace,summonRaces:c.summonRaces,tags:c.tags}))");
 const CATALOG_NAMES=RUN.run("cards.map(c=>c.name)");
 const RACES=['spirit','beast','undead','machine','dragon'];
 const isInt=n=>Number.isInteger(n)&&Number.isFinite(n);

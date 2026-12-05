@@ -6,7 +6,6 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const root=path.resolve(__dirname,'..');
 const build=fs.readFileSync(path.join(root,'build.py'),'utf8');
 const files=[...build.match(/scripts = \[(.*?)\]/s)[1].matchAll(/'([^']+\.js)'/g)].map(m=>m[1]).filter(f=>!/-ui\.js$|^fx\.js$|^app\.js$|^tab-sync\.js$/.test(f));
-if(!files.includes('cards-slayer-b.js'))files.splice(files.indexOf('cards-enabler.js')+1,0,'cards-slayer-b.js');
 
 function runtime(){
  const store=new Map();
@@ -15,7 +14,7 @@ function runtime(){
  // initializeCatalog() is not run: it checks the catalog size (4137, base files only) and that every
  // theme is in THEMES. This file adds 50 cards, and THEMES has no 'slayer' yet (integration adds both).
  // The test supplies a stub theme entry in its own context only, so the card code can be exercised.
- vm.runInContext(`THEMES.slayer={name:'神殺し',icon:'⚔️',color:'#e0c070',hint:'test stub'};
+ vm.runInContext(`initializeCatalog();profile=freshProfile();
  function fresh(){createBattle([],1,{hp:0,power:0,shield:0,energy:0},true,[],777);p.hand=[];e.hand=[];p.deck=[];e.deck=[];p.discard=[];e.discard=[];p.energy=20;e.energy=20;return {p,e}}
  const cid=name=>{const c=cards.find(x=>x.name===name);if(!c)throw Error('missing card '+name);return c.id};
  function play(name){p.hand=[cid(name)];p.carried=[];p.held=[];p.deck=[0,1,3,4,7,8,9];p.discard=[9,8,10];if(!use(p,e,0))throw Error('cannot play '+name);}`,ctx);
@@ -26,7 +25,7 @@ const R=runtime();
 const state=name=>(pre)=>R.json(`(()=>{fresh();${pre};const b={eh:e.hp,ph:p.hp,drawn:p.drawn,energy:p.energy};play(${JSON.stringify(name)});return {dealt:b.eh-e.hp,selfLoss:b.ph-p.hp,drawn:p.drawn-b.drawn,energyDelta:p.energy-b.energy,eShield:e.shield,eResist:e.resist,ePower:e.power,eSin:e.sin,pPower:p.power,pShield:p.shield,pSin:p.sin,rules:p.rules.map(x=>x.event+'/'+x.effect+'/'+x.n+'/'+x.target)};})()`);
 
 test('the file registers exactly 50 slayer cards with the agreed split',()=>{
- const info=R.json(`(()=>{const s=cards.filter(c=>c.edition==='slayer');const ids=s.map(c=>c.id);const count=k=>s.filter(c=>c.rarity===k).length;
+ const info=R.json(`(()=>{const s=cards.filter(c=>(c.edition==='slayer'&&c.id>=HP_END+50&&c.id<SLAYER_END));const ids=s.map(c=>c.id);const count=k=>s.filter(c=>c.rarity===k).length;
   const names=cards.map(c=>c.name);
   return {count:s.length,constant:typeof SLAYER_B_COUNT==='number'?SLAYER_B_COUNT:null,contiguous:ids.every((id,i)=>i===0||id===ids[i-1]+1),
    theme:[...new Set(s.map(c=>c.theme))],tagged:s.every(c=>c.tags.includes('slayer')&&c.tags.includes(c.theme)),
@@ -54,7 +53,7 @@ test('the file registers exactly 50 slayer cards with the agreed split',()=>{
 });
 
 test('every slayer card executes from both seats at full, 10 and 1 HP, with and without stress, without NaN/Infinity',()=>{
- const failures=R.json(`(()=>{const fails=[];const ids=cards.filter(c=>c.edition==='slayer').map(c=>c.id);
+ const failures=R.json(`(()=>{const fails=[];const ids=cards.filter(c=>(c.edition==='slayer'&&c.id>=HP_END+50&&c.id<SLAYER_END)).map(c=>c.id);
   const keys=['hp','max','shield','energy','power','armor','resist','sin','poison','heat','frost','debt','minions','cap'];
   for(const id of ids)for(const seat of ['player','enemy'])for(const level of ['full','ten','one'])for(const stress of [false,true]){
    const tag=cards[id].name+'/'+seat+'/'+level+(stress?'/stress':'');

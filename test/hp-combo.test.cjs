@@ -11,10 +11,8 @@ function runtime(){
  const ctx=vm.createContext({console,Date,Math,JSON,TextEncoder,TextDecoder,crypto:require('node:crypto').webcrypto,localStorage:storage});
  // initializeCatalog() still expects the pre-HP catalog size (persistence.js CATALOG_SIZE), so the
  // HP edition is loaded after it. Integration into persistence.js is done separately.
- const hpFile='cards-hp.js',rest=modules.filter(file=>file!==hpFile);
- for(const file of rest)vm.runInContext(fs.readFileSync(path.join(root,'src',file),'utf8'),ctx,{filename:file});
+  for(const file of modules)vm.runInContext(fs.readFileSync(path.join(root,'src',file),'utf8'),ctx,{filename:file});
  vm.runInContext('initializeCatalog();',ctx);
- vm.runInContext(fs.readFileSync(path.join(root,'src',hpFile),'utf8'),ctx,{filename:hpFile});
  vm.runInContext(`
  profile=freshProfile();
  function hpCid(name){const card=cards.find(c=>c.name===name);if(!card)throw Error('Unknown card '+name);return card.id;}
