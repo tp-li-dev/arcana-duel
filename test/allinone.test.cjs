@@ -15,7 +15,7 @@ test('40 all-in-one cards, 20 per faction, sitting between the apex edition and 
  assert.equal(rows.length,40);
  assert.equal(rows.filter(r=>r.theme==='slayer').length,20);assert.equal(rows.filter(r=>r.theme==='fiend').length,20);
  assert.ok(rows.every(r=>r.id>=run('APEX_END')&&r.id<run('AIO_END')&&r.cost<=5));
- assert.equal(run('CATALOG_SIZE'),run('LR_END'));assert.equal(run('cards.length'),run('CATALOG_SIZE'));
+ assert.equal(run('CATALOG_SIZE'),run('WAVE_END'));assert.equal(run('cards.length'),run('CATALOG_SIZE'));
  assert.equal(rows.filter(r=>r.rarity==='legend').length,4);
 });
 test('the edition is a gacha set and its cards are in the set',()=>{
