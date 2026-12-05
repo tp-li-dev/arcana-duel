@@ -79,3 +79,15 @@
 @media (max-width: 480px) { .pile-row { grid-template-columns: 30px 22px minmax(0,1fr) auto; }.pile-meta { display: none; } }
 /* Keep the use button clear of the screen edge when it is scrolled into view. */
 #play-card { scroll-margin-bottom: 16px; }
+
+/* UI audit fixes: legible disabled primaries, compact stat tiles, larger tap areas, readable fighter names. */
+.btn-primary:disabled { background: var(--panel-2); border-color: var(--line); color: var(--muted); box-shadow: none; opacity: .72; }
+.stat-tile { padding: 14px 18px; }.stat-tile>span { margin-bottom: 2px; }.stat-tile>strong { font-size: 26px; }
+.combatant h2 { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.35; overflow-wrap: anywhere; }
+.pile-counts-button { display: inline-flex; align-items: center; min-height: 36px; padding: 6px 10px; }
+.enemy-preview-button { min-height: 44px; }
+.deck-entry .remove-card { min-width: 44px; }
+.fighter-info::after { content: ""; position: absolute; inset: 0 -11px; }
+@media (max-width: 760px) {
+ .stat-tile { padding: 11px 14px; }.stat-tile>strong { font-size: 22px; }
+}
