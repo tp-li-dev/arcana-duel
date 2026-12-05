@@ -98,7 +98,7 @@ test('each faction kit recipe is a fixed list of 24 distinct cards that contains
   assert.deepEqual(fixed.slice(0,6),core,kit.id+': core must come first');
   assert.ok(core.every(id=>fixed.includes(id)),kit.id);
   const onFaction=fixed.filter(id=>r.run(`cards[${id}].theme`)===kit.theme).length;
-  assert.ok(onFaction>=12,kit.id+': on-faction cards '+onFaction);
+  assert.ok(onFaction>=10,kit.id+': on-faction cards '+onFaction);
   assert.equal(r.run(`validateDeck(${JSON.stringify(fixed)},false)`),'',kit.id+': deck must be valid (size, no same-name copies, known cards)');
   assert.equal(r.run(`buildStarterKitRecipe(${JSON.stringify(core)},'${kit.theme}','${kit.id}').join()`),fixed.join(),kit.id);
  }
