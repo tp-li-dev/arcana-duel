@@ -11,7 +11,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--check', action='store_true', help='Fail if committed outputs differ from sources')
 parser.add_argument('--package', action='store_true', help='Also create a deployable PWA zip in dist/')
 args = parser.parse_args()
-scripts = ['legacy-cards.js', 'engine.js', 'summons.js', 'cards-a.js', 'cards-b.js', 'cards-expansion.js', 'cards-confluence.js', 'cards-mana.js', 'cards-enabler.js', 'cards-hp.js', 'cards-slayer-a.js', 'cards-slayer-b.js', 'cards-fiend-a.js', 'cards-fiend-b.js', 'cards-enabler2.js', 'starter-kit-recipes.js','deck-building.js', 'deck-analysis.js', 'persistence.js', 'battle-save.js', 'enemies.js', 'draw-assist-data.js', 'draw-assist.js', 'challenge.js', 'difficulty.js', 'journey.js', 'inbox.js', 'strategy-ui.js', 'journey-ui.js', 'inbox-ui.js', 'tactics-ui.js', 'piles-ui.js', 'summon-ui.js', 'collection-ui.js', 'fx.js', 'challenge-ui.js', 'app.js']
+scripts = ['legacy-cards.js', 'engine.js', 'summons.js', 'cards-a.js', 'cards-b.js', 'cards-expansion.js', 'cards-confluence.js', 'cards-mana.js', 'cards-enabler.js', 'cards-hp.js', 'cards-slayer-a.js', 'cards-slayer-b.js', 'cards-fiend-a.js', 'cards-fiend-b.js', 'cards-enabler2.js', 'cards-apex.js', 'starter-kit-recipes.js','deck-building.js', 'deck-analysis.js', 'persistence.js', 'battle-save.js', 'enemies.js', 'draw-assist-data.js', 'draw-assist.js', 'challenge.js', 'difficulty.js', 'journey.js', 'inbox.js', 'strategy-ui.js', 'journey-ui.js', 'inbox-ui.js', 'tactics-ui.js', 'piles-ui.js', 'summon-ui.js', 'collection-ui.js', 'fx.js', 'challenge-ui.js', 'app.js']
 js = '\n\n'.join((src / name).read_text(encoding='utf-8') for name in scripts)
 
 def inline_script(text):
