@@ -918,7 +918,7 @@ html[data-fx="light"] .fx-reveal-card.is-in { animation-duration: .01s; }
         </div>
         <div id="friend-board" class="friend-board" hidden>
           <div class="friend-top"><span id="friend-round" class="round-badge">ROUND 01</span><strong id="friend-phase">待機中</strong><small id="friend-sync"></small></div>
-          <div class="friend-series"><span id="friend-series" role="status"></span><button type="button" id="friend-rematch" class="btn-primary" hidden>もう一戦</button></div>
+          <div class="friend-series"><span id="friend-series" role="status"></span><span class="friend-rematch-deck" id="friend-rematch-deck" hidden></span><button type="button" class="text-button" data-view="decks" id="friend-edit-deck">デッキを変える</button><button type="button" id="friend-rematch" class="btn-primary" hidden>もう一戦</button></div>
           <div class="friend-arena"><article class="panel friend-fighter"><h2>あなた</h2><div id="friend-me"></div></article><article class="panel friend-fighter"><h2>フレンド</h2><div id="friend-foe"></div></article></div>
           <div class="section-caption"><h2>YOUR HAND</h2><span>カードを選択して使用</span></div>
           <div id="friend-hand" class="friend-hand" role="group" aria-label="自分の手札"></div>
@@ -960,7 +960,7 @@ html[data-fx="light"] .fx-reveal-card.is-in { animation-duration: .01s; }
   <div id="sr-live" class="sr-only" role="status" aria-live="polite"></div>
   <noscript><div class="noscript-notice">このゲームを遊ぶには、ブラウザでJavaScriptを有効にしてください。</div></noscript>
   <script>
-const PVP_BUILD_ID = "df2bd98d54b76e7ae5af1d6cbb5cd697121e796326ef93c407355634d1d37981";
+const PVP_BUILD_ID = "298e26491ba6a0e3d26012e6d78c63fb50a9f154b90d844f86692a7252ba3fb1";
 
 const cards=[];function C(name,icon,cost,type,desc,fx,rarity='normal'){cards.push({id:cards.length,name,icon,cost,type,desc,fx,rarity,newCard:false})}
 const A='攻撃',D='防御',B='強化',S='スペル',X='特殊';
@@ -14358,8 +14358,8 @@ class FriendConnection{
    if(this.seat===0)this.send({kind:'ready',hash:friendHash(this.state)});
    this.active=true;this.status='接続中';
   }else if(m.kind==='rematch'){
-   if(Object.keys(m).sort().join(',')!=='kind'||!this.state||this.state.phase!=='done')throw Error('再戦の要求が不正です');
-   this.tally();this.theirRematch=true;this.startNext();
+   if(Object.keys(m).sort().join(',')!=='deck,divine,growth,kind'||!this.state||this.state.phase!=='done'||this.theirRematch||!friendDeckValid(m.deck)||!friendDivineValid(m.divine)||!friendGrowthValid(m.growth))throw Error('再戦の要求が不正です');
+   this.tally();this.remote={deck:[...m.deck],divine:m.divine&&[...m.divine],growth:m.growth};this.theirRematch=true;this.startNext();
   }else if(m.kind==='action'){
    if(!this.active||!this.state)throw Error('対戦開始前の操作です');
    const label=this.label(this.state,1-this.seat,m.action);
@@ -14372,9 +14372,13 @@ class FriendConnection{
  // 終了した対戦を連戦の通算成績に1回だけ数える。
  tally(){const s=this.state;if(!s||s.phase!=='done'||this.tallied)return;this.tallied=true;this.series.games++;if(s.winner==='player')this.series.wins[0]++;else if(s.winner==='enemy')this.series.wins[1]++;else this.series.draws++;}
  nextGame(){this.tallied=false;this.myRematch=false;this.theirRematch=false;this.active=false;this.history=[];}
- rematch(){
+ // 再戦の申し込み。デッキ・神域・育成補正は対戦ごとに選び直せる（省略すると前回のまま）。
+ rematch(options={}){
   if(this.closed||!this.state||this.state.phase!=='done'||this.pc.connectionState!=='connected'||this.myRematch)throw Error('再戦を申し込めません');
-  this.tally();this.myRematch=true;this.send({kind:'rematch'});this.status='フレンドの再戦を待っています';this.startNext();this.update();
+  const deck=options.deck??this.deck,divine=options.divine===undefined?this.divine:options.divine,growth=options.growth??this.growth;
+  if(!friendDeckValid(deck)||!friendDivineValid(divine)||!friendGrowthValid(growth))throw Error('再戦のデッキまたは設定が不正です');
+  this.deck=[...deck];this.divine=divine&&[...divine];this.growth=growth;
+  this.tally();this.myRematch=true;this.send({kind:'rematch',deck:this.deck,divine:this.divine,growth:this.growth});this.status='フレンドの再戦を待っています';this.startNext();this.update();
  }
  // ホストが双方の合意を確認したら、先攻後攻を入れ替えた新しい対戦を開始する。
  startNext(){
@@ -14421,7 +14425,7 @@ function friendRender(){
  friendElement('friend-lobby').hidden=!!state&&connected;
  friendElement('friend-board').hidden=!state;
  if(!state)return;
- {const sr=session.series,g=session.remote?.growth,note=session.growthPair()[0]?' · 育成補正あり（相手の適応 '+g.ratio+'%）':' · 育成補正なし';friendElement('friend-series').textContent='通算 '+sr.wins[session.seat?1:0]+'勝 '+sr.wins[session.seat?0:1]+'敗'+(sr.draws?' '+sr.draws+'分':'')+note;const done=state.phase==='done';friendElement('friend-rematch').hidden=!done;friendElement('friend-rematch').disabled=!connected||session.myRematch;friendElement('friend-rematch').textContent=session.myRematch?'フレンドの返事待ち':session.theirRematch?'もう一戦（相手が待っています）':'もう一戦';}
+ {const sr=session.series,g=session.remote?.growth,note=session.growthPair()[0]?' · 育成補正あり（相手の適応 '+g.ratio+'%）':' · 育成補正なし';friendElement('friend-series').textContent='通算 '+sr.wins[session.seat?1:0]+'勝 '+sr.wins[session.seat?0:1]+'敗'+(sr.draws?' '+sr.draws+'分':'')+note;const done=state.phase==='done';friendElement('friend-rematch').hidden=!done;friendElement('friend-rematch').disabled=!connected||session.myRematch;friendElement('friend-rematch-deck').hidden=!done;friendElement('friend-edit-deck').hidden=!done;friendElement('friend-rematch-deck').textContent='使用デッキ: '+(activeDeck()?.name||'未設定')+'（'+(activeDeck()?.cards?.length||0)+'枚）';friendElement('friend-rematch').textContent=session.myRematch?'フレンドの返事待ち':session.theirRematch?'もう一戦（相手が待っています）':'もう一戦';}
  if(friendSelection>=local.hand.length)friendSelection=-1;
  const finished=state.phase==='done',won=finished&&state.winner===(session.seat?'enemy':'player');
  friendElement('friend-phase').textContent=finished?(state.winner==='draw'?'引き分け':won?'勝利':'敗北'):myTurn?'あなたのターン':connected?'フレンドのターン':'接続中断';
@@ -14460,7 +14464,7 @@ function bindFriendUI(){
  friendElement('friend-close').addEventListener('click',()=>{if(friendSession?.active&&friendSession.state?.phase!=='done'&&!confirm('フレンド対戦を切断しますか？ 結果は保存されません。'))return;friendSession?.close();friendElement('friend-outgoing').value='';friendElement('friend-incoming').value='';friendRender();});
  friendElement('friend-growth-on').addEventListener('change',ev=>{friendSaveOptions({...friendOptions(),on:ev.target.checked});friendRender();});
  friendElement('friend-ratio').addEventListener('input',ev=>{friendSaveOptions({...friendOptions(),ratio:Math.max(0,Math.min(100,Math.round(Number(ev.target.value)/5)*5))});friendRender();});
- friendElement('friend-rematch').addEventListener('click',()=>{try{friendSession.rematch();friendSelection=-1;friendRender();}catch(err){friendStatus(err.message);}});
+ friendElement('friend-rematch').addEventListener('click',()=>{try{friendSession.rematch({deck:friendLocalDeck(),divine:friendLocalDivine(),growth:friendLocalGrowth()});friendSelection=-1;friendRender();}catch(err){friendStatus(err.message);}});
  friendElement('friend-hand').addEventListener('click',ev=>{const b=ev.target.closest('[data-friend-hand]');if(!b)return;friendSelection=Number(b.dataset.friendHand);friendRender();});
  const act=a=>{try{friendSession.act(a);if(['play','cycle','end'].includes(a.kind)){friendSelection=-1;friendRender();}return true;}catch(err){friendStatus(err.message);return false;}};
  for(const kind of ['hold','cycle'])friendElement('friend-'+kind).addEventListener('click',()=>act({kind,index:friendSelection}));
@@ -14538,6 +14542,7 @@ function hpFeedback(a,prefix){
 }
 function rematchPlan(){
  if(!battle||battle.phase!=='done'||battle.pvp)return null;
+ if(typeof getPendingReward==='function'&&getPendingReward())return null; // 報酬カードを選び終えてから再戦ボタンを出す
  if(battle.challenge&&typeof challengeMaxLevel==='function'){
   const level=challengeLevelNumber(battle.challenge.level),won=battle.winner==='player';
   const next=won&&level+1<=Math.min(CHALLENGE_LEVEL_MAX,ensureChallenge().best+1)?level+1:level;
@@ -14572,7 +14577,7 @@ function renderBattle(){renderRematchButton();renderDivineBoard();const idle=!ba
   result.innerHTML=`<strong>${label}</strong>`+(rewardError?`<span>${esc(rewardError)}</span><button type="button" class="btn-primary" data-action="retry-reward">報酬の保存を再試行</button>`:`<span>${battle.trial?'試運転完了 · 報酬なし':`星石 +${r.gems} · 欠片 +${r.dust||0} · XP +${r.xp} · 強化 +${r.points} Pt`+(typeof challengeResultText==='function'?challengeResultText(r):'')}</span>${getPendingReward()?'<button id="claim-battle-reward" type="button" data-action="claim-reward" class="btn-primary">報酬カードを選ぶ</button>':''}`);
  }
 
- renderStrategicControls();renderTacticsUI();renderHeader();typeof fxAfterBattleRender==='function'&&fxAfterBattleRender();autosaveBattle();
+ renderRematchButton(); renderStrategicControls();renderTacticsUI();renderHeader();typeof fxAfterBattleRender==='function'&&fxAfterBattleRender();autosaveBattle();
 }
 // Keep opponent composition stable while improving player presets.
 function buildOpponentDeck(theme,coreNames=[],count=30,ownedOnly=false,random=secureRandom,maxId=cards.length){count=clamp(count,20,40);const owned=ownedSet(),pool=cards.filter(c=>c.id<maxId&&(!ownedOnly||owned.has(c.id)));const ids=[],add=c=>{if(c&&!ids.includes(c.id)&&ids.length<count)ids.push(c.id);};

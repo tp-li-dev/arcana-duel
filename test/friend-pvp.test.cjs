@@ -122,3 +122,17 @@ test('series: rematch needs both sides, swaps who goes first, tallies each game 
  r.run('wireB.onmessage({data:JSON.stringify({kind:"rematch"})});');
  assert.equal(r.json('g.closed'),true,'a rematch request during a live game closes the connection');
 });
+
+test('rematch with a changed deck: each side may bring a new deck, both engines rebuild the same state, invalid decks are refused',()=>{
+ const r=setup();r.run(mockPair());
+ const other='Array.from({length:24},(_,i)=>i)';
+ r.run('(friendTurn(h.state)===0?h:g).act({kind:"resign"});pump();');
+ assert.throws(()=>r.run('h.rematch({deck:Array(20).fill(0)})'),/不正/);
+ assert.equal(r.json('h.myRematch'),false,'a refused rematch changes nothing');
+ r.run(`h.rematch({deck:${other}});pump();g.rematch({deck:BASE_DECK.slice(0,22)});pump();`);
+ assert.equal(r.json('h.active&&g.active&&friendHash(h.state)===friendHash(g.state)'),true);
+ assert.deepEqual(r.json('[h.deck.length,g.deck.length,h.remote.deck.length,g.remote.deck.length]'),[24,22,22,24]);
+ assert.equal(r.json('new Set([...h.state.p.deck,...h.state.p.hand,...h.state.p.discard]).size<=24&&h.state.e.deck.length+h.state.e.hand.length<=22'),true);
+ const bad=setup();bad.run(mockPair());bad.run('(friendTurn(h.state)===0?h:g).act({kind:"resign"});pump();wireB.onmessage({data:JSON.stringify({kind:"rematch",deck:[1,2,3],divine:null,growth:friendGrowthNone()})});');
+ assert.equal(bad.json('g.closed'),true,'a rematch carrying an invalid deck closes the connection');
+});

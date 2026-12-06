@@ -151,8 +151,8 @@ class FriendConnection{
    if(this.seat===0)this.send({kind:'ready',hash:friendHash(this.state)});
    this.active=true;this.status='接続中';
   }else if(m.kind==='rematch'){
-   if(Object.keys(m).sort().join(',')!=='kind'||!this.state||this.state.phase!=='done')throw Error('再戦の要求が不正です');
-   this.tally();this.theirRematch=true;this.startNext();
+   if(Object.keys(m).sort().join(',')!=='deck,divine,growth,kind'||!this.state||this.state.phase!=='done'||this.theirRematch||!friendDeckValid(m.deck)||!friendDivineValid(m.divine)||!friendGrowthValid(m.growth))throw Error('再戦の要求が不正です');
+   this.tally();this.remote={deck:[...m.deck],divine:m.divine&&[...m.divine],growth:m.growth};this.theirRematch=true;this.startNext();
   }else if(m.kind==='action'){
    if(!this.active||!this.state)throw Error('対戦開始前の操作です');
    const label=this.label(this.state,1-this.seat,m.action);
@@ -165,9 +165,13 @@ class FriendConnection{
  // 終了した対戦を連戦の通算成績に1回だけ数える。
  tally(){const s=this.state;if(!s||s.phase!=='done'||this.tallied)return;this.tallied=true;this.series.games++;if(s.winner==='player')this.series.wins[0]++;else if(s.winner==='enemy')this.series.wins[1]++;else this.series.draws++;}
  nextGame(){this.tallied=false;this.myRematch=false;this.theirRematch=false;this.active=false;this.history=[];}
- rematch(){
+ // 再戦の申し込み。デッキ・神域・育成補正は対戦ごとに選び直せる（省略すると前回のまま）。
+ rematch(options={}){
   if(this.closed||!this.state||this.state.phase!=='done'||this.pc.connectionState!=='connected'||this.myRematch)throw Error('再戦を申し込めません');
-  this.tally();this.myRematch=true;this.send({kind:'rematch'});this.status='フレンドの再戦を待っています';this.startNext();this.update();
+  const deck=options.deck??this.deck,divine=options.divine===undefined?this.divine:options.divine,growth=options.growth??this.growth;
+  if(!friendDeckValid(deck)||!friendDivineValid(divine)||!friendGrowthValid(growth))throw Error('再戦のデッキまたは設定が不正です');
+  this.deck=[...deck];this.divine=divine&&[...divine];this.growth=growth;
+  this.tally();this.myRematch=true;this.send({kind:'rematch',deck:this.deck,divine:this.divine,growth:this.growth});this.status='フレンドの再戦を待っています';this.startNext();this.update();
  }
  // ホストが双方の合意を確認したら、先攻後攻を入れ替えた新しい対戦を開始する。
  startNext(){

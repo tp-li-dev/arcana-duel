@@ -26,7 +26,7 @@ function friendRender(){
  friendElement('friend-lobby').hidden=!!state&&connected;
  friendElement('friend-board').hidden=!state;
  if(!state)return;
- {const sr=session.series,g=session.remote?.growth,note=session.growthPair()[0]?' · 育成補正あり（相手の適応 '+g.ratio+'%）':' · 育成補正なし';friendElement('friend-series').textContent='通算 '+sr.wins[session.seat?1:0]+'勝 '+sr.wins[session.seat?0:1]+'敗'+(sr.draws?' '+sr.draws+'分':'')+note;const done=state.phase==='done';friendElement('friend-rematch').hidden=!done;friendElement('friend-rematch').disabled=!connected||session.myRematch;friendElement('friend-rematch').textContent=session.myRematch?'フレンドの返事待ち':session.theirRematch?'もう一戦（相手が待っています）':'もう一戦';}
+ {const sr=session.series,g=session.remote?.growth,note=session.growthPair()[0]?' · 育成補正あり（相手の適応 '+g.ratio+'%）':' · 育成補正なし';friendElement('friend-series').textContent='通算 '+sr.wins[session.seat?1:0]+'勝 '+sr.wins[session.seat?0:1]+'敗'+(sr.draws?' '+sr.draws+'分':'')+note;const done=state.phase==='done';friendElement('friend-rematch').hidden=!done;friendElement('friend-rematch').disabled=!connected||session.myRematch;friendElement('friend-rematch-deck').hidden=!done;friendElement('friend-edit-deck').hidden=!done;friendElement('friend-rematch-deck').textContent='使用デッキ: '+(activeDeck()?.name||'未設定')+'（'+(activeDeck()?.cards?.length||0)+'枚）';friendElement('friend-rematch').textContent=session.myRematch?'フレンドの返事待ち':session.theirRematch?'もう一戦（相手が待っています）':'もう一戦';}
  if(friendSelection>=local.hand.length)friendSelection=-1;
  const finished=state.phase==='done',won=finished&&state.winner===(session.seat?'enemy':'player');
  friendElement('friend-phase').textContent=finished?(state.winner==='draw'?'引き分け':won?'勝利':'敗北'):myTurn?'あなたのターン':connected?'フレンドのターン':'接続中断';
@@ -65,7 +65,7 @@ function bindFriendUI(){
  friendElement('friend-close').addEventListener('click',()=>{if(friendSession?.active&&friendSession.state?.phase!=='done'&&!confirm('フレンド対戦を切断しますか？ 結果は保存されません。'))return;friendSession?.close();friendElement('friend-outgoing').value='';friendElement('friend-incoming').value='';friendRender();});
  friendElement('friend-growth-on').addEventListener('change',ev=>{friendSaveOptions({...friendOptions(),on:ev.target.checked});friendRender();});
  friendElement('friend-ratio').addEventListener('input',ev=>{friendSaveOptions({...friendOptions(),ratio:Math.max(0,Math.min(100,Math.round(Number(ev.target.value)/5)*5))});friendRender();});
- friendElement('friend-rematch').addEventListener('click',()=>{try{friendSession.rematch();friendSelection=-1;friendRender();}catch(err){friendStatus(err.message);}});
+ friendElement('friend-rematch').addEventListener('click',()=>{try{friendSession.rematch({deck:friendLocalDeck(),divine:friendLocalDivine(),growth:friendLocalGrowth()});friendSelection=-1;friendRender();}catch(err){friendStatus(err.message);}});
  friendElement('friend-hand').addEventListener('click',ev=>{const b=ev.target.closest('[data-friend-hand]');if(!b)return;friendSelection=Number(b.dataset.friendHand);friendRender();});
  const act=a=>{try{friendSession.act(a);if(['play','cycle','end'].includes(a.kind)){friendSelection=-1;friendRender();}return true;}catch(err){friendStatus(err.message);return false;}};
  for(const kind of ['hold','cycle'])friendElement('friend-'+kind).addEventListener('click',()=>act({kind,index:friendSelection}));

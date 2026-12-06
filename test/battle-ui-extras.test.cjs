@@ -14,8 +14,8 @@ function grab(name){
  return app.slice(start,i+1);
 }
 function sandbox(extra={}){
- const ctx=vm.createContext({CHALLENGE_LEVEL_MAX:1000,challengeMaxLevel:()=>1,challengeLevelNumber:v=>Math.max(1,Math.floor(Number(v))||1),ensureChallenge:()=>({best:5}),battle:null,...extra});
- vm.runInContext([grab('upkeepPreview'),grab('rematchPlan')].join('\n')+';this.api={upkeepPreview,rematchPlan,setBattle:b=>{battle=b;}};',ctx);
+ var ctx=vm.createContext({CHALLENGE_LEVEL_MAX:1000,challengeMaxLevel:()=>1,challengeLevelNumber:v=>Math.max(1,Math.floor(Number(v))||1),ensureChallenge:()=>({best:5}),battle:null,pending:null,getPendingReward:()=>ctx.pending,...extra});
+ vm.runInContext([grab('upkeepPreview'),grab('rematchPlan')].join('\n')+';this.api={upkeepPreview,rematchPlan,setBattle:b=>{battle=b;},setPending:v=>{pending=v;}};',ctx);
  return ctx.api;
 }
 test('upkeep preview sums the damage that is certain at the start of the next own turn',()=>{
@@ -39,6 +39,13 @@ test('rematch button: none while playing, trial or friend duel; normal wins and 
  s.setBattle({phase:'done',winner:'player',challenge:{level:3}});assert.equal(s.rematchPlan().level,4);
  s.setBattle({phase:'done',winner:'enemy',challenge:{level:3}});assert.equal(s.rematchPlan().level,3);
  s.setBattle({phase:'done',winner:'player',challenge:{level:6}});assert.equal(s.rematchPlan().level,6,'cannot pass best+1');
+});
+test('the rematch button waits until the reward card has been chosen',()=>{
+ const s=sandbox();
+ s.setBattle({phase:'done',winner:'player'});
+ s.setPending({offers:[1,2,3]});assert.equal(s.rematchPlan(),null);
+ s.setPending(null);assert.ok(s.rematchPlan());
+ s.setBattle({phase:'done',winner:'player',challenge:{level:2}});s.setPending({offers:[1]});assert.equal(s.rematchPlan(),null);
 });
 test('the button sits over the VS mark without taking a grid slot, and the status strip is tappable',()=>{
  const shell=fs.readFileSync(path.join(root,'src/shell.html'),'utf8'),css=fs.readFileSync(path.join(root,'src/styles.css'),'utf8');
