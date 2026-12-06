@@ -27,14 +27,22 @@ function renderGacha(){
  refreshSummonThemes();
  $('gacha-pity').innerHTML=`<span>UR保証まで <strong>${ECONOMY.urPity-profile.pity}</strong> 回</span>${cards.some(c=>c.rarity==='mythic')?`<span>LR保証まで <strong>${ECONOMY.lrPity-(profile.lrPity||0)}</strong> 回</span>`:''}<span>所持 <strong>${profile.owned.length.toLocaleString()}</strong> / ${cards.length.toLocaleString()}</span>`;
  for(const [key,count] of [['one',1],['ten',10],['hundred',100]]){const price=gachaPrice(count);$('pull-'+key).disabled=pullBusy||profile.gems<price;$('pull-'+key).setAttribute('aria-busy',String(pullBusy));$('gacha-cost-'+key).textContent=price.toLocaleString()+' 星石'+(count===10?' · SR以上保証':count===100?' · 10枚ごとにSR以上':'');}
+ {const input=$('pull-count'),want=pullCountInput(),all=gachaMaxAffordable(profile.gems);
+  const set=(id,count,label)=>{const btn=$(id),cost=$('gacha-cost-'+id.slice(5));if(!btn||!cost)return;const ok=count>=1&&count<=GACHA_MAX_COUNT,price=ok?gachaPrice(count):0;btn.disabled=pullBusy||!ok||profile.gems<price;cost.textContent=ok?count.toLocaleString()+'回 · '+price.toLocaleString()+' 星石':label;};
+  set('pull-custom',want,'1〜'+GACHA_MAX_COUNT.toLocaleString()+'回');set('pull-thousand',1000,'');
+  const allBtn=$('pull-all');if(allBtn){allBtn.disabled=pullBusy||all<1;$('gacha-cost-all').textContent=all<1?'星石が足りません':all.toLocaleString()+'回 · '+gachaPrice(all).toLocaleString()+' 星石'+(all>=GACHA_MAX_COUNT?'（上限）':'');}
+  if(input&&input.max!==String(GACHA_MAX_COUNT))input.max=String(GACHA_MAX_COUNT);}
  if(!lastPulls.length)lastPulls=profile.history.slice(-(profile.latestPullCount||10));
  renderPullResults();
 }
+function pullCountInput(){const n=Number($('pull-count')?.value);return Number.isSafeInteger(n)?n:0;}
 function requestPull(count){
- if(pullBusy)return;if(count!==100){pull(count);return;}
+ if(pullBusy)return;
+ if(!Number.isSafeInteger(count)||count<1||count>GACHA_MAX_COUNT){toast('回数は1〜'+GACHA_MAX_COUNT.toLocaleString()+'回で指定してください');return;}
+ if(count<=10){pull(count);return;}
  const price=gachaPrice(count);if(profile.gems<price){toast('星石が足りません');return;}
  const theme=$('gacha-banner').value,set=$('gacha-set').value,themeName=THEMES[theme]?.name||'全系統',setName=gachaSetOptions().find(option=>option.id===set)?.name||'すべて';
- modal('100回まとめて召喚',`<div class="pull-confirm"><p><strong>${price.toLocaleString()} 星石</strong>を使います。</p><p class="muted">${esc(themeName)} · ${esc(setName)}</p><p>所持 ${profile.gems.toLocaleString()} → <strong>${(profile.gems-price).toLocaleString()} 星石</strong></p><p class="muted">10枚ごとにSR以上1枚。UR保証のカウントも100枚を通して引き継ぎます。</p></div>`,[{label:'戻る'},{label:'100回召喚する',primary:true,run:()=>{if(price!==gachaPrice(count)||theme!==$('gacha-banner').value||set!==$('gacha-set').value){toast('召喚条件が更新されました。内容を確認してください');requestPull(count);return;}pull(count);}}]);
+ modal(count.toLocaleString()+'回まとめて召喚',`<div class="pull-confirm"><p><strong>${count.toLocaleString()}回 · ${price.toLocaleString()} 星石</strong>を使います。</p><p class="muted">${esc(themeName)} · ${esc(setName)}</p><p>所持 ${profile.gems.toLocaleString()} → <strong>${(profile.gems-price).toLocaleString()} 星石</strong></p><p class="muted">10枚ごとにSR以上1枚。UR・LR保証のカウントも通して引き継ぎます。${count>100?'大量召喚は演出なしで、結果は一覧と要約で確認できます。':''}</p></div>`,[{label:'戻る'},{label:count.toLocaleString()+'回召喚する',primary:true,run:()=>{if(price!==gachaPrice(count)||theme!==$('gacha-banner').value||set!==$('gacha-set').value){toast('召喚条件が更新されました。内容を確認してください');requestPull(count);return;}pull(count);}}]);
 }
 async function pull(count){
  if(pullBusy)return;pullBusy=true;renderGacha();
@@ -52,4 +60,4 @@ function refreshSummonThemes(notifyChange=false){
  selector.value=previous==='all'||present.has(previous)?previous:'all';
  if(notifyChange&&previous!==selector.value)toast('この収録セットの全系統に切り替えました');
 }
-function bindSummonUI(){for(const [key,count] of [['one',1],['ten',10],['hundred',100]])$('pull-'+key).addEventListener('click',()=>requestPull(count));$('gacha-set').addEventListener('change',()=>refreshSummonThemes(true));}
+function bindSummonUI(){for(const [key,count] of [['one',1],['ten',10],['hundred',100]])$('pull-'+key).addEventListener('click',()=>requestPull(count));$('pull-thousand')?.addEventListener('click',()=>requestPull(1000));$('pull-custom')?.addEventListener('click',()=>requestPull(pullCountInput()));$('pull-all')?.addEventListener('click',()=>requestPull(gachaMaxAffordable(profile.gems)));$('pull-count')?.addEventListener('input',()=>renderGacha());$('gacha-set').addEventListener('change',()=>refreshSummonThemes(true));}

@@ -512,6 +512,15 @@ button.status-chip{font:inherit;font-size:11px;line-height:1.5;cursor:pointer}
 .friend-status-chips span.friend-bad{background:var(--rose-tint);color:var(--rose);font-weight:700}
 .status-strip{flex-wrap:wrap;height:auto;min-height:35px;max-height:104px;overflow:hidden;row-gap:4px}
 
+.pull-custom{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:8px 0}.pull-custom label{display:grid;gap:3px;font-size:.85rem}.pull-custom input{width:7.5em;padding:8px;font:inherit}.pull-custom button{flex:1 1 150px}
+
+/* 育成のサブタブ: 長い画面をスクロールせず一瞬で切り替える */
+.growth-tabs{position:sticky;top:var(--header-offset);z-index:12;display:flex;gap:6px;overflow-x:auto;padding:8px 0;margin:0 0 10px;background:var(--bg);scrollbar-width:none}
+.growth-tabs::-webkit-scrollbar{display:none}
+.growth-tabs button{flex:1 0 auto;padding:9px 14px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--muted);font:inherit;font-size:.9rem;cursor:pointer;white-space:nowrap}
+.growth-tabs button.is-active{background:var(--gold-tint,rgba(200,160,80,.2));border-color:var(--gold);color:var(--gold);font-weight:700}
+[data-gtab][hidden]{display:none!important}
+
 /* Battle controls keep the same footprint as cards enter and leave the hand. */
 .tactics-tools { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 2px 0 8px; }
 .tactics-layout { display: flex; flex: 0 0 auto; padding: 3px; gap: 2px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel-2); }
@@ -870,6 +879,12 @@ html[data-fx="light"] .fx-reveal-card.is-in { animation-duration: .01s; }
           <div class="summon-art" aria-hidden="true"><div class="summon-orbit orbit-one"></div><div class="summon-orbit orbit-two"></div><div class="summon-card back-card"></div><div class="summon-card front-card"><div class="tarot-corner">✦</div><div class="tarot-seal"><svg><use href="#i-star"/></svg></div><span>ARCANA</span><div class="tarot-corner bottom">✦</div></div><span class="floating-star star-one">✧</span><span class="floating-star star-two">✦</span><span class="floating-star star-three">✧</span></div>
         </div>
         <div class="summon-controls"><button id="pull-one" class="btn-secondary" type="button"><span>1 回召喚</span><small id="gacha-cost-one">50 星石</small></button><button id="pull-ten" class="btn-primary" type="button"><span>10 回召喚</span><small id="gacha-cost-ten">400 星石 · SR以上保証</small></button><button id="pull-hundred" class="btn-primary pull-hundred" type="button" aria-haspopup="dialog"><span>100 回召喚 <b>✦</b></span><small id="gacha-cost-hundred">4,000 星石 · 10枚ごとにSR以上</small></button></div>
+        <div class="pull-custom" aria-label="まとめて召喚">
+          <label for="pull-count">回数 <input id="pull-count" type="number" inputmode="numeric" min="1" max="10000" step="1" value="1000"></label>
+          <button id="pull-custom" class="btn-secondary" type="button" aria-haspopup="dialog"><span>指定回数を召喚</span><small id="gacha-cost-custom"></small></button>
+          <button id="pull-thousand" class="btn-secondary" type="button" aria-haspopup="dialog"><span>1000 回召喚</span><small id="gacha-cost-thousand"></small></button>
+          <button id="pull-all" class="btn-primary" type="button" aria-haspopup="dialog"><span>全部引く</span><small id="gacha-cost-all"></small></button>
+        </div>
         <details id="gacha-rates" class="details-panel"><summary><span>排出率・保証・重複カードについて</span><span class="details-chevron">⌄</span></summary><div id="gacha-rates-body" class="details-content rates-content"><p>3,984種類が召喚対象です。以前の112種類は最初から所持しています。星石はゲーム内通貨のみです。</p><table><caption>基本確率（保証分は除く）</caption><thead><tr><th>レア度</th><th>確率</th><th>重複時の欠片</th><th>作成に必要な欠片</th></tr></thead><tbody><tr><td>N</td><td>40%</td><td>10</td><td>30</td></tr><tr><td>R</td><td>30%</td><td>25</td><td>60</td></tr><tr><td>SR</td><td>22%</td><td>60</td><td>120</td></tr><tr><td>UR</td><td>8%</td><td>150</td><td>300</td></tr></tbody></table><p><strong>10回召喚：</strong>SR以上を1枚以上保証。9枚目までにSR以上が出なかった場合、最後の1枚をSR以上にします。</p><p><strong>100回召喚：</strong>10回召喚10セット分の価格。10枚ごとにSR以上1枚を保証し、UR保証は100枚を通して引き継ぎます。まとめて引くことで確率が上がることはありません。</p><p><strong>20回保証：</strong>URを引いてから最大20回でUR保証。URを引くと回数をリセットし、召喚テーマを変えても引き継ぎます。通常枠も保証枠も、同じレア度・収録セットの未所持を優先します。選択テーマの候補が尽きた場合は、同じ収録セットの他テーマの未所持から選びます。</p><p><strong>テーマ選択：</strong>レア度抽選後、70%で選択テーマのカード、30%で全テーマから抽選します。全テーマの枠にも選択テーマが含まれるため、未所持候補がある間は、実際の選択テーマ排出は70%以上です。</p><p>そのレア度・収録セットを揃えた後の重複カードは欠片に変わります。未所持カードは図鑑で選んで、欠片から直接作成できます。</p></div></details>
         <div class="section-caption"><h2>SUMMON RESULTS</h2><span>新しいカードがここに現れます</span></div>
         <div id="gacha-summary" class="gacha-summary" aria-live="polite" hidden></div>
@@ -930,12 +945,13 @@ html[data-fx="light"] .fx-reveal-card.is-in { animation-duration: .01s; }
 
       <section id="view-growth" class="view" aria-labelledby="growth-heading" hidden>
         <div class="view-heading"><div><p class="eyebrow">THE AWAKENING</p><h1 id="growth-heading">術師の覚醒</h1></div><p class="heading-note">積み重ねた戦いが、次の力になる。</p></div>
-        <div id="growth-stats" class="growth-stats"></div>
-        <div class="section-caption"><h2>PERMANENT UPGRADES</h2><span>強化は次の対戦から</span></div>
-        <p id="growth-note" class="growth-note">強化の上限なし · 1 Pt＝1段階 · 勝利5 Pt／節目10 Pt／敗北2 Pt</p>
-        <div id="growth-upgrades" class="growth-upgrades"></div>
-        <div class="panel fx-panel" id="fx-panel"></div>
-        <section class="journey-hub" aria-labelledby="journey-heading">
+        <div class="growth-tabs" id="growth-tabs" role="tablist" aria-label="育成のメニュー"><button type="button" role="tab" data-growth-tab="upgrade" aria-selected="true">強化</button><button type="button" role="tab" data-growth-tab="journey" aria-selected="false">ミッション</button><button type="button" role="tab" data-growth-tab="settings" aria-selected="false">演出</button><button type="button" role="tab" data-growth-tab="data" aria-selected="false">データ</button></div>
+        <div id="growth-stats" class="growth-stats" data-gtab="upgrade"></div>
+        <div class="section-caption" data-gtab="upgrade"><h2>PERMANENT UPGRADES</h2><span>強化は次の対戦から</span></div>
+        <p id="growth-note" class="growth-note" data-gtab="upgrade">強化の上限なし · 1 Pt＝1段階 · 勝利5 Pt／節目10 Pt／敗北2 Pt</p>
+        <div id="growth-upgrades" class="growth-upgrades" data-gtab="upgrade"></div>
+        <div class="panel fx-panel" id="fx-panel" data-gtab="settings"></div>
+        <section class="journey-hub" aria-labelledby="journey-heading" data-gtab="journey">
           <div class="journey-heading"><div><p class="eyebrow">DAILY JOURNEY</p><h2 id="journey-heading">日々の挑戦</h2></div><button id="journey-claim-all" class="btn-secondary" type="button" data-journey-action="claim-all" disabled>まとめて受け取る</button></div>
           <div id="journey-login" class="journey-login panel"></div>
           <div class="journey-tasks panel">
@@ -950,8 +966,8 @@ html[data-fx="light"] .fx-reveal-card.is-in { animation-duration: .01s; }
           </div>
           <details id="journey-loadout" class="details-panel journey-loadout"><summary><span>称号と加護</span><span id="journey-loadout-summary" class="journey-loadout-summary">未装備</span><span class="details-chevron" aria-hidden="true">⌄</span></summary><div class="details-content"><p class="journey-equipment-note">称号と加護をそれぞれ1つ装備。加護は次の対戦から有効です。</p><div class="journey-equipment-grid"><div class="journey-equipment"><label>称号<select id="journey-title-select" aria-describedby="journey-title-preview"><option value="">称号なし</option></select></label><p id="journey-title-preview" class="journey-equipment-preview"></p><button type="button" class="btn-secondary" id="journey-equip-title" data-journey-action="equip-title">称号を装備</button></div><div class="journey-equipment"><label>加護<select id="journey-blessing-select" aria-describedby="journey-blessing-preview"><option value="">加護なし</option></select></label><p id="journey-blessing-preview" class="journey-equipment-preview"></p><button type="button" class="btn-secondary" id="journey-equip-blessing" data-journey-action="equip-blessing">加護を装備</button></div></div></div></details>
         </section>
-        <div class="panel save-panel"><div><p class="eyebrow">YOUR JOURNEY</p><h2>データの引き継ぎ</h2><p>別の端末でも、集めたカードと育成を続けられます。</p></div><div class="save-actions"><button id="export-save" class="btn-secondary" type="button">セーブを書き出す</button><button id="import-save" class="btn-secondary" type="button">セーブを読み込む</button><input id="import-file" type="file" accept="application/json,.json" hidden></div></div>
-      <div class="panel" id="pwa-panel"><h2>アプリとして使う</h2><p id="pwa-status" role="status">オフライン機能を確認中…</p><div class="pwa-actions"><button id="pwa-install" class="btn-primary" type="button">ホーム画面に追加</button><button id="pwa-update" class="btn-secondary" type="button" hidden>更新版を適用</button></div><p id="pwa-help" hidden>iPhone / iPad：Safariの共有メニューから「ホーム画面に追加」。Android / PC：ブラウザのメニューからアプリをインストール。</p></div></section>
+        <div class="panel save-panel" data-gtab="data"><div><p class="eyebrow">YOUR JOURNEY</p><h2>データの引き継ぎ</h2><p>別の端末でも、集めたカードと育成を続けられます。</p></div><div class="save-actions"><button id="export-save" class="btn-secondary" type="button">セーブを書き出す</button><button id="import-save" class="btn-secondary" type="button">セーブを読み込む</button><input id="import-file" type="file" accept="application/json,.json" hidden></div></div>
+      <div class="panel" id="pwa-panel" data-gtab="data"><h2>アプリとして使う</h2><p id="pwa-status" role="status">オフライン機能を確認中…</p><div class="pwa-actions"><button id="pwa-install" class="btn-primary" type="button">ホーム画面に追加</button><button id="pwa-update" class="btn-secondary" type="button" hidden>更新版を適用</button></div><p id="pwa-help" hidden>iPhone / iPad：Safariの共有メニューから「ホーム画面に追加」。Android / PC：ブラウザのメニューからアプリをインストール。</p></div></section>
     </main>
   </div>
 
@@ -960,7 +976,7 @@ html[data-fx="light"] .fx-reveal-card.is-in { animation-duration: .01s; }
   <div id="sr-live" class="sr-only" role="status" aria-live="polite"></div>
   <noscript><div class="noscript-notice">このゲームを遊ぶには、ブラウザでJavaScriptを有効にしてください。</div></noscript>
   <script>
-const PVP_BUILD_ID = "492bc08ca1c627e3ec37bc79d4118cd385fb53699f2464f1cb03448b1ce38cab";
+const PVP_BUILD_ID = "9e2cc72735f47fa01e48b87aa3aab18a6bbcef61f12140937e3c3f8b305deacf";
 
 const cards=[];function C(name,icon,cost,type,desc,fx,rarity='normal'){cards.push({id:cards.length,name,icon,cost,type,desc,fx,rarity,newCard:false})}
 const A='攻撃',D='防御',B='強化',S='スペル',X='特殊';
@@ -12165,7 +12181,7 @@ function validateProfile(raw,legacy=false){if(!raw||typeof raw!=='object'||Array
  if(!out.decks.length)out.decks=freshProfile().decks;
  out.activeDeck=out.decks.some(d=>d.id===raw.activeDeck)?raw.activeDeck:out.decks[0].id;
  out.history=Array.isArray(raw.history)?raw.history.slice(-GACHA_HISTORY_LIMIT).filter(v=>v&&Number.isInteger(v.id)&&cards[v.id]).map(v=>({id:v.id,isNew:!!v.isNew,dust:clamp(v.dust),rarity:cards[v.id].rarity})):[];
- out.latestPullCount=[1,10,100].includes(raw.latestPullCount)&&raw.latestPullCount<=out.history.length?raw.latestPullCount:0;
+ out.latestPullCount=Number.isSafeInteger(raw.latestPullCount)&&raw.latestPullCount>=1&&raw.latestPullCount<=GACHA_HISTORY_LIMIT&&raw.latestPullCount<=out.history.length?raw.latestPullCount:0;
  out.settings={speed:raw.settings&&[180,450,750].includes(raw.settings.speed)?raw.settings.speed:450,theme:['auto','light','dark'].includes(raw.settings?.theme)?raw.settings.theme:'auto',handLayout:['fan','grid'].includes(raw.settings?.handLayout)?raw.settings.handLayout:'fan',confirmEndTurn:typeof raw.settings?.confirmEndTurn==='boolean'?raw.settings.confirmEndTurn:true,collectionLayout:['cards','compact'].includes(raw.settings?.collectionLayout)?raw.settings.collectionLayout:'cards'};
  const kits=starterKitPresets();out.claimedKits=Array.isArray(raw.claimedKits)?[...new Set(raw.claimedKits.filter(id=>kits.some(preset=>starterKitId(preset)===id)))].slice(0,kits.length):[];
  out.kitRevisions=Object.fromEntries(out.claimedKits.filter(id=>raw.kitRevisions?.[id]===starterKitRevision(id)).map(id=>[id,starterKitRevision(id)]));
@@ -12189,7 +12205,12 @@ function isOwned(id){return profile.owned.includes(id);}
 function activeDeck(){return profile.decks.find(d=>d.id===profile.activeDeck)||profile.decks[0];}
 function validateDeck(ids,requireOwned=true){if(ids.length<20||ids.length>40)return 'デッキは20〜40枚にしてください';if(new Set(ids).size!==ids.length)return '同名カードは1枚までです';if(ids.some(id=>!Number.isInteger(id)||!cards[id]))return '不明なカードが含まれています';if(requireOwned&&ids.some(id=>!isOwned(id)))return '未所持カードが含まれています。試運転で試せます';return '';}
 function acquisitionRandom(random){if(typeof random!=='function')throw Error('抽選の設定が不正です');const n=random();if(!Number.isFinite(n)||n<0||n>=1)throw Error('抽選の値が不正です');return n;}
-function gachaPrice(count){if(![1,10,100].includes(count))throw Error('引く回数が不正です');return count===1?ECONOMY.singleCost:ECONOMY.tenCost*(count/10);}
+// 任意回数: 10回ごとに10連価格、端数は1回価格（1/10/100回の価格は従来どおり）。1回の操作は最大 GACHA_MAX_COUNT 回
+// （処理時間と結果表示の上限。長期的な所持数の上限ではなく、何度でも続けて引ける）。
+const GACHA_MAX_COUNT=10000;
+function gachaPrice(count){if(!Number.isSafeInteger(count)||count<1||count>GACHA_MAX_COUNT)throw Error('引く回数が不正です（1〜'+GACHA_MAX_COUNT.toLocaleString()+'回）');return Math.floor(count/10)*ECONOMY.tenCost+(count%10)*ECONOMY.singleCost;}
+// いまの星石で引ける最大回数（上限 GACHA_MAX_COUNT）。0 なら1回も引けない。
+function gachaMaxAffordable(gems){const g=Math.max(0,Math.floor(Number(gems)||0));let n=Math.min(GACHA_MAX_COUNT,ECONOMY.tenCost>0?Math.floor(g/ECONOMY.tenCost)*10+9:GACHA_MAX_COUNT);while(n>0&&gachaPrice(n)>g)n--;return n;}
 function gachaSetIncludes(card,set){const id=card?.id;if(!Number.isInteger(id)||id<112||id>=cards.length)return false;return set==='all'||set==='original'&&id<400||set==='expansion'&&id>=400&&id<BASE_CATALOG_SIZE||set==='confluence'&&id>=BASE_CATALOG_SIZE&&id<CONFLUENCE_END||set==='mana'&&id>=CONFLUENCE_END&&id<MANA_END||LATE_EDITIONS.some(ed=>set===ed.key&&id>=ed.from&&id<ed.to);}
 function gachaSetOptions(){const counts={all:0,original:0,expansion:0,confluence:0,mana:0};for(const ed of LATE_EDITIONS)counts[ed.key]=0;for(const card of cards){if(card.id<112)continue;counts.all++;if(card.id>=MANA_END&&card.id<ENABLER_END)continue;if(card.id<MANA_END){counts[card.id<400?'original':card.id<BASE_CATALOG_SIZE?'expansion':card.id<CONFLUENCE_END?'confluence':'mana']++;continue;}const ed=LATE_EDITIONS.find(x=>card.id>=x.from&&card.id<x.to);if(ed)counts[ed.key]++;}const names={all:'すべて',original:'旧作',expansion:'拡張',confluence:'共鳴篇',mana:'魔力解放篇'};for(const ed of LATE_EDITIONS)names[ed.key]=ed.name;return GACHA_SET_KEYS.map(id=>({id,name:names[id]+' '+counts[id].toLocaleString()+'種類',count:counts[id],available:counts[id]>0}));}
 function createGachaPools(set,banner,owned){
@@ -12208,7 +12229,7 @@ function gachaDraw(count,banner='all',random=secureRandom,set='all'){
  const selected=pool[Math.floor(acquisitionRandom(random)*pool.length)],isNew=!owned.has(selected.id),dust=isNew?0:RARITIES[rarity].dust;
  if(isNew){owned.add(selected.id);removeGachaCandidate(candidates.missing,selected.id);removeGachaCandidate(candidates.focusMissing,selected.id);}dustGain+=dust;
  if(rarity==='legend'||rarity==='mythic')pity=0;if(rarity==='mythic')lrPity=0;if(['epic','legend','mythic'].includes(rarity))high=true;result.push({id:selected.id,isNew,dust,rarity});}
- return profileTransaction(()=>{profile.gems-=price;profile.owned=[...owned];profile.dust=clamp(profile.dust+dustGain,0,1e9);profile.pity=pity;profile.lrPity=lrPity;profile.totalPulls=clamp(profile.totalPulls+count,0,1e9);profile.history=[...profile.history,...result].slice(-GACHA_HISTORY_LIMIT);profile.latestPullCount=count;return result;});
+ return profileTransaction(()=>{profile.gems-=price;profile.owned=[...owned];profile.dust=clamp(profile.dust+dustGain,0,1e9);profile.pity=pity;profile.lrPity=lrPity;profile.totalPulls=clamp(profile.totalPulls+count,0,1e9);profile.history=[...profile.history,...result].slice(-GACHA_HISTORY_LIMIT);profile.latestPullCount=Math.min(count,GACHA_HISTORY_LIMIT);return result;});
 }
 function craftCard(id){const c=cards[id];if(!Number.isInteger(id)||!c||isOwned(id))throw Error('このカードはすでに所持しているか、見つかりません');const price=RARITIES[c.rarity].craft;if(profile.dust<price)throw Error('創造の欠片が足りません');return profileTransaction(()=>{profile.dust-=price;profile.owned.push(id);return c;});}
 function craftDeckCards(ids){if(!Array.isArray(ids)||ids.length<1||ids.length>40||new Set(ids).size!==ids.length||ids.some(id=>!Number.isInteger(id)||!cards[id]))throw Error('作成するデッキのカードを確認してください');const missing=ids.filter(id=>!isOwned(id));if(!missing.length)throw Error('このデッキのカードはすべて所持しています');const dustSpent=missing.reduce((sum,id)=>sum+RARITIES[cards[id].rarity].craft,0);if(profile.dust<dustSpent)throw Error('創造の欠片が足りません。必要 '+dustSpent+' 欠片');return profileTransaction(()=>{profile.dust-=dustSpent;profile.owned.push(...missing);return {ids:missing,count:missing.length,dustSpent};});}
@@ -13712,14 +13733,22 @@ function renderGacha(){
  refreshSummonThemes();
  $('gacha-pity').innerHTML=`<span>UR保証まで <strong>${ECONOMY.urPity-profile.pity}</strong> 回</span>${cards.some(c=>c.rarity==='mythic')?`<span>LR保証まで <strong>${ECONOMY.lrPity-(profile.lrPity||0)}</strong> 回</span>`:''}<span>所持 <strong>${profile.owned.length.toLocaleString()}</strong> / ${cards.length.toLocaleString()}</span>`;
  for(const [key,count] of [['one',1],['ten',10],['hundred',100]]){const price=gachaPrice(count);$('pull-'+key).disabled=pullBusy||profile.gems<price;$('pull-'+key).setAttribute('aria-busy',String(pullBusy));$('gacha-cost-'+key).textContent=price.toLocaleString()+' 星石'+(count===10?' · SR以上保証':count===100?' · 10枚ごとにSR以上':'');}
+ {const input=$('pull-count'),want=pullCountInput(),all=gachaMaxAffordable(profile.gems);
+  const set=(id,count,label)=>{const btn=$(id),cost=$('gacha-cost-'+id.slice(5));if(!btn||!cost)return;const ok=count>=1&&count<=GACHA_MAX_COUNT,price=ok?gachaPrice(count):0;btn.disabled=pullBusy||!ok||profile.gems<price;cost.textContent=ok?count.toLocaleString()+'回 · '+price.toLocaleString()+' 星石':label;};
+  set('pull-custom',want,'1〜'+GACHA_MAX_COUNT.toLocaleString()+'回');set('pull-thousand',1000,'');
+  const allBtn=$('pull-all');if(allBtn){allBtn.disabled=pullBusy||all<1;$('gacha-cost-all').textContent=all<1?'星石が足りません':all.toLocaleString()+'回 · '+gachaPrice(all).toLocaleString()+' 星石'+(all>=GACHA_MAX_COUNT?'（上限）':'');}
+  if(input&&input.max!==String(GACHA_MAX_COUNT))input.max=String(GACHA_MAX_COUNT);}
  if(!lastPulls.length)lastPulls=profile.history.slice(-(profile.latestPullCount||10));
  renderPullResults();
 }
+function pullCountInput(){const n=Number($('pull-count')?.value);return Number.isSafeInteger(n)?n:0;}
 function requestPull(count){
- if(pullBusy)return;if(count!==100){pull(count);return;}
+ if(pullBusy)return;
+ if(!Number.isSafeInteger(count)||count<1||count>GACHA_MAX_COUNT){toast('回数は1〜'+GACHA_MAX_COUNT.toLocaleString()+'回で指定してください');return;}
+ if(count<=10){pull(count);return;}
  const price=gachaPrice(count);if(profile.gems<price){toast('星石が足りません');return;}
  const theme=$('gacha-banner').value,set=$('gacha-set').value,themeName=THEMES[theme]?.name||'全系統',setName=gachaSetOptions().find(option=>option.id===set)?.name||'すべて';
- modal('100回まとめて召喚',`<div class="pull-confirm"><p><strong>${price.toLocaleString()} 星石</strong>を使います。</p><p class="muted">${esc(themeName)} · ${esc(setName)}</p><p>所持 ${profile.gems.toLocaleString()} → <strong>${(profile.gems-price).toLocaleString()} 星石</strong></p><p class="muted">10枚ごとにSR以上1枚。UR保証のカウントも100枚を通して引き継ぎます。</p></div>`,[{label:'戻る'},{label:'100回召喚する',primary:true,run:()=>{if(price!==gachaPrice(count)||theme!==$('gacha-banner').value||set!==$('gacha-set').value){toast('召喚条件が更新されました。内容を確認してください');requestPull(count);return;}pull(count);}}]);
+ modal(count.toLocaleString()+'回まとめて召喚',`<div class="pull-confirm"><p><strong>${count.toLocaleString()}回 · ${price.toLocaleString()} 星石</strong>を使います。</p><p class="muted">${esc(themeName)} · ${esc(setName)}</p><p>所持 ${profile.gems.toLocaleString()} → <strong>${(profile.gems-price).toLocaleString()} 星石</strong></p><p class="muted">10枚ごとにSR以上1枚。UR・LR保証のカウントも通して引き継ぎます。${count>100?'大量召喚は演出なしで、結果は一覧と要約で確認できます。':''}</p></div>`,[{label:'戻る'},{label:count.toLocaleString()+'回召喚する',primary:true,run:()=>{if(price!==gachaPrice(count)||theme!==$('gacha-banner').value||set!==$('gacha-set').value){toast('召喚条件が更新されました。内容を確認してください');requestPull(count);return;}pull(count);}}]);
 }
 async function pull(count){
  if(pullBusy)return;pullBusy=true;renderGacha();
@@ -13737,7 +13766,7 @@ function refreshSummonThemes(notifyChange=false){
  selector.value=previous==='all'||present.has(previous)?previous:'all';
  if(notifyChange&&previous!==selector.value)toast('この収録セットの全系統に切り替えました');
 }
-function bindSummonUI(){for(const [key,count] of [['one',1],['ten',10],['hundred',100]])$('pull-'+key).addEventListener('click',()=>requestPull(count));$('gacha-set').addEventListener('change',()=>refreshSummonThemes(true));}
+function bindSummonUI(){for(const [key,count] of [['one',1],['ten',10],['hundred',100]])$('pull-'+key).addEventListener('click',()=>requestPull(count));$('pull-thousand')?.addEventListener('click',()=>requestPull(1000));$('pull-custom')?.addEventListener('click',()=>requestPull(pullCountInput()));$('pull-all')?.addEventListener('click',()=>requestPull(gachaMaxAffordable(profile.gems)));$('pull-count')?.addEventListener('input',()=>renderGacha());$('gacha-set').addEventListener('change',()=>refreshSummonThemes(true));}
 
 
 function renderCollectionLayout(){
@@ -13996,6 +14025,7 @@ function fxAfterBattleRender(){
 function fxPullReveal(results,count){
  if(!fxHasDOM()||fxSettings.effects==='off')return;
  if(count>=100&&fxSettings.skip100)return;
+ if(count>100)return; // 大量召喚は演出なし（結果一覧と要約で確認する）
  const list=fxPullHighlights(results,count);if(!list.length)return;
  fxCloseReveal();
  // A real <dialog> lives in the top layer, so it stays above other open modals (e.g. the reward picker).
@@ -14495,7 +14525,18 @@ function holdSelected(){if(!battle||battle.phase!=='player'||selectedHand<0)retu
 
 function toast(message){$('toast').textContent=message;$('toast').classList.add('show');$('sr-live').textContent=message;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),3600);}
 function modal(title,body,actions=[]){$('modal-title').textContent=title;$('modal-body').innerHTML=body;$('modal-actions').innerHTML='';for(const a of actions){const b=document.createElement('button');b.className=a.primary?'btn-primary':'btn-secondary';b.textContent=a.label;b.disabled=!!a.disabled;b.addEventListener('click',()=>{if(a.close!==false)$('modal').close();a.run?.();});$('modal-actions').append(b);}if(!$('modal').open)$('modal').showModal();}
-function showView(view){if(!['battle','collection','gacha','decks','growth','friend'].includes(view))return;const changed=currentView!==view;currentView=view;document.querySelectorAll('[id^="view-"]').forEach(el=>{el.hidden=el.id!=='view-'+view;});document.querySelectorAll('[data-view]').forEach(el=>{const active=el.dataset.view===view;el.classList.toggle('active',active);el.setAttribute('aria-current',active?'page':'false');});if(view==='friend'&&typeof friendRender==='function')friendRender();if(view==='battle')renderBattle();if(view==='collection')renderCollection();if(view==='decks')renderDecks();if(view==='gacha')renderGacha();if(view==='growth')renderGrowth();if(changed)window.scrollTo?.(0,0);}
+// 最後に見ていた画面と育成のタブを覚え、再読み込み・更新後も同じ場所へ戻る（ローカル設定。セーブ形式には含めない）。
+const UI_STATE_KEY='arcana-ui-state-v1',GROWTH_TABS=['upgrade','journey','settings','data'],RESTORABLE_VIEWS=['battle','collection','gacha','decks','growth'];
+let growthTab='upgrade';
+function readUIState(){try{const o=JSON.parse(localStorage.getItem(UI_STATE_KEY)||'{}');return {view:RESTORABLE_VIEWS.includes(o.view)?o.view:'',growthTab:GROWTH_TABS.includes(o.growthTab)?o.growthTab:'upgrade'};}catch{return {view:'',growthTab:'upgrade'};}}
+function saveUIState(){try{localStorage.setItem(UI_STATE_KEY,JSON.stringify({view:RESTORABLE_VIEWS.includes(currentView)?currentView:'',growthTab}));}catch{}}
+function setGrowthTab(tab,scroll=true){
+ if(!GROWTH_TABS.includes(tab))tab='upgrade';growthTab=tab;
+ document.querySelectorAll('[data-gtab]').forEach(el=>{el.hidden=el.dataset.gtab!==tab;});
+ document.querySelectorAll('[data-growth-tab]').forEach(b=>{const on=b.dataset.growthTab===tab;b.classList.toggle('is-active',on);b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;});
+ saveUIState();if(scroll)window.scrollTo?.(0,0);
+}
+function showView(view){if(!['battle','collection','gacha','decks','growth','friend'].includes(view))return;const changed=currentView!==view;currentView=view;document.querySelectorAll('[id^="view-"]').forEach(el=>{el.hidden=el.id!=='view-'+view;});document.querySelectorAll('[data-view]').forEach(el=>{const active=el.dataset.view===view;el.classList.toggle('active',active);el.setAttribute('aria-current',active?'page':'false');});if(view==='friend'&&typeof friendRender==='function')friendRender();if(view==='battle')renderBattle();if(view==='collection')renderCollection();if(view==='decks')renderDecks();if(view==='gacha')renderGacha();if(view==='growth')renderGrowth();if(view==='growth')setGrowthTab(growthTab,false);if(changed){window.scrollTo?.(0,0);saveUIState();}}
 function renderHeader(){for(const [id,value] of [['gems',displayNumber(profile.gems)],['dust',displayNumber(profile.dust)],['profile-stage',profile.stage+' F']])if($(id))$(id).textContent=value;$('save-status').textContent=storageOK?'自動保存': '保存不可';$('save-status').title=storageMessage;if($('battle-mode'))$('battle-mode').textContent=battle?.trial?'試運転':'第'+(battle?.stage||profile.stage)+'層';for(const key of ['gems','dust']){const label=profile[key].toLocaleString()+(key==='gems'?' 星石':' 欠片');$(key).title=label;$(key).setAttribute('aria-label',label);}renderJourneyBadge();renderInboxBadge();}
 function cardHTML(c,context,options={}){const isHand=context==='hand'||context==='hand-overview';const own=isOwned(c.id);const theme=THEMES[c.theme];const selected=options.selected?' is-selected':'';const held=isHand&&isHeld(p,options.index)?' is-held':'';const locked=!own?' is-locked':'';const attrs=context==='hand'?`data-hand-index="${options.index}" aria-pressed="${options.selected?'true':'false'}"`:context==='hand-overview'?`data-overview-index="${options.index}" data-card-id="${c.id}" aria-pressed="${options.selected?'true':'false'}"`:context==='deck'?`data-deck-toggle="${c.id}" aria-pressed="${draft.includes(c.id)}"`:`data-inspect="${c.id}"`;
  const badge=isHand?'':context==='deck'?(draft.includes(c.id)?'採用中':own?'追加':'未所持'):(own?'所持':'未所持');
@@ -14653,7 +14694,7 @@ function bindUI(){if(typeof bindFriendUI==='function')bindFriendUI();bindDivineU
  if(el.dataset.upgrade){try{const amount=el.dataset.upgradeAmount==='max'?'max':Number(el.dataset.upgradeAmount||1),spent=upgradeStat(el.dataset.upgrade,amount);if(spent){renderGrowth();toast(spent.toLocaleString()+'段階強化しました。次の決闘から有効です');}}catch(err){toast(err.message);renderGrowth();}}
  if(el.dataset.comboPreset!==undefined)comboPreset(Number(el.dataset.comboPreset));if(el.dataset.action==='retry-reward')refreshAll();if(el.dataset.action==='rules')rulesDialog();if(el.dataset.action==='status-player')showStatus('player');if(el.dataset.action==='status-enemy')showStatus('enemy');});
  $('modal-close').addEventListener('click',()=>$('modal').close());$('modal').addEventListener('click',ev=>{if(ev.target===$('modal')){const r=$('modal').getBoundingClientRect();if(ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom)$('modal').close();}});
- $('rematch-btn')?.addEventListener('click',runRematch); $('play-card').addEventListener('click',playSelected);$('hold-card')?.addEventListener('click',holdSelected);$('theme-mode')?.addEventListener('change',ev=>{profile.settings.theme=ev.target.value;applyTheme();saveProfile();renderHeader();});const themeMedia=window.matchMedia?.('(prefers-color-scheme: dark)');themeMedia?.addEventListener?.('change',()=>{if(profile.settings.theme==='auto')applyTheme();});$('end-turn').addEventListener('click',requestEndPlayerTurn);$('battle-end').addEventListener('click',requestEnd);$('battle-start').addEventListener('click',()=>requestStart());$('selected-name').addEventListener('click',()=>{const id=p?.hand[selectedHand];if(id!==undefined)cardDetail(id);});
+ $('rematch-btn')?.addEventListener('click',runRematch);document.querySelectorAll('[data-growth-tab]').forEach(b=>b.addEventListener('click',()=>setGrowthTab(b.dataset.growthTab))); $('play-card').addEventListener('click',playSelected);$('hold-card')?.addEventListener('click',holdSelected);$('theme-mode')?.addEventListener('change',ev=>{profile.settings.theme=ev.target.value;applyTheme();saveProfile();renderHeader();});const themeMedia=window.matchMedia?.('(prefers-color-scheme: dark)');themeMedia?.addEventListener?.('change',()=>{if(profile.settings.theme==='auto')applyTheme();});$('end-turn').addEventListener('click',requestEndPlayerTurn);$('battle-end').addEventListener('click',requestEnd);$('battle-start').addEventListener('click',()=>requestStart());$('selected-name').addEventListener('click',()=>{const id=p?.hand[selectedHand];if(id!==undefined)cardDetail(id);});
  for(const id of ['collection-search','type-filter','theme-filter','rarity-filter','owned-filter','aspect-filter'])$(id).addEventListener(id==='collection-search'?'input':'change',()=>{collectionPage=0;renderCollection();});
  for(const id of ['deck-search','deck-theme','deck-owned','deck-rarity'])$(id).addEventListener(id==='deck-search'?'input':'change',()=>{deckPage=0;renderDecks();});
  $('deck-slot-select').addEventListener('change',ev=>{loadDraft(ev.target.value);renderDecks();});$('deck-name').addEventListener('input',ev=>{draftName=ev.target.value;draftDirty=true;$('deck-summary').innerHTML=$('deck-summary').innerHTML.replace('保存済み','未保存');});
@@ -14662,7 +14703,7 @@ function bindUI(){if(typeof bindFriendUI==='function')bindFriendUI();bindDivineU
  window.addEventListener('beforeunload',ev=>{if(draftDirty||[...draftCache.values()].some(x=>x.dirty)){ev.preventDefault();ev.returnValue='';}});
 }
 function initDifficultyUI(){const sel=$('difficulty-select');if(!sel)return;difficultyCurrent=difficultyLoad();sel.innerHTML=DIFFICULTY_LEVELS.map(l=>'<option value="'+l.id+'">'+l.name+'</option>').join('');sel.value=String(difficultyCurrent);sel.title=DIFFICULTY_LEVELS[difficultyCurrent].hint;sel.addEventListener('change',()=>{const level=difficultySet(sel.value);sel.title=DIFFICULTY_LEVELS[level].hint;toast('難易度「'+DIFFICULTY_LEVELS[level].name+'」：'+DIFFICULTY_LEVELS[level].hint+'（次の対戦から）');});}
-function init(){initializeCatalog();initDifficultyUI();PRESETS=[...PRESETS_A,...PRESETS_B,...EXPANSION_PRESETS,...CONFLUENCE_PRESETS,...MANA_PRESETS,...FACTION_PRESETS,...(typeof LR_DECK_PRESETS!=='undefined'?LR_DECK_PRESETS:[])];COMBOS=[...COMBOS_A,...COMBOS_B,...EXPANSION_COMBOS,...CONFLUENCE_COMBOS,...MANA_COMBOS,...ENABLER_COMBOS,...(typeof ENABLER2_COMBOS!=='undefined'?ENABLER2_COMBOS:[]),...FACTION_COMBOS];let storage;try{storage=window.localStorage;}catch{}profile=loadProfile(storage);applyTheme();fillOptions();bindUI();loadDraft(profile.activeDeck);renderCombos();saveProfile();renderHeader();const invalid=validateDeck(activeDeck().cards,true);if(invalid){createBattle(BASE_DECK,profile.stage,{hp:profile.hp,power:profile.power,shield:profile.shield,energy:profile.energy,loadout:getJourneyLoadout()},false,enemyDeckFor(profile.stage));renderBattle();showView('decks');toast('デッキを20〜40枚にして有効にしてください');}else if(!offerBattleResume())enterIdle();if(migrationNotice)toast(getInboxView().items.some(item=>item.claimable&&item.id.startsWith('builtin:'))?migrationNotice+'。受信箱にお詫びと補填が届いています':migrationNotice);else if(!storageOK)toast(storageMessage);initInboxSync();}
+function init(){initializeCatalog();initDifficultyUI();PRESETS=[...PRESETS_A,...PRESETS_B,...EXPANSION_PRESETS,...CONFLUENCE_PRESETS,...MANA_PRESETS,...FACTION_PRESETS,...(typeof LR_DECK_PRESETS!=='undefined'?LR_DECK_PRESETS:[])];COMBOS=[...COMBOS_A,...COMBOS_B,...EXPANSION_COMBOS,...CONFLUENCE_COMBOS,...MANA_COMBOS,...ENABLER_COMBOS,...(typeof ENABLER2_COMBOS!=='undefined'?ENABLER2_COMBOS:[]),...FACTION_COMBOS];let storage;try{storage=window.localStorage;}catch{}profile=loadProfile(storage);applyTheme();fillOptions();bindUI();loadDraft(profile.activeDeck);renderCombos();saveProfile();renderHeader();const invalid=validateDeck(activeDeck().cards,true);if(invalid){createBattle(BASE_DECK,profile.stage,{hp:profile.hp,power:profile.power,shield:profile.shield,energy:profile.energy,loadout:getJourneyLoadout()},false,enemyDeckFor(profile.stage));renderBattle();showView('decks');toast('デッキを20〜40枚にして有効にしてください');}else if(!offerBattleResume()){enterIdle();const ui=readUIState();growthTab=ui.growthTab;if(ui.view&&ui.view!=='battle')showView(ui.view);}if(migrationNotice)toast(getInboxView().items.some(item=>item.claimable&&item.id.startsWith('builtin:'))?migrationNotice+'。受信箱にお詫びと補填が届いています':migrationNotice);else if(!storageOK)toast(storageMessage);initInboxSync();}
 // Divine settings are optional local preferences. The profile/collection schema is unchanged.
 const DIVINE_CONFIG_KEY='arcana-divine-config-v1';
 function readDivineConfig(){try{const saved=JSON.parse(localStorage.getItem(DIVINE_CONFIG_KEY)||'null');if(saved&&validDivineDeck(saved.deck))return {enabled:saved.enabled===true,deck:saved.deck};}catch{}return {enabled:false,deck:[...DIVINE_DEFAULT]};}

@@ -111,7 +111,7 @@ test('insufficient currency and malformed draw requests never mutate the profile
   const before = r.json('profile');
   assert.throws(()=>r.run('gachaDraw(1,"all",()=>0)'), /足りません/);
   assert.throws(()=>r.run('gachaDraw(10,"all",()=>0)'), /足りません/);
-  assert.throws(()=>r.run('gachaDraw(7,"all",()=>0)'), /回数/);
+  assert.throws(()=>r.run('gachaDraw(7,"all",()=>0)'), /足りません/); assert.throws(()=>r.run('gachaDraw(0,"all",()=>0)'), /回数/);
   assert.throws(()=>r.run('gachaDraw(1,"fake",()=>0)'), /テーマ/);
   assert.deepEqual(r.json('profile'), before);
 });

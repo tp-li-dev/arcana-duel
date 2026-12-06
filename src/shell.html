@@ -140,6 +140,12 @@
           <div class="summon-art" aria-hidden="true"><div class="summon-orbit orbit-one"></div><div class="summon-orbit orbit-two"></div><div class="summon-card back-card"></div><div class="summon-card front-card"><div class="tarot-corner">✦</div><div class="tarot-seal"><svg><use href="#i-star"/></svg></div><span>ARCANA</span><div class="tarot-corner bottom">✦</div></div><span class="floating-star star-one">✧</span><span class="floating-star star-two">✦</span><span class="floating-star star-three">✧</span></div>
         </div>
         <div class="summon-controls"><button id="pull-one" class="btn-secondary" type="button"><span>1 回召喚</span><small id="gacha-cost-one">50 星石</small></button><button id="pull-ten" class="btn-primary" type="button"><span>10 回召喚</span><small id="gacha-cost-ten">400 星石 · SR以上保証</small></button><button id="pull-hundred" class="btn-primary pull-hundred" type="button" aria-haspopup="dialog"><span>100 回召喚 <b>✦</b></span><small id="gacha-cost-hundred">4,000 星石 · 10枚ごとにSR以上</small></button></div>
+        <div class="pull-custom" aria-label="まとめて召喚">
+          <label for="pull-count">回数 <input id="pull-count" type="number" inputmode="numeric" min="1" max="10000" step="1" value="1000"></label>
+          <button id="pull-custom" class="btn-secondary" type="button" aria-haspopup="dialog"><span>指定回数を召喚</span><small id="gacha-cost-custom"></small></button>
+          <button id="pull-thousand" class="btn-secondary" type="button" aria-haspopup="dialog"><span>1000 回召喚</span><small id="gacha-cost-thousand"></small></button>
+          <button id="pull-all" class="btn-primary" type="button" aria-haspopup="dialog"><span>全部引く</span><small id="gacha-cost-all"></small></button>
+        </div>
         <details id="gacha-rates" class="details-panel"><summary><span>排出率・保証・重複カードについて</span><span class="details-chevron">⌄</span></summary><div id="gacha-rates-body" class="details-content rates-content"><p>3,984種類が召喚対象です。以前の112種類は最初から所持しています。星石はゲーム内通貨のみです。</p><table><caption>基本確率（保証分は除く）</caption><thead><tr><th>レア度</th><th>確率</th><th>重複時の欠片</th><th>作成に必要な欠片</th></tr></thead><tbody><tr><td>N</td><td>40%</td><td>10</td><td>30</td></tr><tr><td>R</td><td>30%</td><td>25</td><td>60</td></tr><tr><td>SR</td><td>22%</td><td>60</td><td>120</td></tr><tr><td>UR</td><td>8%</td><td>150</td><td>300</td></tr></tbody></table><p><strong>10回召喚：</strong>SR以上を1枚以上保証。9枚目までにSR以上が出なかった場合、最後の1枚をSR以上にします。</p><p><strong>100回召喚：</strong>10回召喚10セット分の価格。10枚ごとにSR以上1枚を保証し、UR保証は100枚を通して引き継ぎます。まとめて引くことで確率が上がることはありません。</p><p><strong>20回保証：</strong>URを引いてから最大20回でUR保証。URを引くと回数をリセットし、召喚テーマを変えても引き継ぎます。通常枠も保証枠も、同じレア度・収録セットの未所持を優先します。選択テーマの候補が尽きた場合は、同じ収録セットの他テーマの未所持から選びます。</p><p><strong>テーマ選択：</strong>レア度抽選後、70%で選択テーマのカード、30%で全テーマから抽選します。全テーマの枠にも選択テーマが含まれるため、未所持候補がある間は、実際の選択テーマ排出は70%以上です。</p><p>そのレア度・収録セットを揃えた後の重複カードは欠片に変わります。未所持カードは図鑑で選んで、欠片から直接作成できます。</p></div></details>
         <div class="section-caption"><h2>SUMMON RESULTS</h2><span>新しいカードがここに現れます</span></div>
         <div id="gacha-summary" class="gacha-summary" aria-live="polite" hidden></div>
@@ -200,12 +206,13 @@
 
       <section id="view-growth" class="view" aria-labelledby="growth-heading" hidden>
         <div class="view-heading"><div><p class="eyebrow">THE AWAKENING</p><h1 id="growth-heading">術師の覚醒</h1></div><p class="heading-note">積み重ねた戦いが、次の力になる。</p></div>
-        <div id="growth-stats" class="growth-stats"></div>
-        <div class="section-caption"><h2>PERMANENT UPGRADES</h2><span>強化は次の対戦から</span></div>
-        <p id="growth-note" class="growth-note">強化の上限なし · 1 Pt＝1段階 · 勝利5 Pt／節目10 Pt／敗北2 Pt</p>
-        <div id="growth-upgrades" class="growth-upgrades"></div>
-        <div class="panel fx-panel" id="fx-panel"></div>
-        <section class="journey-hub" aria-labelledby="journey-heading">
+        <div class="growth-tabs" id="growth-tabs" role="tablist" aria-label="育成のメニュー"><button type="button" role="tab" data-growth-tab="upgrade" aria-selected="true">強化</button><button type="button" role="tab" data-growth-tab="journey" aria-selected="false">ミッション</button><button type="button" role="tab" data-growth-tab="settings" aria-selected="false">演出</button><button type="button" role="tab" data-growth-tab="data" aria-selected="false">データ</button></div>
+        <div id="growth-stats" class="growth-stats" data-gtab="upgrade"></div>
+        <div class="section-caption" data-gtab="upgrade"><h2>PERMANENT UPGRADES</h2><span>強化は次の対戦から</span></div>
+        <p id="growth-note" class="growth-note" data-gtab="upgrade">強化の上限なし · 1 Pt＝1段階 · 勝利5 Pt／節目10 Pt／敗北2 Pt</p>
+        <div id="growth-upgrades" class="growth-upgrades" data-gtab="upgrade"></div>
+        <div class="panel fx-panel" id="fx-panel" data-gtab="settings"></div>
+        <section class="journey-hub" aria-labelledby="journey-heading" data-gtab="journey">
           <div class="journey-heading"><div><p class="eyebrow">DAILY JOURNEY</p><h2 id="journey-heading">日々の挑戦</h2></div><button id="journey-claim-all" class="btn-secondary" type="button" data-journey-action="claim-all" disabled>まとめて受け取る</button></div>
           <div id="journey-login" class="journey-login panel"></div>
           <div class="journey-tasks panel">
@@ -220,8 +227,8 @@
           </div>
           <details id="journey-loadout" class="details-panel journey-loadout"><summary><span>称号と加護</span><span id="journey-loadout-summary" class="journey-loadout-summary">未装備</span><span class="details-chevron" aria-hidden="true">⌄</span></summary><div class="details-content"><p class="journey-equipment-note">称号と加護をそれぞれ1つ装備。加護は次の対戦から有効です。</p><div class="journey-equipment-grid"><div class="journey-equipment"><label>称号<select id="journey-title-select" aria-describedby="journey-title-preview"><option value="">称号なし</option></select></label><p id="journey-title-preview" class="journey-equipment-preview"></p><button type="button" class="btn-secondary" id="journey-equip-title" data-journey-action="equip-title">称号を装備</button></div><div class="journey-equipment"><label>加護<select id="journey-blessing-select" aria-describedby="journey-blessing-preview"><option value="">加護なし</option></select></label><p id="journey-blessing-preview" class="journey-equipment-preview"></p><button type="button" class="btn-secondary" id="journey-equip-blessing" data-journey-action="equip-blessing">加護を装備</button></div></div></div></details>
         </section>
-        <div class="panel save-panel"><div><p class="eyebrow">YOUR JOURNEY</p><h2>データの引き継ぎ</h2><p>別の端末でも、集めたカードと育成を続けられます。</p></div><div class="save-actions"><button id="export-save" class="btn-secondary" type="button">セーブを書き出す</button><button id="import-save" class="btn-secondary" type="button">セーブを読み込む</button><input id="import-file" type="file" accept="application/json,.json" hidden></div></div>
-      <div class="panel" id="pwa-panel"><h2>アプリとして使う</h2><p id="pwa-status" role="status">オフライン機能を確認中…</p><div class="pwa-actions"><button id="pwa-install" class="btn-primary" type="button">ホーム画面に追加</button><button id="pwa-update" class="btn-secondary" type="button" hidden>更新版を適用</button></div><p id="pwa-help" hidden>iPhone / iPad：Safariの共有メニューから「ホーム画面に追加」。Android / PC：ブラウザのメニューからアプリをインストール。</p></div></section>
+        <div class="panel save-panel" data-gtab="data"><div><p class="eyebrow">YOUR JOURNEY</p><h2>データの引き継ぎ</h2><p>別の端末でも、集めたカードと育成を続けられます。</p></div><div class="save-actions"><button id="export-save" class="btn-secondary" type="button">セーブを書き出す</button><button id="import-save" class="btn-secondary" type="button">セーブを読み込む</button><input id="import-file" type="file" accept="application/json,.json" hidden></div></div>
+      <div class="panel" id="pwa-panel" data-gtab="data"><h2>アプリとして使う</h2><p id="pwa-status" role="status">オフライン機能を確認中…</p><div class="pwa-actions"><button id="pwa-install" class="btn-primary" type="button">ホーム画面に追加</button><button id="pwa-update" class="btn-secondary" type="button" hidden>更新版を適用</button></div><p id="pwa-help" hidden>iPhone / iPad：Safariの共有メニューから「ホーム画面に追加」。Android / PC：ブラウザのメニューからアプリをインストール。</p></div></section>
     </main>
   </div>
 
