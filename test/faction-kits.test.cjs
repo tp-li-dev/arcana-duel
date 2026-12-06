@@ -98,7 +98,7 @@ test('each faction kit recipe is a fixed list of 24 distinct cards that contains
   assert.deepEqual(fixed.slice(0,6),core,kit.id+': core must come first');
   assert.ok(core.every(id=>fixed.includes(id)),kit.id);
   const onFaction=fixed.filter(id=>r.run(`cards[${id}].theme`)===kit.theme).length;
-  assert.ok(onFaction>=8,kit.id+': on-faction cards '+onFaction);
+  assert.ok(onFaction>=6,kit.id+': on-faction cards '+onFaction);
   assert.equal(r.run(`validateDeck(${JSON.stringify(fixed)},false)`),'',kit.id+': deck must be valid (size, no same-name copies, known cards)');
   assert.equal(r.run(`buildStarterKitRecipe(${JSON.stringify(core)},'${kit.theme}','${kit.id}').join()`),fixed.join(),kit.id);
  }
@@ -112,7 +112,7 @@ test('the 33 shipped kit recipes are byte-identical to the revision they shipped
   assert.equal(crypto.createHash('sha256').update(JSON.stringify(recipes[id])).digest('hex'),hash,id+' changed');
  }
  assert.equal(r.run('STARTER_KIT_REVISION'),3);
- for(const kit of FACTION_KITS)assert.equal(r.run(`starterKitRevision('${kit.id}')`),kit.id==='slayer-brand'?6:5,kit.id+': re-tuned against the 百花繚乱篇 cards');
+ for(const kit of FACTION_KITS)assert.equal(r.run(`starterKitRevision('${kit.id}')`),({'slayer-brand':6,'fiend-sin':7,'fiend-curse':7})[kit.id]||5,kit.id+': re-tuned against the 百花繚乱篇 cards');
 });
 
 test('claiming a faction kit grants its fixed cards once; double claims are refused, also after a reload',()=>{

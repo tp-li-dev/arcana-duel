@@ -960,7 +960,7 @@ html[data-fx="light"] .fx-reveal-card.is-in { animation-duration: .01s; }
   <div id="sr-live" class="sr-only" role="status" aria-live="polite"></div>
   <noscript><div class="noscript-notice">このゲームを遊ぶには、ブラウザでJavaScriptを有効にしてください。</div></noscript>
   <script>
-const PVP_BUILD_ID = "298e26491ba6a0e3d26012e6d78c63fb50a9f154b90d844f86692a7252ba3fb1";
+const PVP_BUILD_ID = "492bc08ca1c627e3ec37bc79d4118cd385fb53699f2464f1cb03448b1ce38cab";
 
 const cards=[];function C(name,icon,cost,type,desc,fx,rarity='normal'){cards.push({id:cards.length,name,icon,cost,type,desc,fx,rarity,newCard:false})}
 const A='攻撃',D='防御',B='強化',S='スペル',X='特殊';
@@ -11610,8 +11610,8 @@ const STARTER_KIT_RECIPES=Object.freeze({
  "mana-reactor":Object.freeze(["魔力で呼ぶ小精霊","生贄の魔力変換","竜の魔力炉","群れの魔力配給","魔導兵の一斉掃射","魔神降臨の儀","毒誓・群れの数え歌","軽装の魔導盾","毒誓・余剰魔力の包帯","借約・使い切りの短剣","献納・使い切りの短剣","星の契約","魔力吸収","血の税金","未来の横領","病毒の極光","群れの突撃","精霊の共鳴箱","不死者の魔力借り","連撃","聖域","割合の断頭","時間停止","電源の逆転"]),
  "slayer-brand":Object.freeze(["罪の印","罪の烙印","神の名札","神罰の鐘","罪の審判","神殺しの業火","爆弾の呼び声","血の税金","未来の横領","腐葉の供養","先駆・氷の巣箱","連環・穴あきの封筒","偶数の予言","白炎の矢","時間停止","連環・赤熱のしおり","軽減奪いの矢","十の位の崩壊","熟成・一滴の宇宙","罪の換金","連環・安い札の余韻","残響・復熱の誓約","裂隙の計算","満ちる月の札"]),
  "slayer-strip":Object.freeze(["軽減の亀裂","神殺しの鉄鎖","神威断ち","神喰いの一撃","聖印の槍","天討の矢","集中","針の儀式","陰を穿つ針","深呼吸","捨て火の回収","魔力吸収","血の税金","未来の横領","痛みを糧に","命の両替","狩猟犬の仔","白炎の矢","痩せた竜の仔","予言の守り","時間停止","幾何の陣","天蓋破りの矢","残響の踏切"]),
- "fiend-sin":Object.freeze(["罪の刻印","罪の錬成","罪の回帰","罪人の断罪","深淵の一撃","軽減への変換","星の契約","夜霧の盾","血の税金","未来の横領","断罪の鐘撞き","悪意の贈り物","時間停止","不死鳥の羽・改","魔王の盟約","屍山血河","堕ちた大天使の残滓","燃える核心","押し付けの魔弾","最後の血印","未来を裂く刃","聖者の抱擁","黄金比","逆さの暦"]),
- "fiend-curse":Object.freeze(["呪詛の共鳴","負債の証文","腐れた杯","呪詛の転写","魂喰らいの爪","冥府の大釜","集中","針の儀式","血を燃料に","戦士の覚醒","血の税金","未来の横領","命の両替","返り血の護符","堕天の囁き","吸血の刃","時間停止","血の復讐","霜を喰む牙","血の清算","清算人の行進","毒の残響","魔力の盟約","九の補数"])
+ "fiend-sin":Object.freeze(["罪の刻印","罪の錬成","罪の回帰","罪人の断罪","深淵の一撃","軽減への変換","借金の魔導書","夜霧の盾","血の税金","未来の横領","爆弾の寵愛","悪意の贈り物","時間停止","不死鳥の羽・改","魔王の盟約","負債の刃","墓場の使者","燃える核心","押し付けの魔弾","最後の血印","追放・運命の時差爆破","聖者の抱擁","霜封・救命の空白","逆さの暦"]),
+ "fiend-curse":Object.freeze(["呪詛の共鳴","負債の証文","腐れた杯","呪詛の転写","魂喰らいの爪","冥府の大釜","集中","針の儀式","血を燃料に","戦士の覚醒","血の税金","未来の横領","命の両替","返り血の護符","残響・安い札の余韻","吸血の刃","時間停止","赤字の英雄","血煙の大蛇","満ち足りた灯","霜封・抵当権の刃","毒の残響","魔力の盟約","血印・運命の時差爆破"])
 });
 
 
@@ -12134,7 +12134,9 @@ const STARTER_KIT_REVISION_4=Object.freeze(['heal','shield','omen','mana-release
 // Revision 5: kits re-tuned against the 百花繚乱篇 cards (LR/UR). Only kits whose measured strength improved on held-out duels are listed.
 const STARTER_KIT_REVISION_5=Object.freeze(['charge','energy','fiend-curse','fiend-sin','grave','mana-fortress','mana-reactor','mana-release','omen','slayer-brand','slayer-strip']);
 const STARTER_KIT_REVISION_6=Object.freeze(['slayer-brand']);
-function starterKitRevision(id){return STARTER_KIT_REVISION_6.includes(id)?6:STARTER_KIT_REVISION_5.includes(id)?5:STARTER_KIT_REVISION_4.includes(id)?4:STARTER_KIT_REVISION;}
+// Revision 7: the two 邪神 kits strengthened again (held-out duels vs the fixed deck: fiend-curse 73→87 / 120, fiend-sin 76→84 / 120).
+const STARTER_KIT_REVISION_7=Object.freeze(['fiend-curse','fiend-sin']);
+function starterKitRevision(id){return STARTER_KIT_REVISION_7.includes(id)?7:STARTER_KIT_REVISION_6.includes(id)?6:STARTER_KIT_REVISION_5.includes(id)?5:STARTER_KIT_REVISION_4.includes(id)?4:STARTER_KIT_REVISION;}
 const ECONOMY_DEFAULTS=Object.freeze({singleCost:50,tenCost:400,urPity:20,startingGems:2400,migrationGift:800,rarityRates:Object.freeze({normal:40,rare:30,epic:22,legend:7.5,mythic:0.5}),lrPity:100,winBaseGems:1200,winGemsPerStage:20,winGemsCap:2000,winDust:120,winXP:150,winPoints:5,lossGems:300,lossDust:40,lossXP:50,lossPoints:2,bossEvery:5,bossGems:2400,bossDust:300,bossXP:250,bossPoints:10,startingKits:2,kitEveryWins:2});
 const LIVE_ECONOMY_KEYS=Object.freeze(['singleCost','tenCost','winBaseGems','winGemsPerStage','winGemsCap','winDust','winXP','winPoints','lossGems','lossDust','lossXP','lossPoints','bossGems','bossDust','bossXP','bossPoints']);
 const ECONOMY=Object.freeze(Object.defineProperties({},Object.fromEntries(Object.entries(ECONOMY_DEFAULTS).map(([key,value])=>[key,{enumerable:true,get:()=>LIVE_ECONOMY_KEYS.includes(key)&&typeof liveEconomyValue==='function'?liveEconomyValue(key,value):value}]))));
@@ -13027,7 +13029,7 @@ function recordJourneyBattle(completed,now=Date.now()){
 /* Plain-data announcements, one-time compensation and a small live economy feed. */
 const INBOX_FEED_URL='./live/updates.json';
 const INBOX_MAX_FEED_BYTES=128*1024,INBOX_SYNC_INTERVAL=5*60*1000,INBOX_SYNC_TIMEOUT=5000;
-const INBOX_APOLOGY_ID='builtin:v4-apology',INBOX_KIT_ID='builtin:v4-kit-replenishment',INBOX_KIT_V3_ID='builtin:kit-revision-3',INBOX_ENABLER_ID='builtin:enabler-pack',INBOX_KIT_V4_ID='builtin:kit-revision-4',INBOX_ENABLER2_ID='builtin:enabler-pack-2',INBOX_UPDATE_ID='builtin:update-2026-12',INBOX_UPDATE_BONUS_ID='builtin:update-2026-12-bonus',INBOX_KIT_V5_ID='builtin:kit-revision-5',INBOX_KIT_V6_ID='builtin:kit-revision-6',INBOX_REBALANCE_ID='builtin:card-rebalance-1',INBOX_LR_REBALANCE_ID='builtin:lr-mana-rebalance-1',INBOX_GRAND_UPDATE_ID='builtin:divine-grand-update-1';
+const INBOX_APOLOGY_ID='builtin:v4-apology',INBOX_KIT_ID='builtin:v4-kit-replenishment',INBOX_KIT_V3_ID='builtin:kit-revision-3',INBOX_ENABLER_ID='builtin:enabler-pack',INBOX_KIT_V4_ID='builtin:kit-revision-4',INBOX_ENABLER2_ID='builtin:enabler-pack-2',INBOX_UPDATE_ID='builtin:update-2026-12',INBOX_UPDATE_BONUS_ID='builtin:update-2026-12-bonus',INBOX_KIT_V5_ID='builtin:kit-revision-5',INBOX_KIT_V6_ID='builtin:kit-revision-6',INBOX_KIT_V7_ID='builtin:kit-revision-7',INBOX_REBALANCE_ID='builtin:card-rebalance-1',INBOX_LR_REBALANCE_ID='builtin:lr-mana-rebalance-1',INBOX_GRAND_UPDATE_ID='builtin:divine-grand-update-1';
 const LIVE_ECONOMY_BOUNDS=Object.freeze({singleCost:[1,100000],tenCost:[1,1000000],winBaseGems:[0,1000000],winGemsPerStage:[0,10000],winGemsCap:[0,1000000],winDust:[0,100000],winXP:[0,1000000],winPoints:[0,10000],lossGems:[0,1000000],lossDust:[0,100000],lossXP:[0,1000000],lossPoints:[0,10000],bossGems:[0,1000000],bossDust:[0,100000],bossXP:[0,1000000],bossPoints:[0,10000]});
 let inboxSyncPromise=null,inboxLastAttemptAt=0,inboxSyncCode='idle',inboxSyncStatus='端末内のお知らせ';
 const inboxKitRecipeCache=new Map();let grandUpdateCardCache=null;
@@ -13093,6 +13095,7 @@ function inboxMessages(state,now=Date.now()){
  if(profile.originVersion>=4&&STARTER_KIT_REVISION_4.length){const outdated=inboxOutdatedKits(4);if(outdated.length||state.claimedIds.includes(INBOX_KIT_V4_ID)){const grant=inboxKitReplenishment(state,outdated);items.push({id:INBOX_KIT_V4_ID,title:'一部の構築セットを改訂しました（序盤の魔力・前提札を追加）',body:'一部の構築セットで、前提を作る札や序盤の魔力を補う札が足りず、手札が噛み合わない場面がありました。申し訳ありません。\n\n該当するセットだけ、新カード「起点補完篇II」を加えた24枚構成へ改訂しました。コアの6枚は変えていません。決闘での強さが落ちないことを確認した上で入れ替えています。\n\nすでに受け取った該当セットの改訂版に必要な未所持カードをまとめて補填します。所持済みカードは重ねて付与せず、セットの受取回数も消費しません。ほかのセットは変更していないため、補填はありません。保存したデッキは変更しないので、受取後にプリセットを読み込んでお試しください。',rewards:{gems:0,dust:0,points:0,cards:grant.cards},kind:'kits',kitIds:grant.kitIds,alreadyCompleted:grant.kitIds.length===0});}}
  if(profile.originVersion>=4&&STARTER_KIT_REVISION_5.length){const outdated=inboxOutdatedKits(5);if(outdated.length||state.claimedIds.includes(INBOX_KIT_V5_ID)){const grant=inboxKitReplenishment(state,outdated);items.push({id:INBOX_KIT_V5_ID,title:'一部の構築セットを強化しました（百花繚乱篇のカードで再構築）',body:'新カード「百花繚乱篇」（6,400枚）を使い、一部の構築セットを24枚構成へ作り直しました。コアの6枚は変えていません。基本デッキとの独立した検証決闘で、元の構成より勝てることを確認した構築セットだけを入れ替えています。\n\nすでに受け取った該当セットの新しい構成に必要な未所持カードをまとめて補填します。所持済みカードは重ねて付与せず、セットの受取回数も消費しません。ほかのセットは変更していないため、補填はありません。保存したデッキは変更しないので、受取後にプリセットを読み込んでお試しください。',rewards:{gems:0,dust:0,points:0,cards:grant.cards},kind:'kits',kitIds:grant.kitIds,alreadyCompleted:grant.kitIds.length===0});}}
  const upgraded6=inboxOutdatedKits(6);if(upgraded6.length||state.claimedIds.includes(INBOX_KIT_V6_ID)){const grant=inboxKitReplenishment(state,upgraded6);items.push({id:INBOX_KIT_V6_ID,title:'神殺しの構築セットを改訂しました',body:'罪と神罰の連携を改善した24枚構成です。コア6枚と既存デッキはそのままです。必要な未所持カードを補填します。',rewards:{gems:0,dust:0,points:0,cards:grant.cards},kind:'kits',kitIds:grant.kitIds,alreadyCompleted:grant.kitIds.length===0});}
+ const upgraded7=inboxOutdatedKits(7);if(upgraded7.length||state.claimedIds.includes(INBOX_KIT_V7_ID)){const grant=inboxKitReplenishment(state,upgraded7);items.push({id:INBOX_KIT_V7_ID,title:'邪神の構築セットをさらに強化しました',body:'邪神の構築セットが他のセットより勝ちにくい状態でした。申し訳ありません。24枚の構成を見直し、基本デッキとの独立した検証決闘で勝率が上がることを確認して入れ替えました。コア6枚と既存デッキはそのままです。必要な未所持カードを補填します（所持済みは重ねて付与せず、受取回数も消費しません）。',rewards:{gems:0,dust:0,points:0,cards:grant.cards},kind:'kits',kitIds:grant.kitIds,alreadyCompleted:grant.kitIds.length===0});}
  const compensation=rebalanceCompensation(profile);if(compensation.count||state.claimedIds.includes(INBOX_REBALANCE_ID))items.push({id:INBOX_REBALANCE_ID,title:'カード効果の再設計に伴う補填',body:'変更前にお持ちだった対象カード'+compensation.count+'枚について、作成費用と同額の欠片をお送りします。カード・育成・保存したデッキは失われません。数学系は変更していません。',rewards:{gems:0,dust:compensation.dust,points:0,cards:[]},kind:'update',alreadyCompleted:false});
  const lrComp=lrRebalanceCompensation(profile);if(lrComp.count||state.claimedIds.includes(INBOX_LR_REBALANCE_ID))items.push({id:INBOX_LR_REBALANCE_ID,title:'LR・魔力カード改訂の補填',body:'改訂前に所持していた対象カード'+lrComp.count+'枚の作成費用相当の欠片をお届けします。所持カードや既存デッキはそのままです。',rewards:{gems:0,dust:lrComp.dust,points:0,cards:[]},kind:'update',alreadyCompleted:false});
  if(typeof ENABLER_CARD_COUNT!=='undefined'){
