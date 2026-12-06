@@ -25,14 +25,15 @@ const STARTER_KIT_REVISION=3;
 const STARTER_KIT_REVISION_4=Object.freeze(['heal','shield','omen','mana-release']);
 // Revision 5: kits re-tuned against the 百花繚乱篇 cards (LR/UR). Only kits whose measured strength improved on held-out duels are listed.
 const STARTER_KIT_REVISION_5=Object.freeze(['charge','energy','fiend-curse','fiend-sin','grave','mana-fortress','mana-reactor','mana-release','omen','slayer-brand','slayer-strip']);
-function starterKitRevision(id){return STARTER_KIT_REVISION_5.includes(id)?5:STARTER_KIT_REVISION_4.includes(id)?4:STARTER_KIT_REVISION;}
+const STARTER_KIT_REVISION_6=Object.freeze(['slayer-brand']);
+function starterKitRevision(id){return STARTER_KIT_REVISION_6.includes(id)?6:STARTER_KIT_REVISION_5.includes(id)?5:STARTER_KIT_REVISION_4.includes(id)?4:STARTER_KIT_REVISION;}
 const ECONOMY_DEFAULTS=Object.freeze({singleCost:50,tenCost:400,urPity:20,startingGems:2400,migrationGift:800,rarityRates:Object.freeze({normal:40,rare:30,epic:22,legend:7.5,mythic:0.5}),lrPity:100,winBaseGems:1200,winGemsPerStage:20,winGemsCap:2000,winDust:120,winXP:150,winPoints:5,lossGems:300,lossDust:40,lossXP:50,lossPoints:2,bossEvery:5,bossGems:2400,bossDust:300,bossXP:250,bossPoints:10,startingKits:2,kitEveryWins:2});
 const LIVE_ECONOMY_KEYS=Object.freeze(['singleCost','tenCost','winBaseGems','winGemsPerStage','winGemsCap','winDust','winXP','winPoints','lossGems','lossDust','lossXP','lossPoints','bossGems','bossDust','bossXP','bossPoints']);
 const ECONOMY=Object.freeze(Object.defineProperties({},Object.fromEntries(Object.entries(ECONOMY_DEFAULTS).map(([key,value])=>[key,{enumerable:true,get:()=>LIVE_ECONOMY_KEYS.includes(key)&&typeof liveEconomyValue==='function'?liveEconomyValue(key,value):value}]))));
 function snapshotEconomy(){return Object.fromEntries(Object.keys(ECONOMY_DEFAULTS).map(key=>[key,ECONOMY[key]]));}
 let profile=null,storageOK=true,storageMessage='',migrationNotice='',lastSavedProfileText=null;
 function secureRandom(){try{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]/4294967296;}catch{return Math.random();}}
-function freshProfile(){return {format:'arcana4000',version:5,originVersion:5,xp:0,stage:1,wins:0,points:0,hp:0,power:0,shield:0,energy:0,gems:ECONOMY.startingGems,dust:0,pity:0,lrPity:0,totalPulls:0,owned:Array.from({length:112},(_,i)=>i),favorites:[],decks:[{id:'deck-1',name:'引き継ぎの錬金術',cards:[...BASE_DECK]}],activeDeck:'deck-1',history:[],latestPullCount:0,settings:{speed:450,theme:'auto',handLayout:'fan',confirmEndTurn:true,collectionLayout:'cards'},pendingReward:null,claimedKits:[],kitRevisions:{},acquisitionGift:true,journey:null,inbox:null,challenge:null};}
+function freshProfile(){return {format:'arcana4000',version:5,originVersion:5,xp:0,stage:1,wins:0,points:0,hp:0,power:0,shield:0,energy:0,gems:ECONOMY.startingGems,dust:0,pity:0,lrPity:0,totalPulls:0,owned:Array.from({length:112},(_,i)=>i),favorites:[],decks:[{id:'deck-1',name:'引き継ぎの錬金術',cards:[...BASE_DECK]}],activeDeck:'deck-1',history:[],latestPullCount:0,settings:{speed:450,theme:'auto',handLayout:'fan',confirmEndTurn:true,collectionLayout:'cards'},pendingReward:null,claimedKits:[],kitRevisions:{},acquisitionGift:true,journey:null,inbox:null,challenge:null,rebalanceEligible:[],lrRebalanceEligible:[],grandUpdateEligible:false};}
 // Only the integer representation has a ceiling; there is no gameplay level limit.
 function progressionNumber(value){const number=Number(value);return Number.isFinite(number)?Math.min(Number.MAX_SAFE_INTEGER,Math.max(0,Math.floor(number))):0;}
 function addProgression(value,amount){return Math.min(Number.MAX_SAFE_INTEGER,progressionNumber(value)+progressionNumber(amount));}
@@ -41,13 +42,15 @@ function cleanName(s,fallback='マイデッキ'){return typeof s==='string'&&s.t
 function validateProfile(raw,legacy=false){if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('セーブデータの形式が違います');
  if(!legacy&&!['arcana400','arcana4000'].includes(raw.format))throw Error('ARCANA DUELのセーブファイルを選択してください');
  if(!legacy&&!(raw.format==='arcana400'&&raw.version===1||raw.format==='arcana4000'&&[2,3,4,5].includes(raw.version)))throw Error('この版では読み込めないセーブ形式です');
- const out=freshProfile();for(const k of ['xp','wins','points',...UPGRADE_KEYS])out[k]=progressionNumber(raw[k]);out.stage=clamp(raw.stage||1,1,9999);
+ const out=freshProfile();out.grandUpdateEligible=raw.grandUpdateEligible===undefined||raw.grandUpdateEligible===true;for(const k of ['xp','wins','points',...UPGRADE_KEYS])out[k]=progressionNumber(raw[k]);out.stage=clamp(raw.stage||1,1,9999);
  out.favorites=validIDs(raw.favorites);
  out.originVersion=legacy||raw.format==='arcana400'?1:raw.version<4?raw.version:Number.isInteger(raw.originVersion)&&raw.originVersion>=1&&raw.originVersion<=raw.version?raw.originVersion:raw.version;
  if(legacy){const ids=validIDs(raw.deck).filter(x=>x<112);if(ids.length>=20&&ids.length<=40)out.decks[0].cards=ids;out.inbox=typeof normalizeInbox==='function'?normalizeInbox(raw.inbox,out):null;return out;}
  if(!Array.isArray(raw.owned)||!Array.isArray(raw.decks))throw Error('所持カードまたはデッキの情報がありません');
  const migrationGift=raw.format==='arcana400'&&raw.acquisitionGift!==true?ECONOMY.migrationGift:0;
  out.gems=clamp(clamp(raw.gems,0,1e9)+migrationGift,0,1e9);out.dust=clamp(raw.dust,0,1e9);out.pity=clamp(raw.pity,0,ECONOMY.urPity-1);out.lrPity=clamp(raw.lrPity,0,ECONOMY.lrPity-1);out.totalPulls=clamp(raw.totalPulls,0,1e9);out.owned=validIDs([...Array.from({length:112},(_,i)=>i),...raw.owned]);
+ out.rebalanceEligible=validIDs(Array.isArray(raw.rebalanceEligible)?raw.rebalanceEligible:out.owned).filter(id=>out.owned.includes(id)&&isRebalancedCard(cards[id]));
+ out.lrRebalanceEligible=validIDs(Array.isArray(raw.lrRebalanceEligible)?raw.lrRebalanceEligible:out.owned).filter(id=>out.owned.includes(id)&&isLRRebalancedCard(cards[id]));
  const seen=new Set();out.decks=raw.decks.slice(0,12).map((d,i)=>{if(!d||typeof d!=='object')return null;let id=typeof d.id==='string'&&/^deck-[a-zA-Z0-9-]{1,40}$/.test(d.id)?d.id:'deck-'+(i+1);let suffix=i;while(seen.has(id))id='deck-import-'+(suffix++);seen.add(id);return {id,name:cleanName(d.name,'デッキ '+(i+1)),cards:validIDs(d.cards).slice(0,40)};}).filter(Boolean);
  if(!out.decks.length)out.decks=freshProfile().decks;
  out.activeDeck=out.decks.some(d=>d.id===raw.activeDeck)?raw.activeDeck:out.decks[0].id;
@@ -64,12 +67,12 @@ function validateProfile(raw,legacy=false){if(!raw||typeof raw!=='object'||Array
 }
 function validatePendingReward(raw){if(!raw||typeof raw!=='object'||!Array.isArray(raw.offers))return null;const stage=clamp(raw.stage,1,9999),boss=stage%ECONOMY.bossEvery===0;if(raw.boss!==boss)return null;const offers=validIDs(raw.offers).filter(id=>id>=112&&(boss?cards[id].rarity==='legend':['rare','epic'].includes(cards[id].rarity))).slice(0,3);return offers.length?{offers,boss,stage}:null;}
 function loadProfile(storage){lastSavedProfileText=null;try{
- for(const key of [SAVE_KEY,V4_SAVE_KEY,PREVIOUS_SAVE_KEY,EARLIER_SAVE_KEY,ORIGINAL_SAVE_KEY]){const current=storage.getItem(key);if(!current)continue;try{const raw=JSON.parse(current),result=validateProfile(raw);if(key===SAVE_KEY)lastSavedProfileText=current;else migrationNotice=raw.format==='arcana400'?'所持カード・育成・デッキを'+CATALOG_SIZE.toLocaleString()+'種類版へ引き継ぎました'+(raw.acquisitionGift!==true?' · 更新支援の星石+'+ECONOMY.migrationGift:''):raw.version>=4?'所持カード・育成・受取記録を引き継ぎました。新カードと100連召喚に対応しました':'これまでの進行を引き継ぎました。育成の上限を解放し、受取済みの構築セットも強化版を受け取れます';return result;}catch(err){storageMessage='保存データを読み込めません。元データを退避しました';migrationNotice='保存データを読み込めなかったため、復旧用のコピーを残しました';try{storage.setItem(key+'-recovery',current);}catch{}}}
+ for(const key of [SAVE_KEY,V4_SAVE_KEY,PREVIOUS_SAVE_KEY,EARLIER_SAVE_KEY,ORIGINAL_SAVE_KEY]){const current=storage.getItem(key);if(key===SAVE_KEY)lastSavedProfileText=current??null;if(!current)continue;try{const raw=JSON.parse(current),result=validateProfile(raw);if(key===SAVE_KEY){lastSavedProfileText=current;if(raw.grandUpdateEligible===undefined) migrationNotice='大型更新：これまでの所持カード・育成・デッキを引き継ぎました';}else migrationNotice=raw.format==='arcana400'?'所持カード・育成・デッキを'+CATALOG_SIZE.toLocaleString()+'種類版へ引き継ぎました'+(raw.acquisitionGift!==true?' · 更新支援の星石+'+ECONOMY.migrationGift:''):raw.version>=4?'所持カード・育成・受取記録を引き継ぎました。新カードと100連召喚に対応しました':'これまでの進行を引き継ぎました。育成の上限を解放し、受取済みの構築セットも強化版を受け取れます';return result;}catch(err){storageMessage='保存データを読み込めません。元データを退避しました';migrationNotice='保存データを読み込めなかったため、復旧用のコピーを残しました';try{storage.setItem(key+'-recovery',current);}catch{}}}
  const legacy=storage.getItem(LEGACY_KEY);if(legacy){const data=validateProfile(JSON.parse(legacy),true);migrationNotice='前の版の育成・デッキを引き継ぎました';return data;}return freshProfile();
  }catch{storageOK=false;storageMessage='ブラウザ保存を利用できません。セーブを書き出してください';return freshProfile();}}
 
-function saveProfile(){try{const text=JSON.stringify(profile);localStorage.setItem(SAVE_KEY,text);lastSavedProfileText=text;storageOK=true;storageMessage='自動保存済み';return true;}catch{storageOK=false;storageMessage='保存できません。セーブの書き出しをご利用ください';return false;}}
-function assertAcquisitionFresh(){let disk;try{disk=localStorage.getItem(SAVE_KEY);}catch{throw Error('保存を利用できません。セーブを書き出してください');}if(lastSavedProfileText!==null&&disk!==lastSavedProfileText)throw Error('別の画面でセーブが更新されています。この画面を再読み込みしてください');}
+function saveProfile(){try{assertAcquisitionFresh();const text=JSON.stringify(profile);localStorage.setItem(SAVE_KEY,text);lastSavedProfileText=text;storageOK=true;storageMessage='自動保存済み';return true;}catch(error){storageOK=false;storageMessage=String(error?.message||'').includes('別の画面')?error.message:'保存できません。セーブの書き出しをご利用ください';return false;}}
+function assertAcquisitionFresh(){let disk;try{disk=localStorage.getItem(SAVE_KEY);}catch{throw Error('保存を利用できません。セーブを書き出してください');}if((disk??null)!==lastSavedProfileText)throw Error('別の画面でセーブが更新されています。この画面を再読み込みしてください');}
 function profileTransaction(operation){assertAcquisitionFresh();const before=copy(profile);try{const result=operation();if(!saveProfile())throw Error('保存できなかったため変更していません。保存先を確認してもう一度お試しください');return result;}catch(error){profile=before;throw error;}}
 function ownedSet(){return new Set(profile.owned);}
 function isOwned(id){return profile.owned.includes(id);}
@@ -134,3 +137,14 @@ function initializeCatalog(){const legacyThemes={poison:[19,48,49,50,51,77,84,85
  if(cards.length!==CATALOG_SIZE)throw Error('カード登録数が'+CATALOG_SIZE.toLocaleString()+'枚ではありません: '+cards.length);if(new Set(cards.map(c=>c.name)).size!==CATALOG_SIZE)throw Error('カード名が重複しています');
  for(const c of cards){if(!THEMES[c.theme]||!RARITIES[c.rarity]||typeof c.fx!=='function')throw Error('カード定義を確認してください: '+c.name);}
 }
+
+// Stable changed-card manifest for this revision. Expansion cores have 15 fixed-ID aspects.
+const REBALANCE_CORES=new Set(['鎮痛剤の後払い','成長痛の温室','免疫の楽譜','余剰生命の苗床','死を癒す聖杯','電磁吸血']);
+const REBALANCE_NAMES=new Set(['罪の刻印','罪の錬成','軽減への変換','罪の回帰','罪人の断罪','深淵の一撃','呪詛の転写','呪詛の共鳴','腐れた杯','冥府の大釜','聖印の槍','神喰いの一撃','神威断ち','天討の矢','軽減の亀裂','神殺しの鉄鎖']);
+function isRebalancedCard(c){return !!c&&c.theme!=='numeric'&&!c.tags?.includes('numeric')&&(REBALANCE_NAMES.has(c.name)||REBALANCE_CORES.has(c.coreName));}
+function rebalanceCompensation(owner){const ids=validIDs(owner?.rebalanceEligible).filter(id=>isRebalancedCard(cards[id]));return {count:ids.length,dust:ids.reduce((n,id)=>n+RARITIES[cards[id].rarity].craft,0)};}
+
+// Separate receipt/snapshot from the first rebalance so existing claims stay intact.
+const LR_REBALANCE_NAMES=new Set(['尽きる魔弾','終端の大放流','魔力要塞','貯魔の定期預金','代償の魔導炉','魔力の質入れ','魔力の終焉','魔力の大爆発','終審の神罰','邪神の顕現','命の大聖樹']);
+function isLRRebalancedCard(c){return !!c&&LR_REBALANCE_NAMES.has(c.name)&&c.theme!=='numeric'&&!c.tags?.includes('numeric');}
+function lrRebalanceCompensation(owner){const ids=validIDs(owner?.lrRebalanceEligible).filter(id=>isLRRebalancedCard(cards[id]));return {count:ids.length,dust:ids.reduce((n,id)=>n+RARITIES[cards[id].rarity].craft,0)};}

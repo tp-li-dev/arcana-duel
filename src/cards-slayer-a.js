@@ -70,7 +70,7 @@ const SLAYER_A_COUNT=50;
  add('剥がれた神の鱗','🐚',3,D,'敵の軽減を0にする。剥いだ軽減の半分を自分の軽減に得る（最大40）。',(a,b)=>{const cut=spend(b,'resist',b.resist);gain(a,'resist',Math.min(40,Math.floor(cut/2)))},'rare','payoff',['resist']);
  add('聖鉄の大楯','🛡️',4,D,'神罰（基礎3）を撃つ。その後、盾16。',(a,b)=>{smite(a,b,3,2);gain(a,'shield',16)},'legend','payoff',['shield','smite']);
  add('三重の結界','🏯',4,D,'装甲2。盾6。敵の罪1につき盾2（最大12）。',(a,b)=>{gain(a,'armor',2);gain(a,'shield',6);gain(a,'shield',Math.min(12,b.sin*2))},'rare','setup',['armor','shield','sin']);
- add('神殺しの鉄鎖','⛓️',4,D,'敵の軽減を全て剥ぐ。剥いだ軽減10％につき盾2（最大20）。',(a,b)=>{const cut=spend(b,'resist',b.resist);gain(a,'shield',Math.min(20,Math.floor(cut/10)*2))},'epic','payoff',['shield','resist']);
+ add('神殺しの鉄鎖','⛓️',2,D,'敵の軽減を全て剥ぐ。盾4と剥いだ軽減10％につき盾2（追加最大18）。敵に罪2。',(a,b)=>{const cut=spend(b,'resist',b.resist);gain(a,'shield',4+Math.min(18,Math.floor(cut/10)*2));gain(b,'sin',2);},'epic','payoff',['shield','resist','sin']);
  add('討神の陣営','⚔️',5,D,'敵の盾と罪を全て消費。消費量の合計の盾を得る（最大40）。',(a,b)=>{const n=spend(b,'shield',b.shield)+spend(b,'sin',b.sin);gain(a,'shield',Math.min(40,n))},'epic','payoff',['shield','sin']);
  add('天蓋の結界','🌌',6,D,'敵の盾を全て剥ぐ。剥いだ量の装甲を得る（最大30）。',(a,b)=>{const n=spend(b,'shield',b.shield);gain(a,'armor',Math.min(30,n))},'legend','payoff',['armor','shield']);
  add('神殺しの装甲','🏛️',7,D,'神罰（基礎4）を撃つ。その後、盾12と装甲4。',(a,b)=>{smite(a,b,4,2);gain(a,'shield',12);gain(a,'armor',4)},'legend','payoff',['shield','armor','smite']);

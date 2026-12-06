@@ -54,7 +54,7 @@ function evalDeck(deck,prof,samples){
     types.add(c.type);
     let isReady=false;
     if(c.kinds.length){
-     isReady=hand.some(s=>s!==c&&s.give.some(k=>c.kinds.includes(k))&&s.cost+c.cost<=energy&&s.kinds.every(k=>!c.kinds.includes(k)||true));
+     isReady=hand.some(s=>s!==c&&s.give.some(k=>c.kinds.includes(k))&&s.cost+c.cost<=energy&&!s.isHard&&!s.timing);
      // the producer must itself be playable without a missing prerequisite
     }
     if(c.kinds.length&&c.isHard&&!isReady)deadCount++;

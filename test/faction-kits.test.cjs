@@ -112,7 +112,7 @@ test('the 33 shipped kit recipes are byte-identical to the revision they shipped
   assert.equal(crypto.createHash('sha256').update(JSON.stringify(recipes[id])).digest('hex'),hash,id+' changed');
  }
  assert.equal(r.run('STARTER_KIT_REVISION'),3);
- for(const kit of FACTION_KITS)assert.equal(r.run(`starterKitRevision('${kit.id}')`),5,kit.id+': re-tuned against the 百花繚乱篇 cards');
+ for(const kit of FACTION_KITS)assert.equal(r.run(`starterKitRevision('${kit.id}')`),kit.id==='slayer-brand'?6:5,kit.id+': re-tuned against the 百花繚乱篇 cards');
 });
 
 test('claiming a faction kit grants its fixed cards once; double claims are refused, also after a reload',()=>{

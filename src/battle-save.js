@@ -42,6 +42,8 @@ function validateSavedFighter(f,label){
  for(const race of Object.keys(template.tribes))bsFinite(f.tribes[race],label+'.tribes');
  if(!Object.hasOwn(template.tribes,f.sacrificePriority))battleSaveFail('生贄優先度が不正です: '+label);
  if(f.permanent!==undefined){if(!f.permanent||typeof f.permanent!=='object'||Array.isArray(f.permanent))battleSaveFail('永続値が不正です: '+label);for(const [k,v] of Object.entries(f.permanent))bsFinite(v,label+'.permanent.'+k);}
+ if(f.manaVault!==undefined&&(f.manaVault!==true||!Number.isSafeInteger(f.manaStored)||f.manaStored<0||f.manaStored>resourceLimit(f,'energy'))||f.manaVault===undefined&&f.manaStored!==undefined)battleSaveFail('魔力貯蔵データが不正です: '+label);
+ if(f.divine!==undefined&&!validDivineState(f.divine,f.turns))battleSaveFail('神域データが不正です: '+label);
  return f;
 }
 // Throws a descriptive Error for any snapshot that is not safe to resume; returns the checked battle.
@@ -60,7 +62,7 @@ function validateBattleSnapshot(b){
  for(const key of BATTLE_PROGRESS_KEYS)bsFinite(b.progress[key],'progress.'+key);
  for(const key of ['hp','power','shield','energy'])bsFinite(b.upgrades[key],'upgrades.'+key);
  if(b.economy!==null&&(typeof b.economy!=='object'||Array.isArray(b.economy)))battleSaveFail('経済設定が不正です');
- validateSavedFighter(b.p,'p');validateSavedFighter(b.e,'e');
+ validateSavedFighter(b.p,'p');validateSavedFighter(b.e,'e');if(!!b.p.divine!==!!b.e.divine)battleSaveFail('神域モードが不正です');
  return b;
 }
 // Returns {record} for a restorable snapshot, {record:null,reason} otherwise. Never throws.
@@ -69,12 +71,12 @@ function readBattleSave(storage=battleSaveStorage()){
  if(!text)return{record:null,reason:'none'};
  try{
   const record=JSON.parse(text);
-  if(!record||record.format!==BATTLE_SAVE_FORMAT||record.version!==BATTLE_SAVE_VERSION)battleSaveFail('保存形式が違います');
+  if(!record||record.format!==BATTLE_SAVE_FORMAT||![BATTLE_SAVE_VERSION,2,3].includes(record.version))battleSaveFail('保存形式が違います');
   bsFinite(record.generation,'generation');bsFinite(record.savedAt,'savedAt');bsFinite(record.catalog,'catalog');
   battleSaveGen=Math.max(battleSaveGen,record.generation);
   if(record.catalog>cards.length)battleSaveFail('新しい版で保存された対戦です');
   if(record.mark!==battleProgressMark())battleSaveFail('保存後に別の対戦が完了しています');
-  validateBattleSnapshot(record.battle);
+  validateBattleSnapshot(record.battle);const vault=!!(record.battle.p.manaVault||record.battle.e.manaVault);if(record.version===3?!vault:vault||(record.version===2)!==!!record.battle.p.divine)battleSaveFail('神域・魔力貯蔵の保存形式が不正です');
   return{record};
  }catch(error){return{record:null,reason:'invalid',error:error.message};}
 }
@@ -109,7 +111,7 @@ function saveBattleNow(force=false){
   const storedGen=Number.isFinite(stored?.generation)?stored.generation:0;
   if(storedGen>battleSaveGen){battleSaveStatus='stale';return{ok:false,reason:'stale'};}
   battleSaveGen+=1;
-  storage.setItem(BATTLE_SAVE_KEY,'{"format":"'+BATTLE_SAVE_FORMAT+'","version":'+BATTLE_SAVE_VERSION+',"generation":'+battleSaveGen+',"savedAt":'+Date.now()+',"catalog":'+cards.length+',"mark":'+JSON.stringify(battleProgressMark())+',"battle":'+body+'}');
+  storage.setItem(BATTLE_SAVE_KEY,'{"format":"'+BATTLE_SAVE_FORMAT+'","version":'+(battle.p.manaVault||battle.e.manaVault?3:battle.p.divine?2:BATTLE_SAVE_VERSION)+',"generation":'+battleSaveGen+',"savedAt":'+Date.now()+',"catalog":'+cards.length+',"mark":'+JSON.stringify(battleProgressMark())+',"battle":'+body+'}');
   battleSaveLastBody=body;battleSaveStatus='saved';return{ok:true,reason:'saved'};
  }catch(error){battleSaveStatus='error';return{ok:false,reason:'error',error:error.message};}
 }

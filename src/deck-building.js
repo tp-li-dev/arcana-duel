@@ -187,3 +187,19 @@ function buildStrategicStarterDeck(coreIds,theme){
  if(deck.length!==24)throw Error('構築済みデッキに必要なカードがありません');
  return deck;
 }
+
+// Advanced recipes are optional drafts (not free starter-kit grants). They use
+// stable existing IDs via unique names; trial works before collecting every LR.
+const LR_MANA_ENGINE=Object.freeze(['貯魔の定期預金','代償の魔導炉','魔力の種火','湧き水の一口','未来の横領','魔力吸収','時間停止','星の契約','魔力の質入れ','満ち足りた灯']);
+const LR_DECK_PRESETS=Object.freeze([
+ {id:'lr-arcane',name:'LR・魔力の超臨界炉',theme:'energy',note:'魔力を貯め、必要な分だけ放出する。終焉と大聖樹を切り札にする。',extra:['魔力の終焉','命の大聖樹','魔力の大爆発','終端の大放流','尽きる魔弾','魔力要塞','余熱の障壁','命脈の増幅','前借りの魔力','放電式の補給','先駆・無傷の着想','余力・傷のない鎧','祈りの両替','返済の魔力']},
+ {id:'lr-fiend',name:'LR・邪神の大降臨',theme:'fiend',note:'罪と借金を蓄え、邪神の顕現へ。持ち越し魔力で高コスト札を降臨させる。',extra:['邪神の大降臨','邪神の顕現','腐毒の聖餐','罪の刻印','深く刻む罪','呪詛の共鳴','罪の錬成','軽減への変換','罪の回帰','呪詛の転写','腐れた杯','罪人の断罪','血の税金','返済の魔力']},
+ {id:'lr-slayer',name:'LR・神殺しの終審',theme:'slayer',note:'敵の罪を刻み、守りを剥ぎ、終審の神罰と極光で締める。',extra:['終審の神罰','剥奪の極光','竜王の審判','罪の印','罪の烙印','神の名札','神罰の鐘','軽減の亀裂','神喰いの一撃','神威断ち','神殺しの鉄鎖','白炎の矢','血の税金','神罰の後の壁']},
+ {id:'lr-life',name:'LR・生命神の奇跡',theme:'heal',note:'回復と蓄電から魔力を作り、命の大聖樹・魔力の終焉で逆転。最高神・神域と好相性。',extra:['命の大聖樹','魔力の終焉','生命の大循環','命脈の増幅','祈りの両替','終端の大放流','血の税金','先駆・免疫の楽譜','再生・成長痛の温室','余力・電磁吸血','熟成・余剰生命の苗床','城塞・鎮痛剤の後払い','余力・傷のない鎧','背水・死を癒す聖杯']}
+].map(d=>Object.freeze({...d,core:Object.freeze(d.extra.slice(0,6)),recipe:Object.freeze([...d.extra,...LR_MANA_ENGINE]),extra:undefined})));
+function lrDeckRecipe(id){
+ const preset=LR_DECK_PRESETS.find(d=>d.id===id);if(!preset)return null;
+ const names=new Map(cards.map(c=>[c.name,c.id])),ids=preset.recipe.map(n=>names.get(n));
+ if(ids.length!==24||new Set(ids).size!==24||ids.some(i=>!Number.isInteger(i)))throw Error('LR構築の定義を確認してください: '+id);
+ return ids;
+}

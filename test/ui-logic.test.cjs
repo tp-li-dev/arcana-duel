@@ -362,7 +362,7 @@ function env(options={}){
  });
  await test('confluence filters expose exactly 48 cards and 6 complete preset plans',async()=>{
   const x=env();x.run("showView('collection')");x.ids.get('owned-filter').value='confluence';assert.equal(x.run("filteredCatalog('collection').length"),48);
-  assert.equal(x.run('PRESETS.length'),53);assert.equal(x.run('COMBOS.length'),116);assert.equal(x.run('starterKitPresets().length'),37);
+  assert.equal(x.run('PRESETS.length'),57);assert.equal(x.run('COMBOS.length'),116);assert.equal(x.run('starterKitPresets().length'),37);
   x.run('profile.gems=10000');x.ids.get('gacha-set').value='confluence';await x.run('pull(100)');assert.equal(x.run('lastPulls.every(result=>result.id>=4000&&result.id<4048)'),true);
  });
  await test('mana filters expose exactly 48 cards, 6 preset plans and pull only from the mana set',async()=>{

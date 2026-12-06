@@ -8,8 +8,8 @@
 const APEX_CARD_COUNT=24;
 {
  const start=cards.length;
- const add=(theme,name,icon,cost,type,desc,fx,tags=[])=>{
-  N(name,icon,cost,type,desc,fx,{theme,rarity:'legend',role:'payoff',tags:[theme,'apex',...tags],edition:'apex'});
+ const add=(theme,name,icon,cost,type,desc,fx,tags=[],variableMana=false)=>{
+  N(name,icon,cost,type,desc,fx,{theme,rarity:'legend',role:'payoff',tags:[theme,'apex',...tags],edition:'apex',...(variableMana?{variableMana:true}:{})});
  };
 
  // ---- 既存16テーマ（各1枚） ----
@@ -44,7 +44,7 @@ const APEX_CARD_COUNT=24;
  // 数理: HPの偶奇で分岐。
  add('numeric','数理の裁き','➗',9,X,'自分のHPが偶数なら敵に60の固定ダメージ。奇数なら自分に盾60。',(a,b)=>{if(a.hp%2===0)force(b,60);else gain(a,'shield',60);},['numeric','force']);
  // 魔力: 支払い後の魔力を全て消費して固定ダメージ。
- add('energy','魔力の大爆発','💠',12,S,'支払い後の自分の魔力を全て消費し、魔力1につき敵に10の固定ダメージ（最大120）。',(a,b)=>{const k=spend(a,'energy',a.energy);force(b,Math.min(k,12)*10);},['energy','force']);
+ add('energy','魔力の大爆発','💠',12,S,'残り魔力から任意量を消費。魔力1につき敵に10の固定ダメージ（整数表現上限まで）。',(a,b,x)=>{const k=chosenMana(a,x);force(b,k*10);},['energy','force'],true);
 
  // ---- 追加8枚: 神殺し・邪神 各3、既存テーマ2 ----
  // 神殺し: 敵の罪を全て消費して神罰（固定ダメージ）。

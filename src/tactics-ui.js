@@ -9,12 +9,13 @@ function handUseReason(index){
  if(battle.phase!=='player')return '相手のターンです';
  if(p.hp<=0)return 'HPがありません';
  if(c.id===42&&p.hp<9)return '使用にはHP9が必要です';
- if(c.cost>p.energy)return '魔力があと'+(c.cost-p.energy)+'必要です';
+ if(cardBlockedByDivineLaw(p,c))return '神域法則で使用不可';
+ const cost=cardPlayCost(p,c);if(cost>p.energy)return '魔力があと'+(cost-p.energy)+'必要です';
  return canUse(p,c.id)?'':'今は使用できません';
 }
 function handChoiceHintHTML(index){
  const reason=handUseReason(index),held=p&&isHeld(p,index),selected=index===selectedHand;
- const text=reason?reason.includes('魔力があと')?'魔力 '+Math.max(0,(cards[p.hand[index]]?.cost||0)-p.energy)+'不足':reason.includes('HP9')?'HP9が必要':reason.replace('相手のターンです','相手のターン').replace('決闘は終了しています','決闘終了'):held?'キープ中':selected?'選択中':'使用できます';
+ const text=reason?reason.includes('魔力があと')?'魔力 '+Math.max(0,(cards[p.hand[index]]?cardPlayCost(p,cards[p.hand[index]]):0)-p.energy)+'不足':reason.includes('HP9')?'HP9が必要':reason.replace('相手のターンです','相手のターン').replace('決闘は終了しています','決闘終了'):held?'キープ中':selected?'選択中':'使用できます';
  return `<span class="hand-use-state${reason?' is-unavailable':held?' is-held':''}">${esc(text)}</span>`;
 }
 function tacticsNumber(value){return typeof displayNumber==='function'?displayNumber(value,100000):Number(value).toLocaleString();}
@@ -52,10 +53,11 @@ function renderTacticsUI(){
  if(preview){
   let outcome=null;
   if(p&&Number.isInteger(selectedHand)&&selectedHand>=0&&typeof predictCardOutcome==='function')outcome=predictCardOutcome(selectedHand);
-  preview.innerHTML=cardForecastHTML(outcome);
+  const variable=!!(p&&cards[p.hand[selectedHand]]?.variableMana);
+  preview.innerHTML=(variable?'<p class="muted">全量消費時の試算 · 使用時に調整できます</p>':'')+cardForecastHTML(outcome);
   preview.setAttribute('tabindex','0');preview.setAttribute('aria-label','使用後の変化。長い予測はスクロールできます');
   const reason=outcome&&!outcome.playable?outcome.reason:handUseReason(selectedHand),play=$('play-card');
-  if(play){play.title=reason||'選択したカードを1枚使用します';if(reason&&p&&selectedHand>=0)play.textContent=battle?.phase==='cpu'?'相手のターン':battle?.phase==='done'?'決闘終了':reason.includes('魔力')?'魔力が不足':reason.includes('HP')?'HPが不足':'今は使えません';}
+  if(play){play.title=reason||(variable?'消費する魔力を選択します':'選択したカードを1枚使用します');if(variable&&!reason)play.textContent='消費する魔力を選ぶ';if(reason&&p&&selectedHand>=0)play.textContent=battle?.phase==='cpu'?'相手のターン':battle?.phase==='done'?'決闘終了':reason.includes('魔力')?'魔力が不足':reason.includes('HP')?'HPが不足':'今は使えません';}
  }
  const description=$('selected-desc');
  if(description){description.setAttribute('tabindex','0');description.setAttribute('aria-label','選択カードの効果。長い説明はスクロールできます');}

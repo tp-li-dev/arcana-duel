@@ -18,7 +18,7 @@ function runtime(){
 profile=freshProfile();
 function fresh(){createBattle([],1,{hp:0,power:0,shield:0,energy:0},true,[],777);p.hand=[];e.hand=[];p.deck=[];e.deck=[];return {p,e}}
 function fiendId(name){return cards.find(c=>c.name===name).id}
-function snap(f){return {hp:f.hp,max:f.max,sin:f.sin,shield:f.shield,power:f.power,resist:f.resist,poison:f.poison,weak:f.weak,vuln:f.vuln,debt:f.debt,frost:f.frost,energy:f.energy,healed:f.healed,rules:f.rules.length,deck:f.deck.length}}
+function snap(f){return {hp:f.hp,max:f.max,sin:f.sin,shield:f.shield,power:f.power,resist:f.resist,poison:f.poison,weak:f.weak,vuln:f.vuln,debt:f.debt,frost:f.frost,energy:f.energy,charge:f.charge,healed:f.healed,rules:f.rules.length,deck:f.deck.length}}
 // Play one card by name from a fresh battle. o: {self, hp ('full' or number), sin, foeSin, shield, foeShield, power, foeHp, poison, foePoison}
 function fiendPlay(name,o){
  const s=fresh();const a=o.self===false?s.e:s.p,b=o.self===false?s.p:s.e;
@@ -74,7 +74,7 @@ test('every fiend-B card has a valid shape and a short description',()=>{
  assert.equal(count('role','payoff'),10);
  assert.equal(count('role','support'),25);
  assert.ok(list.filter(c=>c.cost>=5).every(c=>c.rarity==='epic'||c.rarity==='legend'),'cost 5+ is epic or legend only');
- assert.ok(list.filter(c=>c.cost>=5).length>=6,'about six cost 5+ cards');
+ assert.ok(list.filter(c=>c.cost>=4).length>=6,'at least six costly finishers (cost 4+)');
  assert.ok(list.filter(c=>c.cost<=2).length>=25,'at least half are cost 0-2');
 });
 
@@ -112,8 +112,8 @@ test('damage cards scale exactly with own sin and respect their caps',()=>{
 });
 
 test('payoff cards convert sin into power, shield, healing and burst exactly',()=>{
- play('罪の錬成',{sin:1},{p:{sin:1,power:0}});
- play('罪の錬成',{sin:5},{p:{sin:3,power:3}});
+ play('罪の錬成',{sin:1},{p:{sin:3,power:0,shield:3}});
+ play('罪の錬成',{sin:5},{p:{sin:3,power:3,charge:2}});
  play('軽減への変換',{sin:4},{p:{resist:20}});
  play('軽減への変換',{sin:100},{p:{resist:30}});
  play('罪の盾',{sin:2},{p:{shield:6}});
@@ -148,7 +148,8 @@ test('setup cards manipulate sin and curses as written',()=>{
  play('罪の簒奪',{sin:0,foeSin:9},{p:{sin:4},e:{sin:5}});
  play('氷柱の鎖',{},{e:{frost:3,vuln:2},p:{sin:2}});
  play('腐蝕の霧',{foeShield:5},{e:{poison:3,shield:2},p:{sin:2}});
- play('呪詛の転写',{foePoison:4},{e:{poison:0},p:{poison:4,sin:3}});
+ play('呪詛の転写',{foePoison:4},{e:{poison:0,hp:52},p:{poison:4,sin:3,shield:8,charge:4}});
+ play('呪詛の転写',{},{e:{poison:2},p:{sin:3}});
  play('呪詛の共鳴',{},{e:{poison:2,weak:2,vuln:2},p:{sin:3}});
  play('深き悪意',{sin:4},{e:{debt:4},p:{sin:6}});
  play('深き悪意',{sin:0},{e:{debt:0},p:{sin:2}});

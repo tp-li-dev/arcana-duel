@@ -53,7 +53,7 @@ const FIEND_A_COUNT=50;
  add(null,'血の盟約','🩸',1,S,'HP3を支払う（HP1は残る）。HP5回復。',(a,b)=>{payLife(a,3);heal(a,5)},'rare',['heal','life']);
  add(null,'毒蜜の杯','🍯',3,S,'HP4回復。敵に毒2。自分に罪2。',(a,b)=>{heal(a,4);gain(b,'poison',2);gain(a,'sin',2)},'epic',['heal','poison','sin']);
  add(null,'霜を喰む牙','🥶',2,A,'3ダメージ。敵に凍結2。与えたダメージ分HP回復。',(a,b)=>{const dealt=hit(a,b,3);gain(b,'frost',2);heal(a,dealt)},'epic',['absorb','frost']);
- add(null,'冥府の大釜','🍲',4,S,'HP10回復。敵に負債3。',(a,b)=>{heal(a,10);gain(b,'debt',3)},'legend',['heal','debt']);
+ add(null,'冥府の大釜','🍲',3,S,'HP10回復。敵に負債3・毒2。自分に罪2。',(a,b)=>{heal(a,10);gain(b,'debt',3);gain(b,'poison',2);gain(a,'sin',2);},'legend',['heal','debt','poison','sin']);
 
  // 36–50: defense (盾・装甲・軽減)。罪を捨てるカードは d7・d8・d9・d10 の4枚。
  add(null,'黒布の護符','🧿',0,D,'盾2。',(a,b)=>{gain(a,'shield',2)},'normal',['shield']);
