@@ -49,3 +49,14 @@ test('the rules dialog carries the full glossary and no longer claims summons ig
  const build=fs.readFileSync(path.join(root,'build.py'),'utf8');
  assert.ok(build.indexOf("'glossary.js'")>build.indexOf("'fx.js'")&&build.indexOf("'glossary.js'")<build.indexOf("'app.js'"));
 });
+
+test('growth sub-tabs: every growth section belongs to exactly one tab, tabs and restore are wired',()=>{
+ const shell=fs.readFileSync(path.join(root,'src/shell.html'),'utf8'),app=fs.readFileSync(path.join(root,'src/app.js'),'utf8');
+ const tabs=[...shell.matchAll(/data-growth-tab="([a-z]+)"/g)].map(m=>m[1]);
+ assert.deepEqual(tabs,['upgrade','journey','settings','data']);
+ const tagged=[...shell.matchAll(/data-gtab="([a-z]+)"/g)].map(m=>m[1]);
+ for(const t of tabs)assert.ok(tagged.includes(t),t+' has content');
+ assert.ok(tagged.every(t=>tabs.includes(t)));
+ for(const id of ['growth-upgrades','fx-panel','pwa-panel'])assert.ok(new RegExp('id="'+id+'"[^>]*data-gtab="[a-z]+"').test(shell),id);
+ assert.ok(app.includes("setGrowthTab(growthTab,false)")&&app.includes('readUIState()')&&app.includes('saveUIState()'));
+});

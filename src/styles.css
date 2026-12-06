@@ -497,3 +497,12 @@ button.status-chip{font:inherit;font-size:11px;line-height:1.5;cursor:pointer}
 .status-upkeep-box{border:1px solid var(--rose);background:var(--rose-tint);border-radius:8px;padding:8px 10px;margin:6px 0}.status-upkeep-box ul{margin:4px 0 0;padding-left:18px}
 .friend-status-chips span.friend-bad{background:var(--rose-tint);color:var(--rose);font-weight:700}
 .status-strip{flex-wrap:wrap;height:auto;min-height:35px;max-height:104px;overflow:hidden;row-gap:4px}
+
+.pull-custom{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:8px 0}.pull-custom label{display:grid;gap:3px;font-size:.85rem}.pull-custom input{width:7.5em;padding:8px;font:inherit}.pull-custom button{flex:1 1 150px}
+
+/* 育成のサブタブ: 長い画面をスクロールせず一瞬で切り替える */
+.growth-tabs{position:sticky;top:var(--header-offset);z-index:12;display:flex;gap:6px;overflow-x:auto;padding:8px 0;margin:0 0 10px;background:var(--bg);scrollbar-width:none}
+.growth-tabs::-webkit-scrollbar{display:none}
+.growth-tabs button{flex:1 0 auto;padding:9px 14px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--muted);font:inherit;font-size:.9rem;cursor:pointer;white-space:nowrap}
+.growth-tabs button.is-active{background:var(--gold-tint,rgba(200,160,80,.2));border-color:var(--gold);color:var(--gold);font-weight:700}
+[data-gtab][hidden]{display:none!important}

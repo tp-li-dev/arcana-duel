@@ -237,6 +237,7 @@ function fxAfterBattleRender(){
 function fxPullReveal(results,count){
  if(!fxHasDOM()||fxSettings.effects==='off')return;
  if(count>=100&&fxSettings.skip100)return;
+ if(count>100)return; // 大量召喚は演出なし（結果一覧と要約で確認する）
  const list=fxPullHighlights(results,count);if(!list.length)return;
  fxCloseReveal();
  // A real <dialog> lives in the top layer, so it stays above other open modals (e.g. the reward picker).

@@ -22,7 +22,7 @@ test('100-pull price is exactly ten current ten-pulls and live prices remain aut
  const r=runtime();assert.deepEqual(r.json('[gachaPrice(1),gachaPrice(10),gachaPrice(100)]'),[50,400,4000]);
  r.run('profile.inbox=normalizeInbox({feed:validateInboxFeed({version:1,revision:2,messages:[],economy:{singleCost:40,tenCost:300}})},profile);profile.gems=3000;');
  assert.deepEqual(r.json('[gachaPrice(1),gachaPrice(10),gachaPrice(100)]'),[40,300,3000]);assert.equal(r.run('gachaDraw(100,"all",()=>0).length'),100);assert.equal(r.run('profile.gems'),0);
- for(const value of ['0','-1','2','11','101','1000','NaN','Infinity','"100"'])assert.throws(()=>r.run('gachaPrice('+value+')'),/回数/);
+ for(const value of ['0','-1','1.5','10001','NaN','Infinity','"100"'])assert.throws(()=>r.run('gachaPrice('+value+')'),/回数/);
 });
 
 test('100 low rolls guarantee SR-or-better in every ten-card block and a UR at least every twenty cards',()=>{
@@ -143,4 +143,29 @@ test('v4 and v5 imports keep the actual first-play version without issuing a sec
 test('appearance bootstrap prefers the v5 theme and falls back to the preserved v4 theme before migration',()=>{
  const data=new Map([['arcana-nexus-4000-v5',JSON.stringify({settings:{theme:'light'}})],['arcana-nexus-4000-v4',JSON.stringify({settings:{theme:'dark'}})]]),document={documentElement:{dataset:{}},querySelector:()=>null},ctx=vm.createContext({document,window:{matchMedia:()=>({matches:false})},localStorage:{getItem:key=>data.get(key)??null}}),source=fs.readFileSync(path.join(root,'src/theme-init.js'),'utf8');
  vm.runInContext(source,ctx);assert.equal(document.documentElement.dataset.theme,'light');data.delete('arcana-nexus-4000-v5');vm.runInContext(source,ctx);assert.equal(document.documentElement.dataset.theme,'dark');
+});
+
+test('any count 1–10,000: price = ten-pull price per full ten + single price per remainder; 1/10/100 keep their old prices',()=>{
+ const r=runtime();
+ assert.deepEqual(r.json('[1,2,9,10,11,25,100,101,1000].map(gachaPrice)'),[50,100,450,400,450,1050,4000,4050,40000]);
+ assert.equal(r.run('gachaPrice(GACHA_MAX_COUNT)'),400000);
+ assert.equal(r.run('gachaMaxAffordable(0)'),0);assert.equal(r.run('gachaMaxAffordable(49)'),0);assert.equal(r.run('gachaMaxAffordable(50)'),1);
+ assert.equal(r.run('gachaMaxAffordable(400)'),10);assert.equal(r.run('gachaMaxAffordable(449)'),10);assert.equal(r.run('gachaMaxAffordable(450)'),11);
+ assert.equal(r.run('gachaMaxAffordable(1e12)'),r.run('GACHA_MAX_COUNT'),'capped per action');
+ for(const gems of [0,49,50,399,400,401,999,4000,123456]){const n=r.run(`gachaMaxAffordable(${gems})`);assert.ok(n===0||r.run(`gachaPrice(${n})`)<=gems,gems+' affordable');if(n<r.run('GACHA_MAX_COUNT'))assert.ok(r.run(`gachaPrice(${n+1})`)>gems,gems+' is the maximum');}
+});
+test('1000 and 25-card draws: exact count, gems spent once, SR-or-better per full ten, UR at least every 20, LR pity, history bounded, reload-safe',()=>{
+ const r=runtime();r.run('profile.gems=1e7;');
+ const t0=Date.now();const pulls=r.json('gachaDraw(1000,"all",()=>0.9).map(c=>c.rarity)');
+ assert.equal(pulls.length,1000);assert.ok(Date.now()-t0<20000,'1000 pulls stay fast');
+ for(let b=0;b<100;b++)assert.ok(pulls.slice(b*10,b*10+10).some(x=>['epic','legend','mythic'].includes(x)),'block '+b);
+ for(let i=0;i+20<=pulls.length;i+=1)if(i%20===0)assert.ok(pulls.slice(i,i+20).some(x=>x==='legend'||x==='mythic'),'UR pity '+i);
+ assert.equal(r.run('profile.gems'),1e7-40000);assert.equal(r.run('profile.totalPulls'),1000);
+ assert.ok(r.run('profile.history.length')<=200);assert.equal(r.run('profile.latestPullCount'),200);
+ r.run('profile=loadProfile(localStorage);');assert.equal(r.run('profile.latestPullCount'),200,'survives save and reload');
+ const odd=r.json('gachaDraw(25,"all",()=>0.9).map(c=>c.rarity)');assert.equal(odd.length,25);
+ assert.ok(odd.slice(0,10).some(x=>['epic','legend','mythic'].includes(x))&&odd.slice(10,20).some(x=>['epic','legend','mythic'].includes(x)));
+ assert.equal(r.run('profile.gems'),1e7-40000-1050);
+ assert.throws(()=>r.run('profile.gems=10;gachaDraw(1000)'),/星石/);assert.equal(r.run('profile.gems'),10,'a failed draw spends nothing');
+ assert.throws(()=>r.run('gachaDraw(10001)'),/回数/);
 });
