@@ -10,8 +10,8 @@
   --button-bg: #30283b; --button-hover: #3c3149; --button-text: #e9ddf0;
   --primary-start: #e7cc98; --primary-end: #cca86e; --primary-text: #281d10;
   --card-bg: #241d2f; --card-top: #302739; --card-border: #675572;
-  --card-rare: #202a3b; --card-epic: #32213d; --card-legend: #392e24;
-  --rarity-normal: #bbb0c6; --rarity-rare: #a9c9f3; --rarity-epic: #d6b2fa; --rarity-legend: #edd199;
+  --card-rare: #202a3b; --card-epic: #32213d; --card-legend: #392e24; --card-mythic: #3a2430;
+  --rarity-normal: #bbb0c6; --rarity-rare: #a9c9f3; --rarity-epic: #d6b2fa; --rarity-legend: #edd199; --rarity-mythic: #ff9fc6;
   --card-selected: #3c3029; --card-summary: #ffffff05; --inset-line: #ffffff0b;
   --board-top: #241c2e; --board-bottom: #19141f; --track: #08060d80;
   --portrait-player: #39294a; --portrait-enemy: #432833;
@@ -33,8 +33,8 @@
   --button-bg: #eee7f3; --button-hover: #e3d8eb; --button-text: #493557;
   --primary-start: #e9ce95; --primary-end: #d8b46f; --primary-text: #39260a;
   --card-bg: #ffffff; --card-top: #f7f2fb; --card-border: #c0afce;
-  --card-rare: #edf4fe; --card-epic: #f5eafa; --card-legend: #fcf2dd;
-  --rarity-normal: #6f607c; --rarity-rare: #365f94; --rarity-epic: #7d428f; --rarity-legend: #88621c;
+  --card-rare: #edf4fe; --card-epic: #f5eafa; --card-legend: #fcf2dd; --card-mythic: #fde8f1;
+  --rarity-normal: #6f607c; --rarity-rare: #365f94; --rarity-epic: #7d428f; --rarity-legend: #88621c; --rarity-mythic: #a3195b;
   --card-selected: #fff5dc; --card-summary: #ffffff80; --inset-line: #43305212;
   --board-top: #ffffff; --board-bottom: #f2edf7; --track: #dbd1e4;
   --portrait-player: #e9ddf4; --portrait-enemy: #f7e1e6;
@@ -115,7 +115,7 @@ label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color:
 .portrait { width: 48px; height: 54px; flex: none; border: 1px solid var(--violet); border-radius: 14px 14px 21px 21px; display: grid; place-items: center; font-size: 32px; line-height: 1; background: var(--portrait-player); color: var(--violet); }.portrait-enemy { border-color: var(--rose); background: var(--portrait-enemy); color: var(--rose); font-size: 29px; }
 .combatant-identity { min-width: 0; flex: 1; }.fighter-label { color: var(--violet); font: 9px var(--mono); letter-spacing: .13em; }.enemy-combatant .fighter-label { color: var(--rose); }
 .combatant h2 { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 4px; }
-.fighter-info { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; flex: none; margin-left: auto; border-radius: 12px; background: transparent; color: var(--muted); font-size: 22px; }
+.fighter-info { position: relative; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; flex: none; margin-left: auto; border-radius: 12px; background: transparent; color: var(--muted); font-size: 22px; }
 .health-label { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; margin-bottom: 8px; }.health-title { color: var(--muted); font: 10px var(--mono); }.health-label strong { color: var(--text); font: 500 clamp(17px,2.4vw,25px) var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; letter-spacing: -.06em; }.health-label strong.hp-compact { font-size: clamp(15px,2.4vw,26px); }.health-label strong small { font-size: 13px; color: var(--muted); }
 .hp-track { height: 7px; background: var(--track); border-radius: 5px; overflow: hidden; }.hp-fill { height: 100%; width: 100%; transition: width .25s; border-radius: 5px; }.player-hp { background: linear-gradient(90deg,#8661ad,#bd9be8); }.enemy-hp { background: linear-gradient(90deg,#ac5972,#e791a5); }
 .status-strip { display: flex; gap: 5px; height: 35px; padding-top: 9px; overflow-x: auto; overflow-y: hidden; align-items: flex-start; scrollbar-width: none; }.status-strip::-webkit-scrollbar { display: none; }
@@ -162,7 +162,7 @@ label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color:
 .card-symbol { display: grid; place-items: center; height: 48px; flex: none; font-size: 31px; line-height: 1; }.card-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; height: 39px; min-height: 39px; flex: none; font-size: 12px; font-weight: 600; line-height: 1.6; margin: 5px 0 7px; overflow-wrap: anywhere; color: var(--text); }
 .card-summary { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; flex: none; font-size: 11px; line-height: 1.65; height: 74px; min-height: 74px; color: var(--muted); overflow-wrap: anywhere; }.hand .card-summary { height: 92px; min-height: 92px; font-size: 12px; line-height: 1.6; padding: 5px 7px; border-radius: 8px; border: 1px solid var(--inset-line); background: var(--card-summary); }
 .card-bottom { display: flex; align-items: center; justify-content: space-between; gap: 5px; min-height: 26px; flex: none; border-top: 1px solid var(--inset-line); padding-top: 6px; margin-top: auto; }.card-rarity { color: var(--rarity,var(--rarity-normal)); font: 9px var(--mono); line-height: 1.4; min-width: 0; display: flex; flex-direction: column; gap: 2px; }.card-rarity small { color: var(--muted); font-family: inherit; font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }.owned-badge { color: var(--gold); font-size: 10px; white-space: nowrap; flex: none; }.hand .card-rarity { width: 100%; flex-direction: row; align-items: center; justify-content: space-between; }.hand .owned-badge { display: none; }
-.rarity-normal { --rarity: var(--rarity-normal); }.rarity-rare { --rarity: var(--rarity-rare); --card-top: var(--card-rare); }.rarity-epic { --rarity: var(--rarity-epic); --card-top: var(--card-epic); }.rarity-legend { --rarity: var(--rarity-legend); --card-top: var(--card-legend); border-color: var(--gold); }.rarity-legend .card-cost { color: var(--gold); border-color: var(--gold); }
+.rarity-normal { --rarity: var(--rarity-normal); }.rarity-rare { --rarity: var(--rarity-rare); --card-top: var(--card-rare); }.rarity-epic { --rarity: var(--rarity-epic); --card-top: var(--card-epic); }.rarity-legend { --rarity: var(--rarity-legend); --card-top: var(--card-legend); border-color: var(--gold); }.rarity-legend .card-cost { color: var(--gold); border-color: var(--gold); }.rarity-mythic { --rarity: var(--rarity-mythic); --card-top: var(--card-mythic); border-color: var(--rarity-mythic); box-shadow: 0 0 12px color-mix(in srgb,var(--rarity-mythic) 45%,transparent); }.rarity-mythic .card-cost { color: var(--rarity-mythic); border-color: var(--rarity-mythic); }
 .card-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(166px,1fr)); gap: 12px; min-width: 0; }.card-grid .game-card { height: 270px; }.card-grid .card-bottom { min-height: 33px; }
 
 /* Selection panel grows with its text; controls never overlap the description. */
@@ -266,7 +266,7 @@ label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color:
   .brand { gap: 9px; }.brand-sigil { width: 29px; height: 37px; }.brand-sigil svg { width: 25px; height: 25px; }.brand strong { font-size: 18px; letter-spacing: .075em; }.brand small { font-size: 7px; letter-spacing: .2em; }.edition-badge { display: none; }
   .top-resources { grid-column: 1/-1; grid-row: 2; width: 100%; margin: 0; gap: 20px; padding: 0 2px; line-height: 1.3; }.resource b { font-size: 13px; }.resource span { display: none; font-size: 10px; }.save-status { display: block; margin-left: auto; font-size: 10px; }.theme-switch { grid-column: 2; grid-row: 1; }.theme-switch select { width: 104px; font-size: 16px; padding: 9px 6px; }
   .app-layout { display: block; min-height: 0; }.workspace { padding: 22px max(16px,env(safe-area-inset-right)) calc(var(--nav-height) + env(safe-area-inset-bottom) + 26px) max(16px,env(safe-area-inset-left)); }
-  .main-nav { position: fixed; inset: auto 0 0; z-index: 20; height: calc(var(--nav-height) + env(safe-area-inset-bottom)); max-height: none; min-width: 0; display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 0; padding: 0 max(8px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px,env(safe-area-inset-left)); background: var(--nav-bg); backdrop-filter: blur(14px); border: 0; border-top: 1px solid var(--line-strong); }
+  .main-nav { position: fixed; inset: auto 0 0; z-index: 20; height: calc(var(--nav-height) + env(safe-area-inset-bottom)); max-height: none; min-width: 0; display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 0; padding: 0 max(8px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px,env(safe-area-inset-left)); background: var(--nav-bg); backdrop-filter: blur(14px); border: 0; border-top: 1px solid var(--line-strong); }
   .nav-label, .nav-foot { display: none; }.nav-item { min-height: 0; height: var(--nav-height); border-radius: 0; padding: 9px 2px 8px; gap: 4px; }.nav-item svg { width: 23px; height: 23px; }.nav-item span { font-size: 11px; }.nav-item.active::before { left: 50%; top: 0; width: 26px; height: 3px; transform: translateX(-50%); }
   .view-heading { gap: 12px; align-items: flex-start; flex-wrap: wrap; margin-bottom: 17px; min-height: 0; }.view-heading h1 { font-size: 21px; gap: 8px; }.view-heading .heading-note { font-size: 11px; max-width: none; }.eyebrow { font-size: 9px; margin-bottom: 7px; }.heading-badge { font-size: 10px; padding: 5px 7px; }.heading-actions { gap: 7px; }.battle-heading .heading-actions { margin-left: auto; align-self: center; }.battle-heading .mode-badge { display: none; }.icon-text-button { font-size: 11px; }
   .battle-topline { padding: 0 12px; gap: 5px; }.round-badge { font-size: 9px; letter-spacing: 0; }.phase-label { font-size: 11px; }.battle-topline .text-button { font-size: 11px; padding-left: 4px; padding-right: 4px; }
@@ -307,6 +307,7 @@ label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color:
 }
 
 /* Inbox notices and gifts share the existing accessible modal. */
+.inbox-button { width: auto; white-space: nowrap; }.inbox-button-label { white-space: nowrap; }
 .inbox-action-error { padding: 10px 12px; margin: 0 0 14px; border: 1px solid var(--rose); border-radius: 8px; color: var(--rose); background: var(--rose-tint); font-size: 13px; line-height: 1.75; overflow-wrap: anywhere; }
 .inbox-button { position: relative; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--button-bg); color: var(--button-text); font-size: 12px; }
 .inbox-button svg { width: 19px; height: 19px; }.inbox-badge { position: absolute; top: -4px; right: -4px; display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border: 1px solid var(--panel); border-radius: 12px; color: var(--bg); background: var(--gold); font: 600 10px var(--mono); }
@@ -384,3 +385,95 @@ label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color:
 }
 
 .detail-error { color:var(--rose); padding:12px; border:1px solid var(--rose); border-radius:9px; background:var(--rose-tint); font-size:13px; line-height:1.7; }
+
+/* Battle feedback: floating HP deltas and a brief hit flash. */
+.health-label { position: relative; }
+.hp-float { position: absolute; right: 0; top: -22px; font: 700 20px var(--mono); pointer-events: none; animation: hp-float 1.1s ease-out forwards; text-shadow: 0 1px 6px var(--shadow); }
+.hp-float.is-loss { color: var(--rose); }.hp-float.is-gain { color: #83cba7; }
+@keyframes hp-float { 0% { opacity: 0; transform: translateY(6px); } 15% { opacity: 1; } 100% { opacity: 0; transform: translateY(-26px); } }
+.combatant.is-hit { animation: hit-shake .4s; }
+@keyframes hit-shake { 0%,100% { transform: none; } 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+/* Inbox two-pane layout (wide screens): list on the left, selected notice on the right. */
+@media (min-width: 900px) {
+  .modal:has(.inbox-split) { width: min(980px, calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px) - 48px)); }
+  .inbox-split { display: grid; grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); gap: 0; margin: -4px; min-height: min(440px, 52dvh); }
+  .inbox-pane { min-width: 0; padding: 4px 18px; }
+  .inbox-pane-list { padding-left: 4px; border-right: 1px solid var(--line); }
+  .inbox-pane-detail { padding-right: 4px; }
+  .inbox-pane-detail .inbox-detail-title { margin-top: 4px; }  .inbox-item.is-active { border-color: var(--violet); box-shadow: inset 3px 0 0 var(--violet); background: var(--violet-tint); }
+  .inbox-item.is-active.is-ready { border-color: var(--gold); box-shadow: inset 3px 0 0 var(--gold); background: var(--gold-tint); }
+}
+
+/* 深淵の試練 */
+.challenge-view { display: grid; gap: 16px; min-width: 0; }
+.challenge-lead { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.85; }
+.challenge-level { display: flex; align-items: stretch; gap: 8px; flex-wrap: wrap; }
+.challenge-level .btn-secondary { min-width: 44px; min-height: 44px; padding: 8px 12px; }
+.modal-body .challenge-level .challenge-level-box { display: flex; flex-direction: row; align-items: center; gap: 8px; flex: 1 1 140px; min-width: 0; padding: 0 12px; min-height: 44px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel-2); color: var(--muted); font-size: 12px; }
+.challenge-level-box span { white-space: nowrap; }
+.challenge-level-box input { flex: 1; min-width: 0; width: 100%; border: 0; background: transparent; color: var(--text); font: 600 20px var(--mono); text-align: right; outline: 0; }
+.challenge-note { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.7; }
+.challenge-section h3 { margin: 0 0 8px; font-size: 13px; color: var(--text); }
+.challenge-section h3 small { color: var(--faint); font-weight: 400; font-size: 11px; }
+.challenge-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.challenge-choice { display: flex; align-items: flex-start; gap: 10px; min-width: 0; min-height: 56px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); color: var(--text); text-align: left; }
+.challenge-choice.is-on { border-color: var(--gold); background: var(--gold-tint); }
+.challenge-choice-icon { font-size: 20px; line-height: 1.3; flex: none; }
+.challenge-choice-copy { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.challenge-choice-copy strong { font-size: 13px; font-weight: 550; line-height: 1.5; overflow-wrap: anywhere; }
+.challenge-choice-copy small { color: var(--muted); font-size: 11px; line-height: 1.6; overflow-wrap: anywhere; }
+.challenge-choice-bonus { flex: none; color: var(--gold); font: 600 11px var(--mono); }
+.challenge-reward { padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); }
+.challenge-profile { margin-top: 12px; }
+@media (max-width: 640px) { .challenge-grid { grid-template-columns: minmax(0, 1fr); } }
+
+.battle-topline .text-button { white-space: nowrap; }
+@media (max-width: 400px) { .challenge-open-prefix { display: none; } }
+
+.difficulty-pick{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;color:var(--muted,#9a9aa8)}
+.difficulty-pick select{min-height:36px;padding:0 8px;border-radius:8px;border:1px solid var(--line,#3a3a4a);background:var(--panel,#1b1b26);color:inherit;font:inherit}
+
+/* Optional divine realm, no layout changes when the mode is inactive. */
+.divine-settings{margin:0 .6rem .7rem;padding:.55rem .7rem;border:1px solid rgba(182,151,88,.35);border-radius:12px;}
+.divine-settings summary{cursor:pointer;font-size:.9rem;font-weight:600;}
+.divine-toggle{display:flex;align-items:center;gap:.5rem;margin-top:.65rem;}
+.divine-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.45rem;max-height:18rem;overflow:auto;}
+.divine-option{display:flex;align-items:flex-start;gap:.45rem;padding:.5rem;border:1px solid rgba(182,151,88,.25);border-radius:8px;}
+.divine-option small,.divine-seat small{display:block;font-size:.78rem;line-height:1.5;}
+.divine-board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;margin:0 .6rem .7rem;}
+.divine-board[hidden]{display:none;}
+.divine-seat{display:flex;flex-direction:column;gap:.25rem;padding:.6rem;border:1px solid rgba(182,151,88,.5);border-radius:10px;background:rgba(182,151,88,.06);overflow-wrap:anywhere;}
+@media(max-width:480px){.divine-board{grid-template-columns:1fr;}}
+
+
+/* Friend duel: isolated from solo game and touch-friendly. */
+.friend-connection{padding:clamp(12px,3vw,24px);display:grid;gap:9px}
+.friend-kicker{color:var(--gold);font-weight:700}
+#friend-lobby{display:grid;gap:12px}
+#friend-lobby[hidden],.friend-board[hidden]{display:none}
+#friend-lobby textarea{width:100%;box-sizing:border-box;resize:vertical;min-height:72px;color:var(--text);background:var(--surface);border:1px solid var(--line-soft);border-radius:10px;padding:10px;font:inherit;overflow-wrap:anywhere}
+.friend-deck-summary,.friend-actions,.friend-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.friend-deck-summary{padding:12px;border:1px solid var(--line-soft);border-radius:10px}
+.friend-deck-summary span,.friend-top small{font-size:12px;color:var(--muted)}
+.friend-board{display:grid;gap:12px;margin-top:16px}
+.friend-top{justify-content:space-between}
+.friend-arena{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.friend-fighter{padding:12px;overflow:hidden;min-width:0}
+.friend-fighter h2{font-size:15px;margin:0 0 10px}
+.friend-health{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px}
+.friend-status-chips{display:flex;gap:5px;flex-wrap:wrap}
+.friend-status-chips span,.friend-divine-info{font-size:12px;padding:5px 7px;border-radius:8px;background:var(--gold-tint);color:var(--text)}
+.friend-divine-info{margin-top:8px;line-height:1.6}
+.friend-hand{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:9px}
+.friend-card{text-align:left;display:flex;flex-direction:column;gap:8px;min-width:0;min-height:120px;padding:12px;border:1px solid var(--line-soft);border-radius:12px;background:var(--gold-tint);color:var(--text);overflow-wrap:anywhere}
+.friend-card span,.friend-card small{font-size:12px;line-height:1.5}
+.friend-card b{font-size:11px;color:var(--gold)}
+.friend-card.friend-selected{outline:2px solid var(--gold)}
+.friend-card.friend-unavailable{opacity:.65}
+.friend-controls{gap:8px}
+.friend-controls button{flex:1 1 120px}
+@media(max-width:480px){.friend-hand{grid-template-columns:repeat(2,minmax(0,1fr))}.friend-card{min-height:110px;padding:10px}.friend-arena{gap:6px}.friend-fighter{padding:10px}.main-nav .nav-item span{font-size:10px}}
+
+.mana-spend-input{width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--line-soft);border-radius:10px;background:var(--surface);color:var(--text);font:inherit}
+.mana-spend-quick{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.mana-spend-quick button{flex:1}

@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
-const source=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','deck-building.js','persistence.js','journey.js'].map(name=>fs.readFileSync(path.join(__dirname,'..','src',name),'utf8')).join('\n');
+const source=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','starter-kit-recipes.js','deck-building.js','persistence.js','journey.js'].map(name=>fs.readFileSync(path.join(__dirname,'..','src',name),'utf8')).join('\n');
 const SAVE='arcana-nexus-4000-v5', PREVIOUS_V4='arcana-nexus-4000-v4', PREVIOUS='arcana-nexus-4000-v2', ORIGINAL='arcana-nexus-400-v1';
 function runtime(now='2026-12-04T03:00:00Z',data=new Map()){
  let clock=Date.parse(now),fail=false;
@@ -16,11 +16,11 @@ function runtime(now='2026-12-04T03:00:00Z',data=new Map()){
 }
 function finish(r,metrics={},winner='player',trial=false){r.run(`battle={phase:'done',winner:${JSON.stringify(winner)},trial:${trial},progress:${JSON.stringify(metrics)}};recordJourneyBattle(battle);saveProfile();`);}
 
-test('journey defines 15 distinct missions, 24 achievements and eight independent blessings',()=>{
+test('journey defines 15 distinct missions, 30 achievements and eight independent blessings',()=>{
  const r=runtime(),v=r.json('getJourneyView()');
  assert.equal(v.periods.length,3);assert.equal(v.periods.flatMap(x=>x.missions).length,15);
  assert.equal(new Set(v.periods.flatMap(x=>x.missions.map(x=>x.id))).size,15);
- assert.equal(v.achievements.length,24);assert.equal(v.titles.length,24);assert.equal(v.blessings.length,8);
+ assert.equal(v.achievements.length,30);assert.equal(v.titles.length,30);assert.equal(v.blessings.length,8);
  assert.equal(v.login.claimable,true);assert.equal(v.readyCount,1);assert.equal(v.login.days,0);assert.equal(v.login.cycleDay,1);
  assert.deepEqual(v.equipped.mods,{});assert.equal(v.periods[0].key,'2026-12-04');assert.equal(v.periods[1].key,'2026-11-30');
 });

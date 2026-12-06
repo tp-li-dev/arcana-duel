@@ -6,7 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const source = path.join(__dirname, '..', 'src');
-const modules = ['legacy-cards.js', 'engine.js', 'summons.js', 'cards-a.js', 'cards-b.js', 'cards-expansion.js', 'cards-confluence.js', 'deck-building.js', 'persistence.js','journey.js'];
+const modules = ['legacy-cards.js', 'engine.js', 'summons.js', 'cards-a.js', 'cards-b.js', 'cards-expansion.js', 'cards-confluence.js','cards-mana.js', 'cards-enabler.js','cards-enabler2.js', 'starter-kit-recipes.js','deck-building.js', 'persistence.js','journey.js'];
 const sourceText = modules.map(name => fs.readFileSync(path.join(source, name), 'utf8')).join('\n');
 function runtime(initial = {}) {
   const data = new Map(Object.entries(initial));
@@ -20,10 +20,10 @@ function runtime(initial = {}) {
   };
 }
 
-test('catalog: exactly 4,048 distinct cards, old 112 initially owned', () => {
+test('catalog: exactly 4,163 distinct cards, old 112 initially owned', () => {
   const r = runtime();
-  assert.equal(r.run('cards.length'), 4048);
-  assert.equal(r.run('new Set(cards.map(c=>c.name)).size'), 4048);
+  assert.equal(r.run('cards.length'), 4163);
+  assert.equal(r.run('new Set(cards.map(c=>c.name)).size'), 4163);
   assert.deepEqual(r.json('profile.owned'), Array.from({length: 112}, (_, i) => i));
   assert.equal(r.run('profile.gems'), 2400);
   assert.equal(r.run('validateDeck(activeDeck().cards)'), '');
@@ -58,8 +58,13 @@ test('ten pulls: 400 gems and at least one SR or higher, even with low rolls', (
   assert.equal(r.run('profile.pity'), 10);
 });
 
+test('the top 0.5% of rolls is LR once LR cards exist (otherwise UR), UR or better stays 8%', () => {
+  const r = runtime();
+  const expected = r.run("cards.some(c=>c.rarity==='mythic')") ? 'mythic' : 'legend';
+  assert.equal(r.run('gachaDraw(1,"all",()=>.99999)[0].rarity'), expected);
+});
 test('natural rarity boundaries follow N40%, R30%, SR22%, UR8%', () => {
-  for (const [roll, expected] of [[0,'normal'],[.39999,'normal'],[.40,'rare'],[.69999,'rare'],[.70,'epic'],[.91999,'epic'],[.92,'legend'],[.99999,'legend']]) {
+  for (const [roll, expected] of [[0,'normal'],[.39999,'normal'],[.40,'rare'],[.69999,'rare'],[.70,'epic'],[.91999,'epic'],[.92,'legend'],[.99499,'legend']]) {
     const r = runtime();
     assert.equal(r.run(`gachaDraw(1,"all",()=>${roll})[0].rarity`), expected, 'roll=' + roll);
   }
@@ -116,7 +121,7 @@ test('gacha history is capped to the latest 200 outcomes', () => {
   r.run('profile.gems=100000;for(let i=0;i<24;i++)gachaDraw(10,"all",()=>0);');
   assert.equal(r.run('profile.history.length'), 200);
   assert.equal(r.run('profile.totalPulls'), 240);
-  assert.ok(r.json('profile.history').every(p=>Number.isInteger(p.id)&&p.id>=112&&p.id<4048));
+  assert.ok(r.json('profile.history').every(p=>Number.isInteger(p.id)&&p.id>=112&&p.id<4163));
 });
 
 test('crafting spends exactly the rarity cost and cannot duplicate an owned card', () => {
@@ -180,16 +185,16 @@ test('damaged current save is backed up before falling back; storage denial is e
 
 test('profile validation preserves high upgrades while sanitizing balances and invalid card references', () => {
   const r = runtime();
-  const loaded = r.json('(()=>{const x=freshProfile();x.stage=Infinity;x.hp=999;x.power=-1;x.gems=-55;x.dust="bad";x.pity=120;x.owned=[112,112,-1,400,1.5,"113",399,3999,4000,4047,4048];x.decks[0].cards=[0,0,112,399,400,3999,4000,4047,4048,-1,"2"];return validateProfile(x)})()');
+  const loaded = r.json('(()=>{const x=freshProfile();x.stage=Infinity;x.hp=999;x.power=-1;x.gems=-55;x.dust="bad";x.pity=120;x.owned=[112,112,-1,400,1.5,"113",399,3999,4000,4047,4048,4095,4096,4136,4163];x.decks[0].cards=[0,0,112,399,400,3999,4000,4047,4048,4163,-1,"2"];return validateProfile(x)})()');
   assert.equal(loaded.hp, 999);
   assert.equal(loaded.power, 0);
   assert.equal(loaded.gems, 0);
   assert.equal(loaded.dust, 0);
   assert.equal(loaded.pity, 19);
-  assert.deepEqual(loaded.decks[0].cards, [0,112,399,400,3999,4000,4047]);
+  assert.deepEqual(loaded.decks[0].cards, [0,112,399,400,3999,4000,4047,4048]);
   assert.equal(new Set(loaded.owned).size, loaded.owned.length);
   assert.ok(loaded.owned.includes(112)&&loaded.owned.includes(399)&&loaded.owned.includes(3999));
-  assert.ok(loaded.owned.includes(4000)&&loaded.owned.includes(4047));assert.ok(!loaded.owned.includes(4048));
+  assert.ok(loaded.owned.includes(4000)&&loaded.owned.includes(4047));assert.ok(loaded.owned.includes(4048)&&loaded.owned.includes(4095));assert.ok(loaded.owned.includes(4096)&&loaded.owned.includes(4136));assert.ok(!loaded.owned.includes(4163));
   assert.throws(()=>r.run('validateProfile({format:"arcana400",version:99})'), /形式/);
 });
 
@@ -215,7 +220,7 @@ test('draft decks containing unowned cards are preserved, but cannot enter rewar
 
 test('all themed/random decks respect 20–40 size, uniqueness and ownership', () => {
   const r = runtime();
-  const results = r.json('(()=>{let out=[];for(const theme of Object.keys(THEMES))for(const n of [20,30,40])for(const owned of [true,false]){let seed=9;const rng=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);let core=[...PRESETS_A,...PRESETS_B].find(p=>p.theme===theme)?.core||[];const ids=buildDeck(theme,core,n,owned,rng);out.push({theme,n,owned,ids,error:validateDeck(ids,owned)});}return out})()');
+  const results = r.json('(()=>{let out=[];for(const theme of Object.keys(THEMES).slice(0,CLASSIC_THEME_COUNT))for(const n of [20,30,40])for(const owned of [true,false]){let seed=9;const rng=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);let core=[...PRESETS_A,...PRESETS_B].find(p=>p.theme===theme)?.core||[];const ids=buildDeck(theme,core,n,owned,rng);out.push({theme,n,owned,ids,error:validateDeck(ids,owned)});}return out})()');
   assert.equal(results.length, 96);
   for (const result of results) {
     assert.equal(result.ids.length, result.n, result.theme);

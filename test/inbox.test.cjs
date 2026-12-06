@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
-const source=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','deck-building.js','persistence.js','journey.js','inbox.js'].map(name=>fs.readFileSync(path.join(root,'src',name),'utf8')).join('\n');
+const source=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','starter-kit-recipes.js','deck-building.js','persistence.js','journey.js','inbox.js'].map(name=>fs.readFileSync(path.join(root,'src',name),'utf8')).join('\n');
 const NOW=Date.parse('2026-12-04T12:00:00Z');
 function runtime({fetch:fetcher,initial={},clock=NOW}={}){
  const data=new Map(Object.entries(initial)),timers=new Map(),requests=[];let timerId=0,time=clock;

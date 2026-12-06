@@ -120,7 +120,7 @@ const DECK_COMMON_ENGINE=Object.freeze(['魔力吸収','星の契約','時間停
 const DECK_SAFE_FALLBACK=Object.freeze(['魔力吸収','星の契約','時間停止','鉄壁の心得','戦士の覚醒','連撃','集中','再生の泉','未来の横領','呪縛','破滅の刻印','聖域','氷の障壁','反射結界','吸血の刃','精霊の加護','不死鳥','浄化','隕石召喚','貫通槍','雷鳴','竜の咆哮','炎の斬撃','月の癒し','処刑','防御税','強欲の罰','毒の呪印','解呪','魔力解放','強制節約','廃棄物発電','空っぽの王','墓地の巨人','小数点の悪魔','強制終了','奇数禁止令','素数裁判','健康税','恩を仇で返す','端数切り捨て','奇跡の端数','手札ルーレット','手札没収']);
 
 function deckPlanFor(theme,coreNames=[]){
- const confluence=typeof CONFLUENCE_PRESETS==='undefined'?null:CONFLUENCE_PRESETS.find(preset=>preset.core.length===6&&preset.core.every(name=>coreNames.includes(name)));
+ const confluence=[...(typeof CONFLUENCE_PRESETS==='undefined'?[]:CONFLUENCE_PRESETS),...(typeof MANA_PRESETS==='undefined'?[]:MANA_PRESETS),...(typeof FACTION_PRESETS==='undefined'?[]:FACTION_PRESETS)].find(preset=>preset.core.length===6&&preset.core.every(name=>coreNames.includes(name)));
  if(confluence)return {key:confluence.id,theme:confluence.theme,race:null,focus:confluence.focus,note:confluence.note,essential:[...confluence.core],support:[...confluence.support]};
  const names=new Set(coreNames),racePreset=typeof EXPANSION_PRESETS!=='undefined'?EXPANSION_PRESETS.find(preset=>preset.race&&preset.core.every(name=>names.has(name))):null;
  const key=racePreset?'summon-'+racePreset.race:DECK_PLANS[theme]?theme:'chain',plan=DECK_PLANS[key];
@@ -141,19 +141,44 @@ function strategicDeckBuild(theme,coreNames,count,allowed,random,options={}){
  for(const name of support)add(name);
  const fallback=options.randomized?DECK_SAFE_FALLBACK.slice(0,4).concat(randomize(DECK_SAFE_FALLBACK.slice(4),random)):DECK_SAFE_FALLBACK;
  for(const name of fallback)add(name);
+ // Automatic builds only: swap stuck cards for starters so dependent cards are not dead draws.
+ // Fixed starter-kit recipes call this without `repair`, so granted kits never change.
+ if(options.repair&&typeof repairDeckPrereqs==='function'&&ids.length>=20){
+  const locked=new Set();
+  for(const name of [...coreNames,...plan.essential,...DECK_COMMON_ENGINE]){const card=byName.get(name);if(card)locked.add(card.id);}
+  return [...repairDeckPrereqs(ids,{allowed,locked,random:options.randomized?random:null})];
+ }
  return ids;
 }
 
 function buildStrategicDeck(theme,coreNames=[],count=24,ownedOnly=false,random=secureRandom,maxId=cards.length,options={}){
  const owned=new Set(profile?.owned||[]),max=Number.isFinite(maxId)?Math.max(0,maxId):cards.length;
- return strategicDeckBuild(theme,coreNames,count,card=>card.id<max&&(!ownedOnly||owned.has(card.id)),random,options);
+ return strategicDeckBuild(theme,coreNames,count,card=>card.id<max&&(!ownedOnly||owned.has(card.id)),random,{repair:true,...options});
 }
 
-function buildStarterKitRecipe(coreIds,theme){
- if(!Array.isArray(coreIds)||coreIds.some(id=>!Number.isInteger(id)||!cards[id]))throw Error('構築セットのカードを確認してください');
+// Revision 2 recipe: the first twenty-four cards of the plan in list order. Kept as the fallback and as the
+// reference the revision-3 kits are measured against (scripts/starter-kits.cjs --variant=legacy).
+function legacyStarterKitRecipe(coreIds,theme){
  const recipe=strategicDeckBuild(theme,coreIds.map(id=>cards[id].name),24,()=>true,()=>0);
  if(recipe.length!==24)throw Error('構築セットのレシピを確認してください');
  return recipe;
+}
+// Revision 3 recipes are fixed card lists (src/starter-kit-recipes.js, generated). A list is matched by kit id, or by
+// its six core cards when the id is not known. Anything that does not resolve to 24 distinct existing cards that
+// include every core card is ignored, so a stale list can never hand out a broken kit.
+let starterKitRecipeNameIndex=null;
+function starterKitRecipeIds(coreIds,kitId){
+ if(typeof STARTER_KIT_RECIPES==='undefined')return null;
+ if(!starterKitRecipeNameIndex||starterKitRecipeNameIndex.size!==cards.length)starterKitRecipeNameIndex=new Map(cards.map(card=>[card.name,card.id]));
+ const resolve=names=>{const ids=names.map(name=>starterKitRecipeNameIndex.get(name));return ids.length===24&&new Set(ids).size===24&&ids.every(id=>Number.isInteger(id)&&cards[id])&&coreIds.every(id=>ids.includes(id))?ids:null;};
+ if(typeof kitId==='string'&&Object.hasOwn(STARTER_KIT_RECIPES,kitId))return resolve(STARTER_KIT_RECIPES[kitId]);
+ const coreNames=coreIds.map(id=>cards[id].name);
+ for(const names of Object.values(STARTER_KIT_RECIPES))if(coreNames.every((name,i)=>names[i]===name))return resolve(names);
+ return null;
+}
+function buildStarterKitRecipe(coreIds,theme,kitId){
+ if(!Array.isArray(coreIds)||coreIds.some(id=>!Number.isInteger(id)||!cards[id]))throw Error('構築セットのカードを確認してください');
+ return starterKitRecipeIds(coreIds,kitId)||legacyStarterKitRecipe(coreIds,theme);
 }
 
 function buildStrategicStarterDeck(coreIds,theme){
@@ -161,4 +186,20 @@ function buildStrategicStarterDeck(coreIds,theme){
  const deck=strategicDeckBuild(theme,coreIds.map(id=>cards[id]?.name).filter(Boolean),24,card=>permitted.has(card.id),()=>0);
  if(deck.length!==24)throw Error('構築済みデッキに必要なカードがありません');
  return deck;
+}
+
+// Advanced recipes are optional drafts (not free starter-kit grants). They use
+// stable existing IDs via unique names; trial works before collecting every LR.
+const LR_MANA_ENGINE=Object.freeze(['貯魔の定期預金','代償の魔導炉','魔力の種火','湧き水の一口','未来の横領','魔力吸収','時間停止','星の契約','魔力の質入れ','満ち足りた灯']);
+const LR_DECK_PRESETS=Object.freeze([
+ {id:'lr-arcane',name:'LR・魔力の超臨界炉',theme:'energy',note:'魔力を貯め、必要な分だけ放出する。終焉と大聖樹を切り札にする。',extra:['魔力の終焉','命の大聖樹','魔力の大爆発','終端の大放流','尽きる魔弾','魔力要塞','余熱の障壁','命脈の増幅','前借りの魔力','放電式の補給','先駆・無傷の着想','余力・傷のない鎧','祈りの両替','返済の魔力']},
+ {id:'lr-fiend',name:'LR・邪神の大降臨',theme:'fiend',note:'罪と借金を蓄え、邪神の顕現へ。持ち越し魔力で高コスト札を降臨させる。',extra:['邪神の大降臨','邪神の顕現','腐毒の聖餐','罪の刻印','深く刻む罪','呪詛の共鳴','罪の錬成','軽減への変換','罪の回帰','呪詛の転写','腐れた杯','罪人の断罪','血の税金','返済の魔力']},
+ {id:'lr-slayer',name:'LR・神殺しの終審',theme:'slayer',note:'敵の罪を刻み、守りを剥ぎ、終審の神罰と極光で締める。',extra:['終審の神罰','剥奪の極光','竜王の審判','罪の印','罪の烙印','神の名札','神罰の鐘','軽減の亀裂','神喰いの一撃','神威断ち','神殺しの鉄鎖','白炎の矢','血の税金','神罰の後の壁']},
+ {id:'lr-life',name:'LR・生命神の奇跡',theme:'heal',note:'回復と蓄電から魔力を作り、命の大聖樹・魔力の終焉で逆転。最高神・神域と好相性。',extra:['命の大聖樹','魔力の終焉','生命の大循環','命脈の増幅','祈りの両替','終端の大放流','血の税金','先駆・免疫の楽譜','再生・成長痛の温室','余力・電磁吸血','熟成・余剰生命の苗床','城塞・鎮痛剤の後払い','余力・傷のない鎧','背水・死を癒す聖杯']}
+].map(d=>Object.freeze({...d,core:Object.freeze(d.extra.slice(0,6)),recipe:Object.freeze([...d.extra,...LR_MANA_ENGINE]),extra:undefined})));
+function lrDeckRecipe(id){
+ const preset=LR_DECK_PRESETS.find(d=>d.id===id);if(!preset)return null;
+ const names=new Map(cards.map(c=>[c.name,c.id])),ids=preset.recipe.map(n=>names.get(n));
+ if(ids.length!==24||new Set(ids).size!==24||ids.some(i=>!Number.isInteger(i)))throw Error('LR構築の定義を確認してください: '+id);
+ return ids;
 }

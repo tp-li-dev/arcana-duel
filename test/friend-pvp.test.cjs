@@ -1,0 +1,72 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {runtime}=require('../scripts/draw-analysis.cjs');
+const source=fs.readFileSync(path.resolve(__dirname,'../src/friend-pvp.js'),'utf8');
+function setup(){const r=runtime();r.run(source);return r;}
+test('both seats are deterministic, equal investment, existing battle and profile isolated',()=>{
+ const r=setup();
+ const result=r.json(`(()=>{createBattle(BASE_DECK,5,{hp:2,energy:3},false,BASE_DECK,7);const solo=JSON.stringify(battle),saved=JSON.stringify(profile),a=friendCreate([BASE_DECK,BASE_DECK],123),b=friendCreate([BASE_DECK,BASE_DECK],123);
+ return {same:friendHash(a)===friendHash(b),solo:solo===JSON.stringify(battle),profile:saved===JSON.stringify(profile),first:friendTurn(a),hp:[a.p.hp,a.e.hp],power:[a.p.power,a.e.power]};})()`);
+ assert.deepEqual(result,{same:true,solo:true,profile:true,first:1,hp:[60,60],power:[0,0]});
+});
+test('play, hold, end and refill synchronize through validated action packets',()=>{
+ const r=setup();
+ const result=r.json(`(()=>{let a=friendCreate([BASE_DECK,BASE_DECK],124),b=copy(a);const act=x=>{const seat=friendTurn(a),{next,packet}=friendActionPacket(a,seat,x);a=next;b=friendReceiveAction(b,packet,seat);if(friendHash(a)!==friendHash(b))throw Error('desync');};
+ act({kind:'hold',index:0});act({kind:'end'});act({kind:'hold',index:0});act({kind:'end'});
+ const kept=a.p.hand.length,held=a.p.carried.length,round=a.round;
+ const index=a.p.hand.findIndex(id=>cards[id].cost<=a.p.energy&&id!==42);
+ if(index>=0)act({kind:'play',index});if(a.phase!=='done'&&a.p.energy>=1&&a.p.hand.length<9)act({kind:'draw'});
+ return {round,held,kept,seq:a.seq,same:friendHash(a)===friendHash(b)};})()`);
+ assert.equal(result.round,2);assert.equal(result.held,1);assert.equal(result.kept,5);assert.ok(result.seq>=5);assert.equal(result.same,true);
+});
+test('invalid deck, out-of-turn move, invalid index, replay, wrong seat and tampering fail without mutating state',()=>{
+ const r=setup();r.run('var a=friendCreate([BASE_DECK,BASE_DECK],124),initial=friendHash(a);var tx=friendActionPacket(a,0,{kind:"end"});');
+ assert.throws(()=>r.run('friendCreate([Array(20).fill(0),BASE_DECK],123)'),/設定/);
+ assert.throws(()=>r.run('friendApply(a,1,{kind:"play",index:0})'),/ターン/);
+ assert.throws(()=>r.run('friendApply(a,0,{kind:"play",index:99})'),/不正/);
+ assert.throws(()=>r.run('friendApply(a,0,{kind:"play",index:8})'),/実行/);
+ assert.throws(()=>r.run('friendReceiveAction(a,{...tx.packet,after:"bad"},0)'),/同期/);
+ assert.throws(()=>r.run('friendReceiveAction(a,tx.packet,1)'),/同期/);
+ assert.throws(()=>r.run('friendReceiveAction(tx.next,tx.packet,0)'),/同期/);
+ assert.equal(r.json('friendHash(a)===initial'),true);
+});
+test('divine is bilateral, no CPU auto-dispel or auto-keep',()=>{
+ const r=setup();const result=r.json(`(()=>{let a=friendCreate([BASE_DECK,BASE_DECK],123,[DIVINE_DEFAULT,DIVINE_ENEMY]);let solo=friendCreate([BASE_DECK,BASE_DECK],123,[DIVINE_DEFAULT,null]);a.e.divine.grace=4;a.e.divine.law={kind:'repeat',until:2};a=friendApply(a,1,{kind:'hold',index:0});a=friendApply(a,1,{kind:'end'});a=friendApply(a,0,{kind:'end'});return {active:!!a.e.divine,solo:!!solo.p.divine,law:a.e.divine.law.kind,grace:a.e.divine.grace,retained:a.e.carried.length};})()`);
+ assert.deepEqual(result,{active:true,solo:false,law:'repeat',grace:4,retained:1});
+});
+test('two mirrored engines finish seeded matches, including divine mode, without desync',()=>{
+ const r=setup();const results=r.json(`(()=>{const out=[];for(let i=1;i<=32;i++){let a=friendCreate([BASE_DECK,BASE_DECK],i*7919,i%2?[DIVINE_DEFAULT,DIVINE_ENEMY]:[null,null]),b=copy(a);for(let t=0;t<400&&a.phase!=='done';t++){const seat=friendTurn(a),f=seat?a.e:a.p;let action=friendContext(a,()=>{const index=f.hand.findIndex(id=>canUse(f,id));return index>=0?{kind:'play',index}:{kind:'end'};});const tx=friendActionPacket(a,seat,action);a=tx.next;b=friendReceiveAction(b,tx.packet,seat);if(friendHash(a)!==friendHash(b))throw Error('desync');}out.push({winner:a.winner,round:a.round,seq:a.seq});}return out;})()`);
+ assert.equal(results.length,32);assert.ok(results.every(x=>['player','enemy','draw'].includes(x.winner)));
+});
+
+test('invite and response codes preserve SDP and reject wrong room/type/build and oversized inputs',()=>{
+ const r=setup();r.ctx.TextEncoder=TextEncoder;r.ctx.TextDecoder=TextDecoder;r.ctx.btoa=btoa;r.ctx.atob=atob;
+ r.run(`var signal={v:FRIEND_PROTOCOL,build:friendBuild(),room:'0123456789abcdef0123456789abcdef',type:'offer',sdp:'v=0\\r\\na=candidate:1 1 UDP 1 192.0.2.1 12345 typ host\\r\\n'};var code=friendSignalEncode(signal);`);
+ assert.deepEqual(r.json('friendSignalDecode(code,"offer")'),r.json('signal'));
+ assert.throws(()=>r.run('friendSignalDecode(code,"answer")'),/一致/);
+ assert.throws(()=>r.run('friendSignalDecode(friendSignalEncode({...signal,build:"old"}),"offer")'),/一致/);
+ assert.throws(()=>r.run('friendSignalDecode("ADP1."+"a".repeat(65536),"offer")'),/コード/);
+ assert.throws(()=>r.run('friendSignalDecode("ADP1.invalid","offer")'),/コード/);
+});
+
+test('protocol integration: ordered mock channel performs hello/start/ready, syncs actions, refuses malformed packets',()=>{
+ const r=setup();
+ r.run(`
+  globalThis.RTCPeerConnection=class {
+   constructor(config){this.config=config;this.connectionState='connected';}
+   close(){this.connectionState='closed';}
+  };
+  var h=new FriendConnection({seat:0,deck:BASE_DECK}),g=new FriendConnection({seat:1,deck:BASE_DECK,room:h.room});
+  var queue=[],wireA={readyState:'open',bufferedAmount:0,send:data=>queue.push([wireB,data]),close(){this.readyState='closed';}},
+  wireB={readyState:'open',bufferedAmount:0,send:data=>queue.push([wireA,data]),close(){this.readyState='closed';}};
+  h.attach(wireA);g.attach(wireB);
+  function pump(){let i=0;while(queue.length){if(++i>1000)throw Error('loop');const [w,data]=queue.shift();w.onmessage({data});}}
+  wireA.onopen();wireB.onopen();pump();
+ `);
+ assert.equal(r.json('h.active&&g.active&&friendHash(h.state)===friendHash(g.state)'),true);
+ assert.deepEqual(r.json('h.pc.config.iceServers[0].urls'),['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']);
+ r.run('(friendTurn(h.state)===0?h:g).act({kind:"end"});pump();');
+ assert.equal(r.json('h.state.seq===1&&g.state.seq===1&&friendHash(h.state)===friendHash(g.state)'),true);
+ r.run('wireB.onmessage({data:JSON.stringify({kind:"action",seq:999})});');
+ assert.equal(r.json('g.closed&&!g.active'),true);
+});

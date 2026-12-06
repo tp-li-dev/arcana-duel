@@ -9,7 +9,7 @@ const root=path.resolve(__dirname,'..');
 function runtime(){
  const store=new Map();
  const ctx=vm.createContext({console,Date,Math,JSON,crypto:require('node:crypto').webcrypto,localStorage:{getItem:key=>store.get(key)||null,setItem:(key,value)=>store.set(key,value)}});
- for(const file of ['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','cards-confluence.js','persistence.js','deck-building.js'])vm.runInContext(fs.readFileSync(path.join(root,'src',file),'utf8'),ctx,{filename:file});
+ for(const file of ['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','cards-confluence.js','cards-mana.js','cards-enabler.js','cards-hp.js','cards-slayer-a.js','cards-slayer-b.js','cards-fiend-a.js','cards-fiend-b.js','cards-enabler2.js','cards-apex.js','cards-allinone.js','cards-lr.js','cards-w-blood-1.js','cards-w-blood-2.js','cards-w-blood-3.js','cards-w-bomb-1.js','cards-w-bomb-2.js','cards-w-bomb-3.js','cards-w-chain-1.js','cards-w-chain-2.js','cards-w-chain-3.js','cards-w-charge-1.js','cards-w-charge-2.js','cards-w-charge-3.js','cards-w-debt-1.js','cards-w-debt-2.js','cards-w-debt-3.js','cards-w-energy-1.js','cards-w-energy-2.js','cards-w-energy-3.js','cards-w-fiend-1.js','cards-w-fiend-2.js','cards-w-fiend-3.js','cards-w-frost-1.js','cards-w-frost-2.js','cards-w-frost-3.js','cards-w-gen-1.js','cards-w-gen-10.js','cards-w-gen-2.js','cards-w-gen-3.js','cards-w-gen-4.js','cards-w-gen-5.js','cards-w-gen-6.js','cards-w-gen-7.js','cards-w-gen-8.js','cards-w-gen-9.js','cards-w-grave-1.js','cards-w-grave-2.js','cards-w-grave-3.js','cards-w-heal-1.js','cards-w-heal-2.js','cards-w-heal-3.js','cards-w-heat-1.js','cards-w-heat-2.js','cards-w-heat-3.js','cards-w-numeric-1.js','cards-w-numeric-2.js','cards-w-numeric-3.js','cards-w-omen-1.js','cards-w-omen-2.js','cards-w-omen-3.js','cards-w-poison-1.js','cards-w-poison-2.js','cards-w-poison-3.js','cards-w-rift-1.js','cards-w-rift-2.js','cards-w-rift-3.js','cards-w-shield-1.js','cards-w-shield-2.js','cards-w-shield-3.js','cards-w-slayer-1.js','cards-w-slayer-2.js','cards-w-slayer-3.js','cards-w-summon-1.js','cards-w-summon-2.js','cards-w-summon-3.js','faction-kits.js','starter-kit-recipes.js','persistence.js','deck-building.js','deck-analysis.js'])vm.runInContext(fs.readFileSync(path.join(root,'src',file),'utf8'),ctx,{filename:file});
  vm.runInContext(`
  initializeCatalog();profile=freshProfile();
  function referenceKit(coreIds,theme){const permitted=new Set([...Array.from({length:112},(_,i)=>i),...coreIds]),ids=[],add=id=>{if(permitted.has(id)&&cards[id]&&!ids.includes(id)&&ids.length<24)ids.push(id)};for(const id of coreIds)add(id);for(const id of [7,9,18,15,8,0,1,3,13,20,24,25])add(id);for(const c of cards.slice(0,112).filter(c=>c.theme===theme))add(c.id);for(const id of BASE_DECK)add(id);for(let id=0;id<112;id++)add(id);return ids;}
@@ -36,7 +36,7 @@ function runtime(){
   }finally{simulation=false;}
  }
  function comparePresetBalance(seedCount=8,mode='kits',stage=1,seedOffset=1129,upgrades={}){
-  const presets=mode==='presets'?[...PRESETS_A,...PRESETS_B,...EXPANSION_PRESETS]:EXPANSION_PRESETS;
+  const presets=mode==='presets'?[...PRESETS_A,...PRESETS_B,...EXPANSION_PRESETS]:mode==='mana'?MANA_PRESETS:mode==='confluence'?CONFLUENCE_PRESETS:EXPANSION_PRESETS;
   return presets.map((preset,i)=>{
    const core=preset.core.map(name=>cards.find(c=>c.name===name).id),next=mode==='presets'?buildStrategicDeck(preset.theme,preset.core,24,false):buildStarterKitRecipe(core,preset.theme);
    let oldWins=0,newWins=0,oldRounds=0,newRounds=0,oldTimeouts=0,newTimeouts=0,baselineWins=0;
@@ -57,7 +57,7 @@ function runtime(){
 module.exports={runtime};
 if(require.main===module){
  const option=(name,fallback)=>{const raw=process.argv.find(arg=>arg.startsWith('--'+name+'='));return raw?Number(raw.slice(name.length+3)):fallback;};
- const mode=process.argv.includes('--presets')?'presets':'kits',seeds=Math.max(1,Math.min(100,option('seeds',8))),stage=Math.max(1,Math.min(9999,option('stage',1))),seedOffset=option('seed-offset',1129)>>>0;
+ const mode=process.argv.includes('--presets')?'presets':process.argv.includes('--mana')?'mana':process.argv.includes('--confluence')?'confluence':'kits',seeds=Math.max(1,Math.min(100,option('seeds',8))),stage=Math.max(1,Math.min(9999,option('stage',1))),seedOffset=option('seed-offset',1129)>>>0;
  const upgrades=process.argv.includes('--growth')?{hp:14,power:5,shield:5,energy:3}:{};
  const start=Date.now(),r=runtime(),rows=r.json(`comparePresetBalance(${seeds},${JSON.stringify(mode)},${stage},${seedOffset},${JSON.stringify(upgrades)})`);
  const oldWins=rows.reduce((n,row)=>n+row.oldWins,0),newWins=rows.reduce((n,row)=>n+row.newWins,0),games=rows.length*seeds;

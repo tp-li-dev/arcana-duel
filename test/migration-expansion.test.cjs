@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const source=path.join(__dirname,'..','src');
-const sourceText=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','deck-building.js','persistence.js','journey.js'].map(name=>fs.readFileSync(path.join(source,name),'utf8')).join('\n');
+const sourceText=['legacy-cards.js','engine.js','summons.js','cards-a.js','cards-b.js','cards-expansion.js','starter-kit-recipes.js','deck-building.js','persistence.js','journey.js'].map(name=>fs.readFileSync(path.join(source,name),'utf8')).join('\n');
 const CURRENT='arcana-nexus-4000-v5',PREVIOUS='arcana-nexus-400-v1',LEGACY='arcana-ascension-1';
 function runtime(initial={}){
  const data=new Map(Object.entries(initial));
@@ -72,7 +72,7 @@ test('unsupported format-version pairs are rejected without discarding an existi
 });
 
 test('every banner-set pair supplies every advertised rarity',()=>{
- const r=runtime();const missing=r.json('(()=>{const missing=[];for(const set of ["all","original","expansion"])for(const theme of Object.keys(THEMES))for(const rarity of Object.keys(RARITIES)){if(!cards.some(c=>c.id>=112&&c.theme===theme&&c.rarity===rarity&&(set==="all"||set==="original"&&c.id<400||set==="expansion"&&c.id>=400)))missing.push({set,theme,rarity});}return missing})()');
+ const r=runtime();const missing=r.json('(()=>{const missing=[];for(const set of ["all","original","expansion"])for(const theme of Object.keys(THEMES).slice(0,CLASSIC_THEME_COUNT))for(const rarity of Object.keys(RARITIES).filter(k=>k!=="mythic")){if(!cards.some(c=>c.id>=112&&c.theme===theme&&c.rarity===rarity&&(set==="all"||set==="original"&&c.id<400||set==="expansion"&&c.id>=400)))missing.push({set,theme,rarity});}return missing})()');
  assert.deepEqual(missing,[]);
 });
 
