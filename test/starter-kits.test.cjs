@@ -128,3 +128,15 @@ test('LR revision compensation uses a distinct migration snapshot and one-time r
  assert.deepEqual(r.json('profile.decks'),before.decks);
  assert.throws(()=>r.run('claimInboxMessage(INBOX_LR_REBALANCE_ID)'),/受取済み/);
 });
+
+test('revision 7: strengthened 邪神 kits are compensated once through the inbox, separately from earlier revisions',()=>{
+ const r=runtime();migrate(r,['fiend-sin','poison','fiend-curse']);
+ r.run('profileTransaction(()=>{profile.kitRevisions={"fiend-sin":5,poison:3,"fiend-curse":5};});saveProfile();profile=loadProfile(localStorage);');
+ assert.deepEqual(r.json('inboxOutdatedKits(7)').sort(),['fiend-curse','fiend-sin']);
+ const mail=r.json('getInboxView().items.find(i=>i.id===INBOX_KIT_V7_ID)');
+ assert.ok(mail&&mail.claimable&&mail.kitIds.length===2&&mail.rewards.cards.length>0);
+ const before=r.json('profile'),count=before.claimedKits.length;
+ assert.ok(r.json('claimInboxMessage(INBOX_KIT_V7_ID)').cards.length>0);
+ assert.equal(r.json('profile.kitRevisions["fiend-sin"]'),7);assert.equal(r.json('profile.claimedKits.length'),count);assert.equal(r.json('profile.dust'),before.dust);
+ assert.throws(()=>r.run('claimInboxMessage(INBOX_KIT_V7_ID)'),/受取済み/);
+});

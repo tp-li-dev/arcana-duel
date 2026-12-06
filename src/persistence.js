@@ -26,7 +26,9 @@ const STARTER_KIT_REVISION_4=Object.freeze(['heal','shield','omen','mana-release
 // Revision 5: kits re-tuned against the 百花繚乱篇 cards (LR/UR). Only kits whose measured strength improved on held-out duels are listed.
 const STARTER_KIT_REVISION_5=Object.freeze(['charge','energy','fiend-curse','fiend-sin','grave','mana-fortress','mana-reactor','mana-release','omen','slayer-brand','slayer-strip']);
 const STARTER_KIT_REVISION_6=Object.freeze(['slayer-brand']);
-function starterKitRevision(id){return STARTER_KIT_REVISION_6.includes(id)?6:STARTER_KIT_REVISION_5.includes(id)?5:STARTER_KIT_REVISION_4.includes(id)?4:STARTER_KIT_REVISION;}
+// Revision 7: the two 邪神 kits strengthened again (held-out duels vs the fixed deck: fiend-curse 73→87 / 120, fiend-sin 76→84 / 120).
+const STARTER_KIT_REVISION_7=Object.freeze(['fiend-curse','fiend-sin']);
+function starterKitRevision(id){return STARTER_KIT_REVISION_7.includes(id)?7:STARTER_KIT_REVISION_6.includes(id)?6:STARTER_KIT_REVISION_5.includes(id)?5:STARTER_KIT_REVISION_4.includes(id)?4:STARTER_KIT_REVISION;}
 const ECONOMY_DEFAULTS=Object.freeze({singleCost:50,tenCost:400,urPity:20,startingGems:2400,migrationGift:800,rarityRates:Object.freeze({normal:40,rare:30,epic:22,legend:7.5,mythic:0.5}),lrPity:100,winBaseGems:1200,winGemsPerStage:20,winGemsCap:2000,winDust:120,winXP:150,winPoints:5,lossGems:300,lossDust:40,lossXP:50,lossPoints:2,bossEvery:5,bossGems:2400,bossDust:300,bossXP:250,bossPoints:10,startingKits:2,kitEveryWins:2});
 const LIVE_ECONOMY_KEYS=Object.freeze(['singleCost','tenCost','winBaseGems','winGemsPerStage','winGemsCap','winDust','winXP','winPoints','lossGems','lossDust','lossXP','lossPoints','bossGems','bossDust','bossXP','bossPoints']);
 const ECONOMY=Object.freeze(Object.defineProperties({},Object.fromEntries(Object.entries(ECONOMY_DEFAULTS).map(([key,value])=>[key,{enumerable:true,get:()=>LIVE_ECONOMY_KEYS.includes(key)&&typeof liveEconomyValue==='function'?liveEconomyValue(key,value):value}]))));

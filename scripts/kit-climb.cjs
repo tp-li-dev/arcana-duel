@@ -21,9 +21,9 @@ if(argv.includes('--all')){
   const info=R.json(`kitInfo(${JSON.stringify(kitId)})`);
   const pool=R.json(`cards.filter(c=>c.id>=112&&c.type!=='U'&&!c.name.startsWith('試作')).map(c=>({id:c.id,theme:c.theme,rarity:c.rarity,wave:c.edition==='wave'||c.id>=4395}))`);
   const rr={normal:0,rare:1,epic:3,legend:5,mythic:6};
-  let seed=[...kitId].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7)||1;const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  const tag=arg('tag','');let seed=([...kitId].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7)+Number(arg('seed',0))*7919)>>>0||1;const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
   // 候補: 同テーマの上位レアリティを優先
-  const cand=pool.filter(c=>c.rarity!=='normal'&&(c.theme===info.theme||c.wave));
+  const wide=argv.includes('--wide');const cand=pool.filter(c=>c.rarity!=='normal'&&(c.theme===info.theme||c.wave||wide));
   const wins=(d,off=0)=>R.json(`winsOf(${JSON.stringify(d)},${games},${off})`);
   let deck=info.deck.slice(),cur=wins(deck);const total=games*2,start=cur;let ema=cur/total;
   const core=new Set(info.core);
@@ -35,6 +35,6 @@ if(argv.includes('--all')){
   }
   const check=R.json(`winsOf(${JSON.stringify(deck)},60,500000)`),baseVal=R.json(`winsOf(${JSON.stringify(info.deck)},60,500000)`);
   const names=R.json(`${JSON.stringify(deck)}.map(id=>cards[id].name)`);
-  fs.writeFileSync(path.join(OUT,kitId+'.json'),JSON.stringify({id:kitId,theme:info.theme,start,after:cur,total,validation:check,baseVal,validationTotal:120,names},null,1));
+  fs.writeFileSync(path.join(OUT,kitId+(tag?'--'+tag:'')+'.json'),JSON.stringify({id:kitId,theme:info.theme,start,after:cur,total,validation:check,baseVal,validationTotal:120,names},null,1));
   console.log(kitId.padEnd(26),start+'/'+total,'→',cur+'/'+total,'検証',check+'/120 (元'+baseVal+')');
 }
