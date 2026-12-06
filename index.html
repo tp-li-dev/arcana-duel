@@ -449,8 +449,12 @@ label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color:
 
 .glossary{margin:6px 0 10px;font-size:.88rem;line-height:1.5}.glossary dt{font-weight:700;margin-top:6px}.glossary dd{margin:0 0 2px;opacity:.9}
 /* Optional divine realm, no layout changes when the mode is inactive. */
-.divine-settings{margin:0 .6rem .7rem;padding:.55rem .7rem;border:1px solid rgba(182,151,88,.35);border-radius:12px;}
-.divine-settings summary{cursor:pointer;font-size:.9rem;font-weight:600;}
+.divine-settings{margin:0 .6rem .4rem;padding:0;border:0;}
+.divine-settings:not([open]){display:inline-block;}
+.divine-settings summary{cursor:pointer;display:inline-block;font-size:.74rem;font-weight:600;padding:.15rem .6rem;border:1px solid rgba(182,151,88,.35);border-radius:999px;opacity:.75;list-style:none;background:transparent;}
+.divine-settings summary::-webkit-details-marker{display:none;}
+.divine-settings[open]{padding:.55rem .7rem;border:1px solid rgba(182,151,88,.35);border-radius:12px;display:block;}
+.divine-settings[open] summary{opacity:1;}
 .divine-toggle{display:flex;align-items:center;gap:.5rem;margin-top:.65rem;}
 .divine-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.45rem;max-height:18rem;overflow:auto;}
 .divine-option{display:flex;align-items:flex-start;gap:.45rem;padding:.5rem;border:1px solid rgba(182,151,88,.25);border-radius:8px;}
@@ -804,7 +808,8 @@ html[data-fx="light"] .fx-reveal-card.is-in { animation-duration: .01s; }
         <div class="battle-board">
           <div class="battle-topline"><span class="round-badge" id="round-label">ROUND 01</span><span id="phase-label" class="phase-label">あなたのターン</span><button type="button" id="challenge-open" class="text-button" aria-haspopup="dialog" aria-label="深淵の試練"><span class="challenge-open-prefix">深淵の</span>試練</button><button type="button" id="battle-start" class="text-button">新しい対戦</button><button type="button" id="battle-end" class="text-button" hidden>対戦終了</button></div>
           <details class="divine-settings details-panel">
-            <summary>神域モード（任意） · 次の対戦に適用</summary>
+            <summary title="神域モード（任意）· 次の対戦に適用">神域 OFF</summary>
+            <p class="muted">次の対戦に適用されます</p>
             <label class="divine-toggle"><input id="divine-enabled" type="checkbox"> 神域デッキを使用（敵も使用）</label>
             <label class="divine-toggle">神域構築<select id="divine-preset"><option value="">自由編成</option><option value="supreme">最高神・創造型</option><option value="curse">邪神・代償型</option><option value="breaker">神殺し・法則剥奪型</option></select></label>
             <p class="muted" id="divine-selection-status" aria-live="polite">6枚選択</p>
@@ -976,7 +981,7 @@ html[data-fx="light"] .fx-reveal-card.is-in { animation-duration: .01s; }
   <div id="sr-live" class="sr-only" role="status" aria-live="polite"></div>
   <noscript><div class="noscript-notice">このゲームを遊ぶには、ブラウザでJavaScriptを有効にしてください。</div></noscript>
   <script>
-const PVP_BUILD_ID = "9e2cc72735f47fa01e48b87aa3aab18a6bbcef61f12140937e3c3f8b305deacf";
+const PVP_BUILD_ID = "3dd397557c2965ff30a114582602067765b929851f58398b060447901c92752d";
 
 const cards=[];function C(name,icon,cost,type,desc,fx,rarity='normal'){cards.push({id:cards.length,name,icon,cost,type,desc,fx,rarity,newCard:false})}
 const A='攻撃',D='防御',B='強化',S='スペル',X='特殊';
@@ -14713,9 +14718,9 @@ function bindDivineUI(){
  const enabled=$('divine-enabled'),options=$('divine-options'),preset=$('divine-preset');if(!enabled||!options)return;
  divineSelection=readDivineConfig();enabled.checked=divineSelection.enabled;
  const save=()=>{try{localStorage.setItem(DIVINE_CONFIG_KEY,JSON.stringify(divineSelection));}catch{toast('神域の設定を保存できません。この画面では有効です');}};
- const render=()=>{if(preset)preset.value=Object.keys(DIVINE_PRESETS).find(key=>DIVINE_PRESETS[key].every(id=>divineSelection.deck.includes(id)))||'';options.innerHTML=DIVINE_CARDS.map(c=>'<label class="divine-option"><input type="checkbox" value="'+esc(c.id)+'" '+(divineSelection.deck.includes(c.id)?'checked':'')+'><span><strong>'+esc(c.name)+'</strong><small>'+esc(c.desc)+'</small></span></label>').join('');$('divine-selection-status').textContent=divineSelection.deck.length+' / '+DIVINE_SIZE+'枚 · 恩寵4で自動降臨（各ターンの異なる札の種類につき恩寵1）';};
+ const sum=document.querySelector('.divine-settings summary');const state=()=>{if(sum)sum.textContent='神域 '+(divineSelection.enabled?'ON':'OFF');};const render=()=>{state();if(preset)preset.value=Object.keys(DIVINE_PRESETS).find(key=>DIVINE_PRESETS[key].every(id=>divineSelection.deck.includes(id)))||'';options.innerHTML=DIVINE_CARDS.map(c=>'<label class="divine-option"><input type="checkbox" value="'+esc(c.id)+'" '+(divineSelection.deck.includes(c.id)?'checked':'')+'><span><strong>'+esc(c.name)+'</strong><small>'+esc(c.desc)+'</small></span></label>').join('');$('divine-selection-status').textContent=divineSelection.deck.length+' / '+DIVINE_SIZE+'枚 · 恩寵4で自動降臨（各ターンの異なる札の種類につき恩寵1）';};
  preset?.addEventListener('change',()=>{const ids=DIVINE_PRESETS[preset.value];if(!ids)return;divineSelection.deck=[...ids];save();render();});
- enabled.addEventListener('change',()=>{if(enabled.checked&&!validDivineDeck(divineSelection.deck)){enabled.checked=false;toast('神域カードを6枚選択してください');return;}divineSelection.enabled=enabled.checked;if(validDivineDeck(divineSelection.deck))save();});
+ enabled.addEventListener('change',()=>{if(enabled.checked&&!validDivineDeck(divineSelection.deck)){enabled.checked=false;toast('神域カードを6枚選択してください');return;}divineSelection.enabled=enabled.checked;if(validDivineDeck(divineSelection.deck))save();state();});
  options.addEventListener('change',ev=>{const input=ev.target;if(!input.matches('input[type=checkbox]')||!divineCard(input.value))return;const next=input.checked?[...divineSelection.deck,input.value]:divineSelection.deck.filter(id=>id!==input.value);if(next.length>DIVINE_SIZE){input.checked=false;toast('先に神域カードを1枚外してください');return;}divineSelection.deck=next;if(!validDivineDeck(next)){divineSelection.enabled=false;enabled.checked=false;}if(validDivineDeck(next))save();render();});render();
  $('divine-board')?.addEventListener('click',ev=>{if(ev.target.closest('[data-divine-dispel]')&&battle?.phase==='player'&&divineDispel(p))renderBattle();});
 }
