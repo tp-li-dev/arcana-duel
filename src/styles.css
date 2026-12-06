@@ -435,8 +435,12 @@ label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color:
 
 .glossary{margin:6px 0 10px;font-size:.88rem;line-height:1.5}.glossary dt{font-weight:700;margin-top:6px}.glossary dd{margin:0 0 2px;opacity:.9}
 /* Optional divine realm, no layout changes when the mode is inactive. */
-.divine-settings{margin:0 .6rem .7rem;padding:.55rem .7rem;border:1px solid rgba(182,151,88,.35);border-radius:12px;}
-.divine-settings summary{cursor:pointer;font-size:.9rem;font-weight:600;}
+.divine-settings{margin:0 .6rem .4rem;padding:0;border:0;}
+.divine-settings:not([open]){display:inline-block;}
+.divine-settings summary{cursor:pointer;display:inline-block;font-size:.74rem;font-weight:600;padding:.15rem .6rem;border:1px solid rgba(182,151,88,.35);border-radius:999px;opacity:.75;list-style:none;background:transparent;}
+.divine-settings summary::-webkit-details-marker{display:none;}
+.divine-settings[open]{padding:.55rem .7rem;border:1px solid rgba(182,151,88,.35);border-radius:12px;display:block;}
+.divine-settings[open] summary{opacity:1;}
 .divine-toggle{display:flex;align-items:center;gap:.5rem;margin-top:.65rem;}
 .divine-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.45rem;max-height:18rem;overflow:auto;}
 .divine-option{display:flex;align-items:flex-start;gap:.45rem;padding:.5rem;border:1px solid rgba(182,151,88,.25);border-radius:8px;}
