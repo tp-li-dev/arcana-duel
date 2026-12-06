@@ -1,11 +1,21 @@
 'use strict';
 // Friend-only lockstep. All fight data stays in the two peers. No progression rewards,
 // no remote state imports, no dedicated server, no executable data from the network.
-const FRIEND_PROTOCOL=1,FRIEND_STUN=Object.freeze(['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']);
+const FRIEND_PROTOCOL=2,FRIEND_STUN=Object.freeze(['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']);
 const FRIEND_MAX_CODE=65536,FRIEND_MAX_MESSAGE=8192,FRIEND_MAX_ACTIONS=2048;
 const friendBuild=()=>typeof PVP_BUILD_ID==='string'?PVP_BUILD_ID:'dev-local';
 function friendDeckValid(deck){return Array.isArray(deck)&&deck.length>=20&&deck.length<=40&&new Set(deck).size===deck.length&&deck.every(id=>Number.isInteger(id)&&id>=0&&id<cards.length);}
 function friendDivineValid(d){return d===null||validDivineDeck(d);}
+// 育成補正: 双方が「使う」にしたときだけ、各自の育成投資を自分の適応割合（0〜100%）だけ反映する（ハンデ）。
+const FRIEND_GROWTH_KEYS=Object.freeze(['hp','power','shield','energy']),FRIEND_GROWTH_MAX=1000000000;
+function friendGrowthNone(){return {on:false,ratio:100,invest:{hp:0,power:0,shield:0,energy:0}};}
+function friendGrowthValid(g){
+ if(!g||typeof g!=='object'||Array.isArray(g)||Object.keys(g).sort().join(',')!=='invest,on,ratio')return false;
+ if(typeof g.on!=='boolean'||!Number.isInteger(g.ratio)||g.ratio<0||g.ratio>100)return false;
+ const i=g.invest;return !!i&&typeof i==='object'&&!Array.isArray(i)&&Object.keys(i).sort().join(',')==='energy,hp,power,shield'&&FRIEND_GROWTH_KEYS.every(k=>Number.isSafeInteger(i[k])&&i[k]>=0&&i[k]<=FRIEND_GROWTH_MAX);
+}
+function friendGrowthScaled(g){return Object.fromEntries(FRIEND_GROWTH_KEYS.map(k=>[k,Math.floor(g.invest[k]*g.ratio/100)]));}
+function friendGrowthPair(host,guest){return host.on&&guest.on?[friendGrowthScaled(host),friendGrowthScaled(guest)]:[null,null];}
 function friendSeatValid(seat){return seat===0||seat===1;}
 function friendSeedValid(seed){return Number.isInteger(seed)&&seed>0&&seed<=4294967295;}
 function friendHash(state){const raw=JSON.stringify(state);let h=2166136261;for(let i=0;i<raw.length;i++){h^=raw.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16).padStart(8,'0');}
@@ -15,13 +25,14 @@ function friendContext(state,fn){
  try{battle=state;p=state.p||null;e=state.e||null;simulation=true;hookDepth=0;return fn();}
  finally{[battle,p,e,simulation,hookDepth]=old;}
 }
-function friendCreate(decks,seed,divines=[null,null]){
- if(!Array.isArray(decks)||decks.length!==2||!decks.every(friendDeckValid)||!friendSeedValid(seed)||!Array.isArray(divines)||divines.length!==2||!divines.every(friendDivineValid))throw Error('対戦設定が不正です');
+function friendCreate(decks,seed,divines=[null,null],growths=[null,null]){
+ if(!Array.isArray(decks)||decks.length!==2||!decks.every(friendDeckValid)||!friendSeedValid(seed)||!Array.isArray(divines)||divines.length!==2||!divines.every(friendDivineValid)||!Array.isArray(growths)||growths.length!==2||!growths.every(g=>g===null||friendGrowthValid({on:true,ratio:100,invest:g})))throw Error('対戦設定が不正です');
  const first=seed&1,loadout=snapshotBattleLoadout({});
  const state={pvp:true,round:1,phase:first?'cpu':'player',winner:null,rewarded:false,trial:true,stage:1,upgrades:{hp:0,power:0,shield:0,energy:0,loadout},loadout,economy:null,progress:freshBattleProgress(),rng:seed,logs:[],enemyTheme:'poison',cpuActions:0,mulliganUsed:false,enemyProfile:null,challenge:null,first,seq:0,turnActions:0};
  friendContext(state,()=>{
   p=fighter('ホスト',decks[0]);e=fighter('ゲスト',decks[1]);state.p=p;state.e=e;
   p.permanent={hp:0,power:0,shield:0,energy:0};e.permanent={hp:0,power:0,shield:0,energy:0};
+  [p,e].forEach((f,i)=>{const inv=growths[i];if(!inv)return;f.permanent={...inv};f.max=f.hp=clamp(60+inv.hp*3,1,COMBAT_INTEGER_MAX);f.power=clamp(inv.power,0,COMBAT_INTEGER_MAX);f.armor=clamp(inv.shield,0,COMBAT_INTEGER_MAX);});
   if(divines.every(d=>d!==null))divineSetup(p,e,{player:divines[0],enemy:divines[1]});
   begin(first?e:p);
  });
@@ -102,20 +113,20 @@ function friendGather(pc,timeout=20000){
  });
 }
 class FriendConnection{
- constructor({seat,deck,divine=null,room=null,onUpdate=()=>{}}){
+ constructor({seat,deck,divine=null,growth=null,room=null,onUpdate=()=>{}}){
   if(!friendSeatValid(seat)||!friendDeckValid(deck)||!friendDivineValid(divine))throw Error('デッキが不正です');
   if(typeof RTCPeerConnection!=='function')throw Error('このブラウザはWebRTCに対応していません');
-  this.seat=seat;this.deck=[...deck];this.divine=divine&&[...divine];this.room=room||friendRandomRoom();this.onUpdate=onUpdate;
+  this.growth=growth||friendGrowthNone();if(!friendGrowthValid(this.growth))throw Error('育成補正の設定が不正です');this.series={games:0,wins:[0,0],draws:0};this.tallied=false;this.myRematch=false;this.theirRematch=false;this.seat=seat;this.deck=[...deck];this.divine=divine&&[...divine];this.room=room||friendRandomRoom();this.onUpdate=onUpdate;
   this.status='接続準備中';this.state=null;this.active=false;this.closed=false;this.remote=null;this.history=[];this.pc=new RTCPeerConnection({iceServers:[{urls:[...FRIEND_STUN]}]});
   this.pc.onconnectionstatechange=()=>{if(this.closed)return;if(['failed','closed'].includes(this.pc.connectionState))this.fail('直接接続できませんでした。別の回線で試すか、CPU戦をご利用ください（中継なし）');else if(this.pc.connectionState==='disconnected'){this.status='一時切断中。通信の回復を待っています';this.update();}else if(this.pc.connectionState==='connected'&&this.active){this.status='接続中';this.update();}};
   this.pc.ondatachannel=ev=>{if(this.seat!==1||this.channel||ev.channel.label!=='arcana-friend-v1'){ev.channel.close();this.fail('不明な通信チャネル');return;}this.attach(ev.channel);};
  }
- update(){this.onUpdate(this);}
+ update(){this.tally();this.onUpdate(this);}
  fail(message){if(this.closed)return;this.status=message;this.close(false);}
  close(manual=true){if(this.closed)return;this.closed=true;this.active=false;if(manual)this.status='対戦を終了しました';try{this.channel?.close();this.pc.close();}catch{}this.update();}
  send(msg){if(this.closed||this.channel?.readyState!=='open')throw Error('フレンドと接続されていません');const data=JSON.stringify(msg);if(data.length>FRIEND_MAX_MESSAGE||this.channel.bufferedAmount>262144)throw Error('通信量の上限に達しました');this.channel.send(data);}
  attach(ch){this.channel=ch;
-  ch.onopen=()=>{if(this.closed)return;try{this.status='相手の対戦設定を確認中';this.send({kind:'hello',v:FRIEND_PROTOCOL,build:friendBuild(),room:this.room,seat:this.seat,deck:this.deck,divine:this.divine});this.update();}catch(err){this.fail(err.message);}};
+  ch.onopen=()=>{if(this.closed)return;try{this.status='相手の対戦設定を確認中';this.send({kind:'hello',v:FRIEND_PROTOCOL,build:friendBuild(),room:this.room,seat:this.seat,deck:this.deck,divine:this.divine,growth:this.growth});this.update();}catch(err){this.fail(err.message);}};
   ch.onmessage=ev=>{if(this.closed)return;try{if(typeof ev.data!=='string'||ev.data.length>FRIEND_MAX_MESSAGE)throw Error('不正な通信データ');this.receive(JSON.parse(ev.data));}catch(err){this.fail(err.message||'通信エラー');}};
   ch.onclose=()=>this.fail('フレンドとの接続が終了しました');ch.onerror=()=>this.fail('通信エラーが発生しました');
  }
@@ -126,24 +137,44 @@ class FriendConnection{
  receive(m){
   if(!m||typeof m!=='object'||Array.isArray(m))throw Error('不正な通信データ');
   if(m.kind==='hello'){
-   if(Object.keys(m).sort().join(',')!=='build,deck,divine,kind,room,seat,v'||this.remote||m.v!==FRIEND_PROTOCOL||m.build!==friendBuild()||m.room!==this.room||m.seat!==1-this.seat||!friendDeckValid(m.deck)||!friendDivineValid(m.divine))throw Error('対戦設定またはバージョンが一致しません');
-   this.remote={deck:[...m.deck],divine:m.divine&&[...m.divine]};
-   if(this.seat===0){const seed=friendRandomSeed();this.state=friendCreate([this.deck,this.remote.deck],seed,[this.divine,this.remote.divine]);this.send({kind:'start',seed,hash:friendHash(this.state)});}
+   if(Object.keys(m).sort().join(',')!=='build,deck,divine,growth,kind,room,seat,v'||this.remote||m.v!==FRIEND_PROTOCOL||m.build!==friendBuild()||m.room!==this.room||m.seat!==1-this.seat||!friendDeckValid(m.deck)||!friendDivineValid(m.divine)||!friendGrowthValid(m.growth))throw Error('対戦設定またはバージョンが一致しません');
+   this.remote={deck:[...m.deck],divine:m.divine&&[...m.divine],growth:m.growth};
+   if(this.seat===0){const seed=friendRandomSeed();this.state=friendCreate([this.deck,this.remote.deck],seed,[this.divine,this.remote.divine],this.growthPair());this.send({kind:'start',seed,hash:friendHash(this.state)});}
   }else if(m.kind==='start'){
-   if(Object.keys(m).sort().join(',')!=='hash,kind,seed'||this.seat!==1||!this.remote||this.state||!friendSeedValid(m.seed))throw Error('開始情報が不正です');
-   this.state=friendCreate([this.remote.deck,this.deck],m.seed,[this.remote.divine,this.divine]);
-   if(m.hash!==friendHash(this.state))throw Error('初期状態が一致しません');
+   if(Object.keys(m).sort().join(',')!=='hash,kind,seed'||this.seat!==1||!this.remote||(this.state&&!(this.state.phase==='done'&&this.myRematch&&this.theirRematch))||!friendSeedValid(m.seed))throw Error('開始情報が不正です');
+   if(this.state)this.nextGame();
+   this.state=friendCreate([this.remote.deck,this.deck],m.seed,[this.remote.divine,this.divine],this.growthPair());
+   if(m.hash!==friendHash(this.state))throw Error('初期状態が一致しません');this.active=false;
    this.send({kind:'ready',hash:friendHash(this.state)});
   }else if(m.kind==='ready'){
    if(Object.keys(m).sort().join(',')!=='hash,kind'||!this.state||this.active||m.hash!==friendHash(this.state))throw Error('開始時の同期が一致しません');
    if(this.seat===0)this.send({kind:'ready',hash:friendHash(this.state)});
    this.active=true;this.status='接続中';
+  }else if(m.kind==='rematch'){
+   if(Object.keys(m).sort().join(',')!=='kind'||!this.state||this.state.phase!=='done')throw Error('再戦の要求が不正です');
+   this.tally();this.theirRematch=true;this.startNext();
   }else if(m.kind==='action'){
    if(!this.active||!this.state)throw Error('対戦開始前の操作です');
    const label=this.label(this.state,1-this.seat,m.action);
    this.state=friendReceiveAction(this.state,m,1-this.seat);this.addHistory('相手：'+label);
   }else throw Error('未対応の通信データ');
   this.update();
+ }
+
+ growthPair(){const host=this.seat===0?this.growth:this.remote.growth,guest=this.seat===0?this.remote.growth:this.growth;return friendGrowthPair(host,guest);}
+ // 終了した対戦を連戦の通算成績に1回だけ数える。
+ tally(){const s=this.state;if(!s||s.phase!=='done'||this.tallied)return;this.tallied=true;this.series.games++;if(s.winner==='player')this.series.wins[0]++;else if(s.winner==='enemy')this.series.wins[1]++;else this.series.draws++;}
+ nextGame(){this.tallied=false;this.myRematch=false;this.theirRematch=false;this.active=false;this.history=[];}
+ rematch(){
+  if(this.closed||!this.state||this.state.phase!=='done'||this.pc.connectionState!=='connected'||this.myRematch)throw Error('再戦を申し込めません');
+  this.tally();this.myRematch=true;this.send({kind:'rematch'});this.status='フレンドの再戦を待っています';this.startNext();this.update();
+ }
+ // ホストが双方の合意を確認したら、先攻後攻を入れ替えた新しい対戦を開始する。
+ startNext(){
+  if(this.seat!==0||!this.myRematch||!this.theirRematch||this.state?.phase!=='done')return;
+  const bit=1-this.state.first;let seed=friendRandomSeed();seed=(((seed&~1)|bit)>>>0)||2;
+  this.nextGame();this.state=friendCreate([this.deck,this.remote.deck],seed,[this.divine,this.remote.divine],this.growthPair());
+  this.send({kind:'start',seed,hash:friendHash(this.state)});
  }
  label(state,seat,action){if(action?.kind==='play')return (cards[(seat?state.e:state.p).hand[action.index]]?.name||'カード使用')+(action.extraMana!==undefined?'（追加魔力 '+action.extraMana+'）':'');return {hold:'キープ切替',cycle:'手札入替',draw:'手札補充',end:'ターン終了',dispel:'神域法則解除',priority:'生贄優先変更',resign:'降参'}[action?.kind]||'操作';}
  addHistory(line){this.history.push(line);if(this.history.length>16)this.history.shift();}

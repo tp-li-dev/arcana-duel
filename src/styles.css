@@ -478,3 +478,22 @@ label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color:
 .mana-spend-input{width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--line-soft);border-radius:10px;background:var(--surface);color:var(--text);font:inherit}
 .mana-spend-quick{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .mana-spend-quick button{flex:1}
+
+.friend-options{display:grid;gap:8px;border:1px solid var(--line,rgba(255,255,255,.15));border-radius:10px;padding:10px 12px;margin:0}.friend-options legend{padding:0 6px;color:var(--gold)}.friend-check{display:flex;gap:8px;align-items:flex-start}.friend-ratio{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.friend-ratio input{flex:1 1 160px;min-width:120px}.friend-series{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:6px 0}.friend-series span{font-weight:700;color:var(--gold)}
+
+/* 終了後の再戦ボタン: VS の位置に重ねる（盤面の配置は動かさない） */
+.arena{position:relative}
+.arena.is-over .versus-mark{visibility:hidden}
+.rematch-btn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;width:max-content;max-width:min(46vw,220px);padding:9px 12px;line-height:1.25;font-size:.9rem;box-shadow:0 4px 16px rgba(0,0,0,.35);white-space:normal;text-align:center}
+.rematch-btn[hidden]{display:none}
+.battle-result.has-rematch{justify-content:flex-end;padding-bottom:20px}
+
+/* 状態チップ: ボタン化・デバフ強調 */
+button.status-chip{font:inherit;font-size:11px;line-height:1.5;cursor:pointer}
+.status-chip.negative{font-weight:700;border-color:var(--rose)}
+.status-chip.status-upkeep{animation:none}
+.status-group-title{margin:10px 0 4px;font-size:.9rem}.status-group-title.status-debuff{color:var(--rose)}.status-group-title.status-buff{color:var(--mint)}
+.status-grid .status-debuff{border-color:var(--rose);background:var(--rose-tint)}.status-grid .status-buff{background:var(--mint-tint)}
+.status-upkeep-box{border:1px solid var(--rose);background:var(--rose-tint);border-radius:8px;padding:8px 10px;margin:6px 0}.status-upkeep-box ul{margin:4px 0 0;padding-left:18px}
+.friend-status-chips span.friend-bad{background:var(--rose-tint);color:var(--rose);font-weight:700}
+.status-strip{flex-wrap:wrap;height:auto;min-height:35px;max-height:104px;overflow:hidden;row-gap:4px}
