@@ -447,6 +447,7 @@ label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color:
 .difficulty-pick{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;color:var(--muted,#9a9aa8)}
 .difficulty-pick select{min-height:36px;padding:0 8px;border-radius:8px;border:1px solid var(--line,#3a3a4a);background:var(--panel,#1b1b26);color:inherit;font:inherit}
 
+.glossary{margin:6px 0 10px;font-size:.88rem;line-height:1.5}.glossary dt{font-weight:700;margin-top:6px}.glossary dd{margin:0 0 2px;opacity:.9}
 /* Optional divine realm, no layout changes when the mode is inactive. */
 .divine-settings{margin:0 .6rem .7rem;padding:.55rem .7rem;border:1px solid rgba(182,151,88,.35);border-radius:12px;}
 .divine-settings summary{cursor:pointer;font-size:.9rem;font-weight:600;}
@@ -934,7 +935,7 @@ html[data-fx="light"] .fx-reveal-card.is-in { animation-duration: .01s; }
   <div id="sr-live" class="sr-only" role="status" aria-live="polite"></div>
   <noscript><div class="noscript-notice">このゲームを遊ぶには、ブラウザでJavaScriptを有効にしてください。</div></noscript>
   <script>
-const PVP_BUILD_ID = "2a1262a10be68d0f80ba60a04dd1bed88f9c3c4ab314e6a77a0b351ff13eeab9";
+const PVP_BUILD_ID = "c03c00f35e686b71665a09143233f4f2432dd740e84e956bf13e3f196efdc131";
 
 const cards=[];function C(name,icon,cost,type,desc,fx,rarity='normal'){cards.push({id:cards.length,name,icon,cost,type,desc,fx,rarity,newCard:false})}
 const A='攻撃',D='防御',B='強化',S='スペル',X='特殊';
@@ -14036,6 +14037,61 @@ function fxInit(){
 if(typeof document!=='undefined'&&document.body)fxInit();
 
 
+// 用語集: カード詳細と「遊び方と用語」に表示する、状態・資源・効果語の説明。
+// 数値の挙動は src/engine.js（begin / finish / hit / hurt / smite）に合わせてある。変えたらここも直す。
+// terms は説明文に含まれていたらその項目を詳細に出すための部分一致語（長い語を先に）。basic は詳細には出さず用語集にだけ載せる。
+const GLOSSARY=Object.freeze([
+ {name:'盾',terms:['盾'],basic:true,text:'通常の攻撃を先に受け止めるダメージの壁。強制ダメージ・毒・借金などは盾を無視します。自分のターン開始時に装甲の値へ戻ります。'},
+ {name:'装甲',terms:['装甲'],text:'ターン開始時の盾の初期値です。毎ターン、盾が装甲の値から始まります。'},
+ {name:'攻撃（攻撃力）',terms:['攻撃力','攻撃+','攻撃＋'],text:'通常攻撃のダメージに加算される数値です。神罰・召喚獣の攻撃にも加わります（召喚獣は種族ごとの攻撃に攻撃力の半分。強制ダメージや状態異常には加わりません）。'},
+ {name:'集中',terms:['集中'],text:'次の通常攻撃1回のダメージに加算され、使うと0に戻ります。'},
+ {name:'弱体',terms:['弱体'],text:'この状態の間、与える通常攻撃のダメージが3減ります。自分のターン終了時に1減ります。'},
+ {name:'脆弱',terms:['脆弱'],text:'この状態の間、受ける通常攻撃のダメージが3増えます。自分のターン終了時に1減ります。'},
+ {name:'反射',terms:['反射'],text:'次に通常攻撃を受けたとき、その値のダメージを攻撃した相手へ返します（1回で消えます）。自分のターン開始時に0に戻ります。'},
+ {name:'毒',terms:['毒'],text:'自分のターン開始時に毒の値のHPを失い、毒は1減ります。回復系の効果で毒を癒しに変える札もあります。'},
+ {name:'再生',terms:['再生'],text:'自分のターン開始時に再生の値だけHPを回復し、再生が1減ります。'},
+ {name:'借金',terms:['借金'],text:'自分のターン開始時に借金の全額が強制ダメージになり、0に戻ります。溜めるほど危険ですが、敵へ負わせたり攻撃力に変えるコンボの燃料にもなります。'},
+ {name:'爆弾',terms:['爆弾'],text:'自分のターン開始時に、1個につき10の強制ダメージを受け、0に戻ります。'},
+ {name:'熱',terms:['熱'],text:'自分のターン開始時に熱の半分（切り捨て）の強制ダメージを受け、熱も半分になります。'},
+ {name:'凍結',terms:['凍結'],text:'自分のターン開始時、凍結3ごとに魔力が1減り（最大−3）、凍結は3減ります。'},
+ {name:'魔力減',terms:['魔力減'],text:'次の自分のターン開始時の魔力が、その値だけ減ります（1回で消えます）。'},
+ {name:'ドロー減',terms:['ドロー減'],text:'次の自分のターン開始時に補充される手札が、その値だけ減ります（1回で消えます）。'},
+ {name:'次魔力',terms:['次魔力'],text:'次の自分のターンの魔力上限がその値だけ増えます（1回で消えます）。'},
+ {name:'貯蔵魔力',terms:['貯蔵'],text:'貯蔵庫を開いた側は、ターン終了時に残った魔力が貯蔵され、次の自分のターンの魔力に上乗せされます（開始時に使われて0に戻ります）。通常の魔力上限20を超えて持ち越せます。'},
+ {name:'蓄電',terms:['蓄電','充電'],text:'単独では効果のない資源です。カードで溜め、別のカードが消費して効果を強めます（放電・ダメージなど）。'},
+ {name:'予兆',terms:['予兆'],text:'単独では効果のない資源です。カードで溜め、別のカードが消費して効果を強めます。精霊を召喚していると、自分のターン終了時に精霊の数だけ増えます。'},
+ {name:'裂隙',terms:['裂隙'],text:'単独では効果のない資源です。カードで溜め、別のカードが消費して効果を強めます。不死者を生贄にしたときにも増えます。'},
+ {name:'召喚・眷属',terms:['眷属','召喚','精霊','幻獣','不死者','機械兵','竜'],text:'召喚体は精霊・幻獣・不死者・機械兵・竜の5種族で、合計12体まで。自分のターン終了時に働き（精霊：回復と予兆／幻獣：攻撃2／不死者：攻撃1／機械兵：盾3／竜：攻撃4と熱）を果たし、その後1体が帰還します。種族指定のない「眷属」は幻獣です。生贄にすると種族ごとの効果が出る札があります。'},
+ {name:'罪・神罰',terms:['神罰','罪'],text:'「罪」は敵に刻む印で、それだけでは何も起きません。「神罰」は罪を消費し、基本値＋罪×倍率の強制ダメージに自分の攻撃力を加えます。「罪を残す」と書かれた神罰は罪を消費しません。'},
+ {name:'軽減％',terms:['軽減'],text:'受ける通常ダメージを％だけ減らします（最大90％、最低1ダメージ）。強制ダメージは軽減されません。自分のターン開始時に半分になります。'},
+ {name:'強制ダメージ',terms:['強制ダメージ','固定ダメージ','強制'],text:'盾・反射・軽減・攻撃力を無視するダメージです。「強制耐性」の札で一度だけ耐えられます。'},
+ {name:'HPを支払う',terms:['HPを','支払'],text:'自分のHPを払って効果を得ます。強制ダメージとして扱われますが、通常は残りHP1を下回りません。'},
+ {name:'最大HP',terms:['最大HP'],text:'戦闘中だけ増える（減る）HPの上限です。戦闘が終わると元に戻り、保存されません。'},
+ {name:'除外',terms:['除外'],text:'カードを捨て札ではなく除外ゾーンへ送ります。山札が尽きても戻らず、その戦闘中は基本的に再利用できません（除外から回収する札は例外）。「特殊」カードは使うと自分自身が除外されます。'},
+ {name:'法則',terms:['法則'],text:'戦闘中ずっと続く効果です。同じイベント・効果・対象の法則を重ねても加算されず、強い値で更新されます。法則から別の法則は連鎖しません。'},
+ {name:'キープ',terms:['キープ'],text:'ターン終了時に最大2枚の手札を温存できます。次のターンの補充は、キープした札を含めて5枚までです。'},
+ {name:'一体型',terms:['一体型'],text:'別の札や事前の準備がなくても、1枚の中で資源を作って使い切るカードです。'}
+]);
+function glossaryFor(text,max=6){
+ const src=String(text||'');const hits=[];
+ for(const entry of GLOSSARY){if(entry.basic)continue;const pos=entry.terms.map(t=>src.indexOf(t)).filter(i=>i>=0);if(pos.length)hits.push({entry,at:Math.min(...pos)});}
+ return hits.sort((x,y)=>x.at-y.at).slice(0,max).map(x=>x.entry);
+}
+function glossaryHTML(text,max=6){
+ const list=glossaryFor(text,max);if(!list.length)return '';
+ return '<h3>用語の説明</h3><dl class="glossary">'+list.map(x=>'<dt>'+esc(x.name)+'</dt><dd>'+esc(x.text)+'</dd>').join('')+'</dl>';
+}
+function glossaryAllHTML(){
+ return '<h3>用語集</h3><dl class="glossary">'+GLOSSARY.map(x=>'<dt>'+esc(x.name)+'</dt><dd>'+esc(x.text)+'</dd>').join('')+'</dl>';
+}
+function glossaryStatusHTML(labels){
+ const alias={'軽減%':'軽減％','眷属':'召喚・眷属','攻撃':'攻撃（攻撃力）','罪':'罪・神罰'};
+ const names=new Set(labels.map(l=>alias[l]||l));
+ const list=GLOSSARY.filter(x=>names.has(x.name));
+ return list.length?'<h3>状態の説明</h3><dl class="glossary">'+list.map(x=>'<dt>'+esc(x.name)+'</dt><dd>'+esc(x.text)+'</dd>').join('')+'</dl>':'';
+}
+
+
 /* 深淵の試練: entry dialog (level, vows, special stage) and the battle start.
  * Selection lives in memory while the dialog is open and is saved with the profile when a trial starts. */
 let challengeDraft=null,challengeUIBound=false;
@@ -14373,7 +14429,7 @@ function cardHTML(c,context,options={}){const isHand=context==='hand'||context==
 }
 function cardDetail(id,errorMessage=''){const c=cards[id];if(!c)return;const guides=COMBOS.filter(x=>x.cards.includes(c.name)).slice(0,2);const matches=guides.map(x=>`<div class="combo-mini"><strong>${esc(x.name)}</strong><p>${x.cards.map(esc).join(' → ')}</p><small>${esc(x.note)}</small></div>`).join('');
  const strategy=c.expansion?`<div class="combo-mini detail-aspect"><strong>${esc(c.aspectLabel)} × ${esc(c.coreName)}</strong><p>${esc(c.comboHint||c.triggerNote||'')}</p><small>${esc(EXPANSION_ASPECTS.find(a=>a.id===c.aspect)?.note||'')}</small></div>`:'';
- const body=`${errorMessage?`<p class="detail-error" role="alert">${esc(errorMessage)}</p>`:''}<div class="detail-card rarity-${c.rarity}"><div class="detail-symbol">${c.icon}</div><p class="eyebrow">NO.${String(c.id+1).padStart(3,'0')} · ${RARITIES[c.rarity].name} · ${esc(c.type)} · 魔力 ${c.cost}</p><p class="detail-effect">${esc(c.desc)}</p><p class="muted">${esc(THEMES[c.theme].name)}${c.type===X?' · 使用後に除外':''}</p></div>${strategy}${matches?'<h3>組み合わせのヒント</h3>'+matches:''}`;
+ const body=`${errorMessage?`<p class="detail-error" role="alert">${esc(errorMessage)}</p>`:''}<div class="detail-card rarity-${c.rarity}"><div class="detail-symbol">${c.icon}</div><p class="eyebrow">NO.${String(c.id+1).padStart(3,'0')} · ${RARITIES[c.rarity].name} · ${esc(c.type)} · 魔力 ${c.cost}</p><p class="detail-effect">${esc(c.desc)}</p><p class="muted">${esc(THEMES[c.theme].name)}${c.type===X?' · 使用後に除外':''}</p></div>${strategy}${glossaryHTML(c.desc)}${matches?'<h3>組み合わせのヒント</h3>'+matches:''}`;
  const actions=[{label:profile.favorites.includes(id)?'★ お気に入りを解除':'☆ お気に入りに登録',close:false,run:()=>toggleFavorite(id)}];if(!isOwned(id))actions.push({label:'欠片 '+RARITIES[c.rarity].craft+' で作成',primary:true,disabled:profile.dust<RARITIES[c.rarity].craft,run:()=>{try{craftCard(id);toast(c.name+'を作成しました');refreshAll();}catch(err){toast(err.message);}}});
  if(currentView==='decks')actions.push({label:draft.includes(id)?'デッキから外す':'デッキに入れる',run:()=>toggleDraft(id)});actions.push({label:'閉じる'});modal(c.name,body,actions);
 }
@@ -14382,7 +14438,7 @@ function compactStatus(a){const priorities=['poison','debt','bomb','heat','frost
 function battleCardTags(c){if(!c)return[];const tags=[c.type,THEMES[c.theme].name,'魔力 '+c.cost];if(c.type===X)tags.push('使用後に除外');const checks=[['強制ダメージ','強制'],['回復','回復'],['毒','毒'],['借金','借金'],['盾','盾'],['ドロー','ドロー'],['魔力','魔力'],['爆弾','爆弾'],['熱','熱'],['凍結','凍結'],['眷属','召喚'],['裂隙','裂隙']];for(const [word,label] of checks){if(tags.length>=5)break;if(c.desc.includes(word)&&!tags.includes(label))tags.push(label);}return tags.slice(0,5);}
 function showStatus(which){const a=which==='player'?p:e;if(!a)return;const flags={antidote:'毒を回復に変換',masochism:'HP損失で攻撃+1',insurance:'HP損失で盾+4',weakGift:'弱体中は攻撃+6',vulnGift:'脆弱中は被攻撃-3',recycle:'捨て札から魔力',invertHeal:'回復を敵への強制ダメージへ',crown:'HP10以下で追加魔力と盾',forceGuard:'強制ダメージを一度耐える',guard:'通常致死ダメージを一度耐える',ledger:'HP損失を記録',interest:'借金返済で攻撃上昇',overheal:'超過回復を盾へ',toxicArmor:'ターン開始時に毒を盾へ',bank:'余った魔力を持ち越す',manaVault:'魔力貯蔵庫：残り魔力を次ターンに全て持ち越す'};
  const eventNames={start:'開始時',end:'終了時',hurt:'HP損失時',heal:'回復時',draw:'1枚ドロー時',discard:'1枚廃棄時',exile:'1枚除外時',attack:'攻撃時',card:'カード使用時'};const effectNames={mana:'魔力',shield:'盾',power:'攻撃',poison:'毒',heat:'熱',frost:'凍結',charge:'蓄電',omen:'予兆',minions:'眷属',rift:'裂隙',heal:'回復',force:'強制ダメージ'};
- modal(a.name+'の状態',`${a===e?enemyInfoHTML()+(typeof challengeInfoHTML==='function'?challengeInfoHTML():''):''}<div class="status-grid">${statusList(a).map(s=>`<div><span>${s.label}</span><strong>${s.value}</strong></div>`).join('')}</div><h3>有効な法則</h3><ul class="rule-list">${Object.entries(flags).filter(([k])=>a[k]).map(([,v])=>'<li>'+v+'</li>').join('')}${a.rules.map(r=>`<li>${eventNames[r.event]}：${r.target==='self'?'自分':'相手'}に${effectNames[r.effect]} ${r.n}</li>`).join('')}</ul><p class="muted">このターン ${a.played}枚使用 / HP損失 ${a.damageTaken} / 回復 ${a.healed}</p>`,[{label:'閉じる'}]);
+ modal(a.name+'の状態',`${a===e?enemyInfoHTML()+(typeof challengeInfoHTML==='function'?challengeInfoHTML():''):''}<div class="status-grid">${statusList(a).map(s=>`<div><span>${s.label}</span><strong>${s.value}</strong></div>`).join('')}</div><h3>有効な法則</h3><ul class="rule-list">${Object.entries(flags).filter(([k])=>a[k]).map(([,v])=>'<li>'+v+'</li>').join('')}${a.rules.map(r=>`<li>${eventNames[r.event]}：${r.target==='self'?'自分':'相手'}に${effectNames[r.effect]} ${r.n}</li>`).join('')}</ul>${glossaryStatusHTML(statusList(a).map(s=>s.label))}<p class="muted">このターン ${a.played}枚使用 / HP損失 ${a.damageTaken} / 回復 ${a.healed}</p>`,[{label:'閉じる'}]);
 }
 // Floating HP deltas and a hit flash. Display only: never touches battle state.
 let hpSeen={battle:null,p:0,e:0};
@@ -14476,7 +14532,7 @@ async function importSave(file){
  }catch(err){toast('読み込めません：'+err.message);}finally{$('import-file').value='';}
 }
 
-function rulesDialog(){modal('遊び方と用語',`<div class="help-copy"><h3>決闘</h3><p>手札を選び「このカードを使う」で発動。HPを0にすれば勝利です。魔力はターン開始時に補充。手札は最大9枚。「次へキープ」で2枚まで温存でき、それ以外は終了時に捨て札へ。次の開始時、キープした札を含めて5枚まで補充します（ドロー減があれば減少）。キープは毎ターン選び直します。カード効果による強制廃棄・除外は防げません。山札が空になると捨て札を再利用します。</p><h3>引き直しと補充</h3><p>初手は最初の行動前に2枚まで、1回だけ交換できます。補充は魔力1→2→3で1枚ずつ、各ターン3回まで。敵の「次の一手」は、今の盤面でターンを終了した場合の予測です。</p><h3>敵の種類とボス</h3><p>敵は8つの流派から現れ、あなたのデッキの弱点を突く流派ほど選ばれやすくなります（必ずではありません）。第4層からは、1手先まで読んで行動します。5階層ごとのボスは、HPの半分で第二形態に変わり、固有ルールで戦い方に反応します。敵の「＋」から流派とボスのルールを確認できます。</p><h3>引きの補正と入れ替え</h3><p>あなたの引きは、山札の上3枚のうち「手札で今働く札」が出やすくなります。借金・毒・召喚体などの前提を作る札や、前提が揃った消費札が優先され、前提が足りず働かない札は引きにくくなります。山札の中身は変わらず、敵には適用されません。働かない札は「入れ替え」で捨てて1枚引けます（補充と同じ魔力1→2→3、各ターン合計3回まで）。</p><h3>共鳴</h3><p>自分のターンに異なるタイプのカードを3種類使うと、1ターンに1度だけ魔力＋1と1枚ドロー。同じタイプの連打では進みません。敵にも同じルールが適用されます。カードの効果と法則を解決した後、生存中に発動します。</p><h3>召喚と生贄</h3><p>精霊は回復と予兆、幻獣は攻撃、不死者は生贄時の裂隙と盾、機械兵は盾、竜は高火力と熱。合計12体まで。終了時の働きのあと1体が帰還します。種族アイコンを選ぶと効果を確認し、生贄の優先対象を指定できます。個々のカードに書かれた条件・必要な数を満たすと儀式が発動します。</p><h3>カードとコンボ</h3><p>特殊は使用後に除外。それ以外は繰り返し使えます。法則は戦闘中有効。新カードの同じイベント・効果・対象の法則は強い値で更新し、重複加算しません。法則から別の法則は連鎖発動しません。</p><h3>強制ダメージ</h3><p>盾・反射・不死鳥を無視します。「無理心中の拒否」などの強制耐性で一度耐えられます。HPを直接書き換える効果はダメージ耐性の対象外です。効果の処理後に両者HP0なら引き分けです。</p><h3>危険な資源</h3><p>毒：自分の開始時にその値のHP損失、残量−1。借金：開始時に全額の強制ダメージ。爆弾：開始時に1個10の強制ダメージ。熱：開始時に半分の強制ダメージを受け、熱も半分に。凍結：開始時に3ごとに魔力−1（最大−3）、凍結−3。</p><h3>新しい資源</h3><p>蓄電・予兆・裂隙：カードで獲得・消費。種族指定のない眷属は幻獣です。召喚の働きは種族で異なり、終了時に合計1体が帰還します（合計上限12）。召喚には通常の攻撃強化が乗りません。育成で増やした魔力・攻撃・装甲は戦闘中にも全量反映されます。カード効果で増やせる量は、育成分に加えて魔力20・攻撃200までです。</p><h3>収集と育成</h3><p>勝利で星石・XP・強化ポイントを獲得。以前の112種類は最初から所持、残り${(cards.length-112).toLocaleString()}種類を召喚や欠片作成で集めます。共鳴篇には48種類の新カードと6つの構築済みデッキを追加。追加3,600種類は16系統・240の基本効果・15の契約条件を組み合わせたカードです。「熟成」の追加効果は前ターンからキープしたその札を使ったときに発動します。未所持のカードを含むデッキは試運転で使用できます（報酬なし）。育成の段階上限はありません。通常勝利で${ECONOMY.winPoints}Pt、5階層ごとの勝利で${ECONOMY.bossPoints}Pt、敗北・相打ちでも${ECONOMY.lossPoints}Pt。1Ptにつき1段階を強化でき、10段階ずつ・全ポイントの一括投入もできます。強化とデッキ変更は次の戦闘から反映します。</p><h3>カードの獲得</h3><p>通常勝利で星石${(ECONOMY.winBaseGems+ECONOMY.winGemsPerStage).toLocaleString()}〜${ECONOMY.winGemsCap.toLocaleString()}と欠片${ECONOMY.winDust}、さらにR/SR候補3枚から1枚。5階層ごとの勝利は星石${ECONOMY.bossGems.toLocaleString()}・欠片${ECONOMY.bossDust}・UR選択報酬。敗北も星石${ECONOMY.lossGems}と欠片${ECONOMY.lossDust}。召喚10回は${ECONOMY.tenCost}星石、100回は${gachaPrice(100).toLocaleString()}星石。100回は10枚ごとにSR以上を1枚保証し、URは最大20回で保証。同じレア度・収録セットの未所持を優先して召喚します。構築支援は最初に2セット、以降2勝ごとに1セット。コンボが揃った24枚をまとめて獲得でき、旧セットの受取済みテーマも強化版を一度受け取れます。</p><h3>ミッションと実績</h3><p>育成画面で毎日の星石と達成報酬を受け取れます。毎日300星石、累計7日ごとに追加700星石。連続ログインは不要です。日次は日本時間0時、週次は月曜0時、月次は1日0時に更新。通常決闘を最後まで終えると、その終了時の期間に進捗が反映されます。試運転は対象外です。実績で得た称号と祝福はそれぞれ1つ装備でき、次の対戦から反映されます。</p><h3>保存</h3><p>育成・所持カード・保存した12枠のデッキをこのブラウザに保存します。進行中の戦闘は保存対象外です。別端末や別ファイルへ移すときは「育成」のセーブ書き出し・読み込みを使ってください。</p></div>`,[{label:'わかった',primary:true}]);}
+function rulesDialog(){modal('遊び方と用語',`<div class="help-copy"><h3>決闘</h3><p>手札を選び「このカードを使う」で発動。HPを0にすれば勝利です。魔力はターン開始時に補充。手札は最大9枚。「次へキープ」で2枚まで温存でき、それ以外は終了時に捨て札へ。次の開始時、キープした札を含めて5枚まで補充します（ドロー減があれば減少）。キープは毎ターン選び直します。カード効果による強制廃棄・除外は防げません。山札が空になると捨て札を再利用します。</p><h3>引き直しと補充</h3><p>初手は最初の行動前に2枚まで、1回だけ交換できます。補充は魔力1→2→3で1枚ずつ、各ターン3回まで。敵の「次の一手」は、今の盤面でターンを終了した場合の予測です。</p><h3>敵の種類とボス</h3><p>敵は8つの流派から現れ、あなたのデッキの弱点を突く流派ほど選ばれやすくなります（必ずではありません）。第4層からは、1手先まで読んで行動します。5階層ごとのボスは、HPの半分で第二形態に変わり、固有ルールで戦い方に反応します。敵の「＋」から流派とボスのルールを確認できます。</p><h3>引きの補正と入れ替え</h3><p>あなたの引きは、山札の上3枚のうち「手札で今働く札」が出やすくなります。借金・毒・召喚体などの前提を作る札や、前提が揃った消費札が優先され、前提が足りず働かない札は引きにくくなります。山札の中身は変わらず、敵には適用されません。働かない札は「入れ替え」で捨てて1枚引けます（補充と同じ魔力1→2→3、各ターン合計3回まで）。</p><h3>共鳴</h3><p>自分のターンに異なるタイプのカードを3種類使うと、1ターンに1度だけ魔力＋1と1枚ドロー。同じタイプの連打では進みません。敵にも同じルールが適用されます。カードの効果と法則を解決した後、生存中に発動します。</p><h3>召喚と生贄</h3><p>精霊は回復と予兆、幻獣は攻撃、不死者は生贄時の裂隙と盾、機械兵は盾、竜は高火力と熱。合計12体まで。終了時の働きのあと1体が帰還します。種族アイコンを選ぶと効果を確認し、生贄の優先対象を指定できます。個々のカードに書かれた条件・必要な数を満たすと儀式が発動します。</p><h3>カードとコンボ</h3><p>特殊は使用後に除外。それ以外は繰り返し使えます。法則は戦闘中有効。新カードの同じイベント・効果・対象の法則は強い値で更新し、重複加算しません。法則から別の法則は連鎖発動しません。</p><h3>強制ダメージ</h3><p>盾・反射・不死鳥を無視します。「無理心中の拒否」などの強制耐性で一度耐えられます。HPを直接書き換える効果はダメージ耐性の対象外です。効果の処理後に両者HP0なら引き分けです。</p><h3>危険な資源</h3><p>毒：自分の開始時にその値のHP損失、残量−1。借金：開始時に全額の強制ダメージ。爆弾：開始時に1個10の強制ダメージ。熱：開始時に半分の強制ダメージを受け、熱も半分に。凍結：開始時に3ごとに魔力−1（最大−3）、凍結−3。</p><h3>新しい資源</h3><p>蓄電・予兆・裂隙：カードで獲得・消費。種族指定のない眷属は幻獣です。召喚の働きは種族で異なり、終了時に合計1体が帰還します（合計上限12）。召喚獣の攻撃には攻撃力の半分が加わります。育成で増やした魔力・攻撃・装甲は戦闘中にも全量反映されます。カード効果で増やせる量は、育成分に加えて魔力20・攻撃200までです。</p><h3>収集と育成</h3><p>勝利で星石・XP・強化ポイントを獲得。以前の112種類は最初から所持、残り${(cards.length-112).toLocaleString()}種類を召喚や欠片作成で集めます。共鳴篇には48種類の新カードと6つの構築済みデッキを追加。追加3,600種類は16系統・240の基本効果・15の契約条件を組み合わせたカードです。「熟成」の追加効果は前ターンからキープしたその札を使ったときに発動します。未所持のカードを含むデッキは試運転で使用できます（報酬なし）。育成の段階上限はありません。通常勝利で${ECONOMY.winPoints}Pt、5階層ごとの勝利で${ECONOMY.bossPoints}Pt、敗北・相打ちでも${ECONOMY.lossPoints}Pt。1Ptにつき1段階を強化でき、10段階ずつ・全ポイントの一括投入もできます。強化とデッキ変更は次の戦闘から反映します。</p><h3>カードの獲得</h3><p>通常勝利で星石${(ECONOMY.winBaseGems+ECONOMY.winGemsPerStage).toLocaleString()}〜${ECONOMY.winGemsCap.toLocaleString()}と欠片${ECONOMY.winDust}、さらにR/SR候補3枚から1枚。5階層ごとの勝利は星石${ECONOMY.bossGems.toLocaleString()}・欠片${ECONOMY.bossDust}・UR選択報酬。敗北も星石${ECONOMY.lossGems}と欠片${ECONOMY.lossDust}。召喚10回は${ECONOMY.tenCost}星石、100回は${gachaPrice(100).toLocaleString()}星石。100回は10枚ごとにSR以上を1枚保証し、URは最大20回で保証。同じレア度・収録セットの未所持を優先して召喚します。構築支援は最初に2セット、以降2勝ごとに1セット。コンボが揃った24枚をまとめて獲得でき、旧セットの受取済みテーマも強化版を一度受け取れます。</p><h3>ミッションと実績</h3><p>育成画面で毎日の星石と達成報酬を受け取れます。毎日300星石、累計7日ごとに追加700星石。連続ログインは不要です。日次は日本時間0時、週次は月曜0時、月次は1日0時に更新。通常決闘を最後まで終えると、その終了時の期間に進捗が反映されます。試運転は対象外です。実績で得た称号と祝福はそれぞれ1つ装備でき、次の対戦から反映されます。</p><h3>保存</h3><p>育成・所持カード・保存した12枠のデッキをこのブラウザに保存します。進行中の戦闘は保存対象外です。別端末や別ファイルへ移すときは「育成」のセーブ書き出し・読み込みを使ってください。</p>${glossaryAllHTML()}</div>`,[{label:'わかった',primary:true}]);}
 function refreshAll(){renderHeader();renderBattle();if(currentView==='collection')renderCollection();if(currentView==='decks')renderDecks();if(currentView==='gacha')renderGacha();if(currentView==='growth')renderGrowth();}
 function lateEditionOptions(){return LATE_EDITIONS.filter(ed=>ed.to>ed.from).map(ed=>'<option value="'+ed.key+'">'+ed.name+(ed.to-ed.from)+'種類</option>').join('');}
 function fillOptions(){$('gacha-set').innerHTML=gachaSetOptions().filter(option=>option.available).map(option=>`<option value="${option.id}">${esc(option.name)}</option>`).join('');if($('aspect-filter'))$('aspect-filter').innerHTML='<option value="all">全ての契約条件</option><option value="original">旧作400種類</option><option value="confluence">共鳴篇48種類</option><option value="mana">魔力解放篇48種類</option><option value="enabler">起点補完篇41種類</option><option value="enabler2">起点補完篇II'+(ENABLER2_END-FIEND_END)+'種類</option>'+lateEditionOptions()+EXPANSION_ASPECTS.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');const themes='<option value="all">全系統</option>'+Object.entries(THEMES).map(([k,t])=>`<option value="${k}">${t.icon} ${t.name}</option>`).join('');for(const id of ['theme-filter','deck-theme','gacha-banner'])$(id).innerHTML=themes;$('type-filter').innerHTML='<option value="all">全タイプ</option>'+TYPE_NAMES.map(v=>`<option>${v}</option>`).join('');$('rarity-filter').innerHTML='<option value="all">全レア度</option>'+Object.entries(RARITIES).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('');for(const id of ['owned-filter','deck-owned'])$(id).innerHTML='<option value="all">すべて</option><option value="owned">所持のみ</option><option value="missing">未所持のみ</option><option value="new">拡張3,600種類</option><option value="confluence">共鳴篇48種類</option><option value="mana">魔力解放篇48種類</option><option value="enabler">起点補完篇41種類</option><option value="enabler2">起点補完篇II'+(ENABLER2_END-FIEND_END)+'種類</option>'+lateEditionOptions()+'<option value="favorites">★ お気に入り</option>';if($('deck-rarity'))$('deck-rarity').innerHTML=$('rarity-filter').innerHTML;$('preset-select').innerHTML=PRESETS.map((x,i)=>`<option value="${i}">${esc(x.name)}</option>`).join('');}
