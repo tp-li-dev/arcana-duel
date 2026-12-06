@@ -163,16 +163,16 @@ const EXPANSION_CORES=[];
  core('heal','親切の請求書','🧾',1,S,'敵のHPを5回復し、敵に借金10。',(a,b)=>{heal(b,5);g(b,'debt',10)},'setup',['debt']);
  core('heal','無傷の着想','💡',1,S,'HPが満タンなら2枚、それ以外は1枚引きHP3回復。',a=>{if(a.hp===a.max)draw(a,2);else{draw(a,1);heal(a,3)}},'support',['draw']);
  core('heal','薬湯の発電','🛁',1,D,'HP6回復。実際に回復した量÷2の蓄電（切り捨て）。',a=>g(a,'charge',Math.floor(heal(a,6)/2)),'setup',['charge']);
- core('heal','鎮痛剤の後払い','💊',1,D,'HP10回復。自分に借金5。',a=>{heal(a,10);g(a,'debt',5)},'support',['debt']);
- core('heal','成長痛の温室','🌱',1,S,'自分に強制3ダメージ。生存していればHP5回復、眷属1。',a=>{if(payHP(a,3)){heal(a,5);g(a,'minions',1)}},'setup',['blood','summon']);
+ core('heal','鎮痛剤の後払い','💊',1,D,'HP10回復。実際の回復量と同量の蓄電（最大4）。自分に借金5。',a=>{const n=heal(a,10);g(a,'charge',Math.min(4,n));g(a,'debt',5)},'support',['debt','charge']);
+ core('heal','成長痛の温室','🌱',1,S,'自分に強制3ダメージ。生存時：HP5回復、眷属1、蓄電1。実際に3以上回復できたら魔力1。',a=>{if(payHP(a,3)){const n=heal(a,5);g(a,'minions',1);g(a,'charge',1);if(n>=3)mana(a,1)}},'setup',['blood','summon','charge','energy']);
  core('heal','治療の連名契約','🤝',1,S,'双方のHPを6回復。自分に予兆3。',(a,b)=>{heal(a,6);heal(b,6);g(a,'omen',3)},'setup',['omen']);
  core('heal','傷のない鎧','🛡️',1,D,'HP4回復。その後、HPが最大の4分の3以上なら盾10、それ以外は盾4。',a=>{heal(a,4);g(a,'shield',a.hp>=a.max*.75?10:4)},'support',['shield']);
- core('heal','免疫の楽譜','🎼',2,R,'以後、実際にHPが回復するたび自分に蓄電3。設置時、HP3回復。',a=>{rule(a,'heal','charge',3);heal(a,3)},'setup',['charge','rule']);
- core('heal','余剰生命の苗床','🍀',2,B,'以後、最大HPを超える回復量を盾にする。自分に毒2、再生2。',a=>{a.overheal=1;g(a,'poison',2);g(a,'regen',2)},'setup',['shield','poison']);
+ core('heal','免疫の楽譜','🎼',2,R,'以後、実際にHPが回復するたび自分に蓄電3。設置時、HP3回復・盾3・蓄電2。',a=>{rule(a,'heal','charge',3);heal(a,3);g(a,'shield',3);g(a,'charge',2)},'setup',['charge','rule','shield']);
+ core('heal','余剰生命の苗床','🍀',2,B,'以後、最大HPを超える回復量を盾にする。自分に毒2、再生2、HP4回復。',a=>{a.overheal=1;g(a,'poison',2);g(a,'regen',2);heal(a,4)},'setup',['shield','poison','heal']);
  core('heal','治癒の業火','🔥',2,S,'このターン実際に回復した量×2の熱を敵へ（最大24）。HP3回復。',(a,b)=>{g(b,'heat',cap(a.healed*2,24));heal(a,3)},'payoff',['heat']);
  core('heal','救命の空白','🕊️',2,X,'HPが最大の3分の1以下ならHP15回復し通常致死を一度耐える。それ以外はHP8回復。',a=>{if(a.hp<=a.max/3){heal(a,15);if(a.hp>0)a.guard=1}else heal(a,8)},'support',['guard']);
  core('heal','生き返らない葬送','🕯️',2,S,'HP8回復。捨て札の最後の1枚を手札へ。自分の次ターン魔力-1。',a=>{heal(a,8);recover(a,1);g(a,'tax',1)},'support',['grave','energy']);
- core('heal','死を癒す聖杯','🏆',3,X,'このターン実際に回復した量+12の強制ダメージ（最大36）。自分に同量の借金。',(a,b)=>{const n=cap(a.healed+12,36);force(b,n);g(a,'debt',n)},'payoff',['force','debt']);
+ core('heal','死を癒す聖杯','🏆',2,X,'このターン実際に回復した量+12の強制ダメージ（最大36）。自分に同量の借金。回復量と同量の盾（最大8）。',(a,b)=>{const n=cap(a.healed+12,36);force(b,n);g(a,'debt',n);g(a,'shield',Math.min(8,a.healed))},'payoff',['force','debt','shield']);
 
  // 熱: 冷却だけが正解にならない、熱を残す報酬と交換。
  core('heat','冷たい燃料','🧊',0,U,'自分に熱5と凍結2。魔力1。',a=>{g(a,'heat',5);g(a,'frost',2);mana(a,1)},'setup',['frost','energy']);
@@ -215,7 +215,7 @@ const EXPANSION_CORES=[];
  core('charge','電流の目盛り','📏',1,A,'5ダメージ。蓄電が奇数なら3追加、偶数なら蓄電2を得る。',(a,b)=>{const odd=a.charge%2===1;hit(a,b,odd?8:5);if(!odd)g(a,'charge',2)},'payoff',['numeric','attack']);
  core('charge','蓄電池の毛布','🧣',1,D,'蓄電を最大5消費。消費量×2の盾と予兆1。',a=>{g(a,'shield',take(a,'charge',5)*2);g(a,'omen',1)},'support',['shield','omen']);
  core('charge','充電の見切り品','🏷️',1,S,'蓄電3。魔力が支払い後0なら蓄電をさらに5。',a=>g(a,'charge',a.energy===0?8:3),'setup',['energy']);
- core('charge','電磁吸血','🦇',1,S,'蓄電を最大8消費。消費量÷2（切り捨て）の強制ダメージとHP回復。',(a,b)=>{const n=Math.floor(take(a,'charge',8)/2);force(b,n);heal(a,n)},'payoff',['force','heal']);
+ core('charge','電磁吸血','🦇',1,S,'蓄電を最大8消費。消費量÷2（切り捨て）の強制ダメージとHP回復。蓄電0なら蓄電2とHP2回復。',(a,b)=>{const n=take(a,'charge',8);if(n){force(b,Math.floor(n/2));heal(a,Math.floor(n/2));}else{g(a,'charge',2);heal(a,2)}},'payoff',['force','heal','charge']);
  core('charge','反転プラグ','🔌',1,S,'自分の熱を最大6消費し同量の蓄電。その後、自分に熱2。',a=>{g(a,'charge',take(a,'heat',6));g(a,'heat',2)},'setup',['heat']);
  core('charge','接地の儀式','🪨',1,D,'蓄電が10以上なら蓄電10を消費し、装甲3。足りなければ盾7。',a=>{if(a.charge>=10){take(a,'charge',10);g(a,'armor',3)}else g(a,'shield',7)},'payoff',['shield']);
  core('charge','余剰電力の契約','📄',2,R,'以後、自分のターン終了時に蓄電3。自分に借金4。',a=>{rule(a,'end','charge',3);g(a,'debt',4)},'setup',['debt','rule']);
@@ -365,7 +365,17 @@ const EXPANSION_CORES=[];
   const summonRaces=base.tags.filter(tag=>['spirit','beast','undead','machine','dragon'].includes(tag));
   N(name,base.icon,cost,base.type,before+base.desc+after,fx,{theme:base.theme,rarity,role:base.role,tags:[...new Set([base.theme,...base.tags,...aspectTags])],expansion:true,aspect:aspect.id,aspectLabel:aspect.name,baseName:base.name,baseKey:base.theme+'-'+baseIndex,coreName:base.name,coreKey:base.theme+'-'+baseIndex,aspectHint:aspect.hint,comboHint:aspect.hint,baseDescription:base.desc,triggerNote,summonRaces,summonRace:summonRaces.length===1?summonRaces[0]:summonRaces.length?'mixed':null});
  };
- for(const base of EXPANSION_CORES){const n=themeIndex[base.theme]||0;for(const aspect of EXPANSION_ASPECTS)put(base,aspect,n);themeIndex[base.theme]=n+1;}
+ // The odd aspect is explicitly tagged numeric; preserve all six legacy variants.
+ const legacyMathCore=(theme,name,icon,cost,type,desc,fx,role,tags)=>({theme,name,icon,cost,type,desc,fx,role,tags});
+ const legacyMathCores=new Map([
+  legacyMathCore('heal','鎮痛剤の後払い','💊',1,D,'HP10回復。自分に借金5。',a=>{heal(a,10);g(a,'debt',5)},'support',['debt']),
+  legacyMathCore('heal','成長痛の温室','🌱',1,S,'自分に強制3ダメージ。生存していればHP5回復、眷属1。',a=>{if(payHP(a,3)){heal(a,5);g(a,'minions',1)}},'setup',['blood','summon']),
+  legacyMathCore('heal','免疫の楽譜','🎼',2,R,'以後、実際にHPが回復するたび自分に蓄電3。設置時、HP3回復。',a=>{rule(a,'heal','charge',3);heal(a,3)},'setup',['charge','rule']),
+  legacyMathCore('heal','余剰生命の苗床','🍀',2,B,'以後、最大HPを超える回復量を盾にする。自分に毒2、再生2。',a=>{a.overheal=1;g(a,'poison',2);g(a,'regen',2)},'setup',['shield','poison']),
+  legacyMathCore('heal','死を癒す聖杯','🏆',3,X,'このターン実際に回復した量+12の強制ダメージ（最大36）。自分に同量の借金。',(a,b)=>{const n=cap(a.healed+12,36);force(b,n);g(a,'debt',n)},'payoff',['force','debt']),
+  legacyMathCore('charge','電磁吸血','🦇',1,S,'蓄電を最大8消費。消費量÷2（切り捨て）の強制ダメージとHP回復。',(a,b)=>{const n=Math.floor(take(a,'charge',8)/2);force(b,n);heal(a,n)},'payoff',['force','heal'])
+ ].map(base=>[base.name,base]));
+ for(const base of EXPANSION_CORES){const n=themeIndex[base.theme]||0;for(const aspect of EXPANSION_ASPECTS)put(aspect.id==='odd'?(legacyMathCores.get(base.name)||base):base,aspect,n);themeIndex[base.theme]=n+1;}
  if(EXPANSION_CORES.length!==240||Object.values(themeIndex).some(n=>n!==15)||cards.length!==4000)throw Error('4,000枚のカード登録数が一致しません');
 
  const guide=(theme,name,names,note)=>EXPANSION_COMBOS.push({theme,name,cards:names,note});

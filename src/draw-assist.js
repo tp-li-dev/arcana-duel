@@ -71,4 +71,4 @@ function drawAssistReorder(a,b=other(a)){
  if(best===deck.length-1)return false;
  const top=deck.length-1,swap=deck[best];deck[best]=deck[top];deck[top]=swap;return true;
 }
-function drawAssistActive(a){return DRAW_ASSIST.enabled&&!!battle&&a===p&&a.deck.length>1;}
+function drawAssistActive(a){return DRAW_ASSIST.enabled&&!!battle&&!battle.pvp&&a===p&&a.deck.length>1;}

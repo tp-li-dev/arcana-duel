@@ -1,0 +1,117 @@
+{
+  "baseCommit": "4643148",
+  "evaluation": {
+    "seed": 1837001,
+    "gamesPerSeat": 120,
+    "stage": 1,
+    "opponent": "BASE_DECK",
+    "ai": "existing AI, no growth, no divine mode; default full mana expenditure",
+    "results": [
+      {
+        "id": "lr-arcane",
+        "stage": 1,
+        "battles": 240,
+        "wins": 162,
+        "lrGames": 104,
+        "heavyGames": 119,
+        "vaultGames": 202,
+        "maxMana": 36,
+        "lrUses": 130,
+        "heavyUses": 153,
+        "rounds": 705,
+        "timeouts": 0,
+        "lrNames": {
+          "命の大聖樹": 76,
+          "魔力の終焉": 54
+        }
+      },
+      {
+        "id": "lr-fiend",
+        "stage": 1,
+        "battles": 240,
+        "wins": 192,
+        "lrGames": 64,
+        "heavyGames": 64,
+        "vaultGames": 150,
+        "maxMana": 30,
+        "lrUses": 64,
+        "heavyUses": 64,
+        "rounds": 444,
+        "timeouts": 0,
+        "lrNames": {
+          "邪神の大降臨": 33,
+          "邪神の顕現": 29,
+          "腐毒の聖餐": 2
+        }
+      },
+      {
+        "id": "lr-slayer",
+        "stage": 1,
+        "battles": 240,
+        "wins": 206,
+        "lrGames": 55,
+        "heavyGames": 55,
+        "vaultGames": 148,
+        "maxMana": 27,
+        "lrUses": 63,
+        "heavyUses": 63,
+        "rounds": 402,
+        "timeouts": 0,
+        "lrNames": {
+          "終審の神罰": 19,
+          "剥奪の極光": 34,
+          "竜王の審判": 10
+        }
+      },
+      {
+        "id": "lr-life",
+        "stage": 1,
+        "battles": 240,
+        "wins": 192,
+        "lrGames": 36,
+        "heavyGames": 51,
+        "vaultGames": 141,
+        "maxMana": 32,
+        "lrUses": 38,
+        "heavyUses": 62,
+        "rounds": 468,
+        "timeouts": 0,
+        "lrNames": {
+          "命の大聖樹": 25,
+          "魔力の終焉": 13
+        }
+      }
+    ]
+  },
+  "mathControl": {
+    "seed": 810001,
+    "battlesPerKit": 120,
+    "numeric": 104,
+    "confluence-scar-arithmetic": 101,
+    "matchesPrevious": true
+  },
+  "browser": {
+    "deckRecipe": true,
+    "rarityFilter": true,
+    "manaChoiceAndPreview": true,
+    "actualDamage": 132,
+    "remainingMana": 8,
+    "shield": 60,
+    "bootErrors": 0
+  },
+  "limitations": [
+    "Actual network PvP not verified; no TURN fallback",
+    "AI uses full amount for variable mana",
+    "Human playtesting not performed"
+  ],
+  "tests": {
+    "suiteFiles": 47,
+    "initialPassed": 46,
+    "initialFailure": "engine-cards asserted pre-vault energy cap 20 for all fighters",
+    "correctedRerunPassed": true,
+    "allCardSmokeExecutions": 65298,
+    "allCardSmokeFailures": 0,
+    "lrManaTests": 7,
+    "finalFullSuiteSingleRun": false
+  }
+}

@@ -47,6 +47,7 @@
     <nav class="main-nav" aria-label="メインメニュー">
       <div class="nav-label">PLAY</div>
       <button type="button" data-view="battle" class="nav-item active" aria-current="page"><svg><use href="#i-duel"/></svg><span>対戦</span></button>
+      <button type="button" data-view="friend" class="nav-item"><svg><use href="#i-duel"/></svg><span>フレンド</span></button>
       <button type="button" data-view="collection" class="nav-item"><svg><use href="#i-cards"/></svg><span>図鑑</span></button>
       <button type="button" data-view="gacha" class="nav-item"><svg><use href="#i-star"/></svg><span>召喚</span></button>
       <button type="button" data-view="decks" class="nav-item"><svg><use href="#i-deck"/></svg><span>デッキ</span></button>
@@ -63,6 +64,14 @@
 
         <div class="battle-board">
           <div class="battle-topline"><span class="round-badge" id="round-label">ROUND 01</span><span id="phase-label" class="phase-label">あなたのターン</span><button type="button" id="challenge-open" class="text-button" aria-haspopup="dialog" aria-label="深淵の試練"><span class="challenge-open-prefix">深淵の</span>試練</button><button type="button" id="battle-start" class="text-button">新しい対戦</button><button type="button" id="battle-end" class="text-button" hidden>対戦終了</button></div>
+          <details class="divine-settings details-panel">
+            <summary>神域モード（任意） · 次の対戦に適用</summary>
+            <label class="divine-toggle"><input id="divine-enabled" type="checkbox"> 神域デッキを使用（敵も使用）</label>
+            <label class="divine-toggle">神域構築<select id="divine-preset"><option value="">自由編成</option><option value="supreme">最高神・創造型</option><option value="curse">邪神・代償型</option><option value="breaker">神殺し・法則剥奪型</option></select></label>
+            <p class="muted" id="divine-selection-status" aria-live="polite">6枚選択</p>
+            <div class="divine-options" id="divine-options"></div>
+          </details>
+          <div id="divine-board" class="divine-board" hidden></div>
           <div class="arena">
             <article id="player-panel" class="combatant player-combatant">
               <div class="combatant-top"><div class="portrait portrait-player" aria-hidden="true">☽</div><div class="combatant-identity"><span class="fighter-label">YOU</span><h2 id="player-name">星の術師</h2><span id="player-title" class="fighter-title" hidden></span></div><button class="fighter-info" type="button" data-action="status-player" aria-label="自分の状態を詳しく見る">＋</button></div>
@@ -155,9 +164,32 @@
         <div id="deck-craft-row" class="deck-craft-row" hidden><span id="deck-craft-note"></span><button id="deck-craft-missing" class="btn-secondary" type="button">不足をまとめて作成</button></div>
         <div class="deck-workbench">
           <aside class="deck-list-panel"><div class="section-caption"><h2>MY DECK <span id="deck-count">0 / 40</span></h2><button id="deck-clear" class="text-button" type="button">クリア</button></div><div id="deck-cards" class="deck-cards"><div class="empty-state"><p>カードをタップして追加</p></div></div></aside>
-          <div class="deck-library-panel"><div class="filterbar deck-filters"><label class="search-field"><svg><use href="#i-search"/></svg><input id="deck-search" type="search" placeholder="カードを探す" aria-label="デッキに加えるカードを検索"></label><select id="deck-theme" aria-label="デッキ用カードのテーマ"><option value="all">全テーマ</option></select><select id="deck-owned" aria-label="所持カードの絞り込み"><option value="owned">所持カード</option><option value="all">全カード</option></select></div><div id="deck-library" class="card-grid deck-library"></div><div id="deck-pager" class="pager" aria-label="デッキ用カードのページ"></div></div>
+          <div class="deck-library-panel"><div class="filterbar deck-filters"><label class="search-field"><svg><use href="#i-search"/></svg><input id="deck-search" type="search" placeholder="カードを探す" aria-label="デッキに加えるカードを検索"></label><select id="deck-theme" aria-label="デッキ用カードのテーマ"><option value="all">全テーマ</option></select><select id="deck-rarity" aria-label="デッキ用カードのレア度"><option value="all">全レア度</option><option value="mythic">LR</option></select><select id="deck-owned" aria-label="所持カードの絞り込み"><option value="owned">所持カード</option><option value="all">全カード</option></select></div><div id="deck-library" class="card-grid deck-library"></div><div id="deck-pager" class="pager" aria-label="デッキ用カードのページ"></div></div>
         </div>
         <details class="details-panel combo-panel"><summary><span>コンボレシピ</span><span class="details-chevron">⌄</span></summary><div id="combo-guides" class="combo-guides details-content"></div></details>
+      </section>
+
+      <section id="view-friend" class="view" aria-labelledby="friend-heading" hidden>
+        <div class="view-heading"><div><p class="eyebrow">PRIVATE DUEL · P2P</p><h1 id="friend-heading">フレンド決闘</h1></div><button type="button" id="friend-close" class="btn-secondary" disabled>切断</button></div>
+        <div class="panel friend-connection"><p class="friend-kicker" id="friend-status" role="status" aria-live="polite">未接続</p><p class="muted">招待制 · 1対1 · 育成補正なし · 報酬なし</p>
+          <div id="friend-lobby">
+            <div class="friend-deck-summary"><strong id="friend-deck-name">未設定</strong><span id="friend-deck-size"></span><span id="friend-divine-name"></span><button type="button" class="text-button" data-view="decks">デッキ編集</button></div>
+            <p>招待する側は招待コードを作成してフレンドに送り、参加する側は受け取ったコードを貼り付けて応答コードを作成してください。招待者が応答コードを読み込むと接続します。</p>
+            <label for="friend-incoming">受け取った招待・応答コード</label><textarea id="friend-incoming" rows="3" maxlength="65536" spellcheck="false" autocapitalize="off" placeholder="ADP1.…"></textarea>
+            <div class="friend-actions"><button type="button" id="friend-create" class="btn-primary">招待コードを作成</button><button type="button" id="friend-join" class="btn-secondary">招待に参加</button><button type="button" id="friend-accept" class="btn-secondary" disabled>応答コードを読み込む</button></div>
+            <label for="friend-outgoing">フレンドに送る接続コード</label><textarea id="friend-outgoing" rows="3" readonly spellcheck="false"></textarea><button type="button" id="friend-copy" class="btn-secondary" disabled>コードをコピー</button>
+            <p class="muted">コードは信頼できる相手にだけ送ってください。接続情報（IPアドレス等）が含まれることがあります。一部のNAT・回線では直接接続できません。通信はWebRTC、接続補助はGoogle STUNを利用します。</p>
+          </div>
+        </div>
+        <div id="friend-board" class="friend-board" hidden>
+          <div class="friend-top"><span id="friend-round" class="round-badge">ROUND 01</span><strong id="friend-phase">待機中</strong><small id="friend-sync"></small></div>
+          <div class="friend-arena"><article class="panel friend-fighter"><h2>あなた</h2><div id="friend-me"></div></article><article class="panel friend-fighter"><h2>フレンド</h2><div id="friend-foe"></div></article></div>
+          <div class="section-caption"><h2>YOUR HAND</h2><span>カードを選択して使用</span></div>
+          <div id="friend-hand" class="friend-hand" role="group" aria-label="自分の手札"></div>
+          <div class="friend-actions friend-controls"><button type="button" id="friend-play" class="btn-primary">カード使用</button><button type="button" id="friend-hold" class="btn-secondary">キープ</button><button type="button" id="friend-draw" class="btn-secondary">手札補充</button><button type="button" id="friend-cycle" class="btn-secondary">入替</button><button type="button" id="friend-dispel" class="btn-secondary" hidden>恩寵2で解除</button><button type="button" id="friend-end" class="btn-primary">ターン終了</button></div>
+          <div class="friend-actions"><label>生贄優先<select id="friend-priority"><option value="spirit">精霊</option><option value="beast">幻獣</option><option value="undead">不死者</option><option value="machine">機械兵</option><option value="dragon">竜</option></select></label><button type="button" id="friend-resign" class="text-button">降参</button></div>
+          <details class="details-panel"><summary>操作履歴</summary><ul id="friend-history"></ul></details>
+        </div>
       </section>
 
       <section id="view-growth" class="view" aria-labelledby="growth-heading" hidden>

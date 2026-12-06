@@ -75,9 +75,9 @@ test('claiming a kit grants its fixed recipe and records the current revision',(
 test('revision 5: re-tuned kits are compensated once through the inbox; unchanged kits are untouched',()=>{
  const r=runtime();migrate(r,['charge','poison','slayer-brand']);
  r.run('profileTransaction(()=>{profile.kitRevisions={charge:3,poison:3,"slayer-brand":3};});saveProfile();profile=loadProfile(localStorage);');
- assert.deepEqual(r.json('inboxOutdatedKits(5)').sort(),['charge','slayer-brand']);
+ assert.deepEqual(r.json('inboxOutdatedKits(5)').sort(),['charge']);
  const mail=r.json('getInboxView().items.find(i=>i.id===INBOX_KIT_V5_ID)');
- assert.ok(mail&&mail.claimable&&mail.kitIds.length===2&&mail.rewards.cards.length>0);
+ assert.ok(mail&&mail.claimable&&mail.kitIds.length===1&&mail.rewards.cards.length>0);
  assert.equal(r.json('profile.kitRevisions.poison'),3);
  const before=r.json('profile'),claimedBefore=before.claimedKits.length;
  const res=r.json('claimInboxMessage(INBOX_KIT_V5_ID)');assert.ok(res.cards.length>0);
@@ -85,4 +85,46 @@ test('revision 5: re-tuned kits are compensated once through the inbox; unchange
  assert.equal(r.json('profile.dust'),before.dust);
  assert.throws(()=>r.run('claimInboxMessage(INBOX_KIT_V5_ID)'),/受取済み/);
  assert.deepEqual(r.json('inboxOutdatedKits(5)'),[]);
+});
+
+test('revision 6 compensation for an existing claimed kit does not replace saved decks',()=>{
+ const r=runtime();migrate(r,['slayer-brand','numeric']);
+ r.run('profile.kitRevisions={"slayer-brand":5,numeric:3};saveProfile();profile=loadProfile(localStorage);');
+ const mail=r.json('getInboxView().items.find(i=>i.id===INBOX_KIT_V6_ID)');
+ assert.ok(mail.claimable);assert.deepEqual(mail.kitIds,['slayer-brand']);
+ const decks=r.json('profile.decks'),before=r.json('profile.claimedKits');
+ r.run('claimInboxMessage(INBOX_KIT_V6_ID);profile=loadProfile(localStorage);');
+ assert.deepEqual(r.json('profile.decks'),decks);assert.deepEqual(r.json('profile.claimedKits'),before);
+ assert.equal(r.run('profile.kitRevisions["slayer-brand"]'),6);
+ assert.equal(r.run('profile.kitRevisions.numeric'),3);
+ assert.throws(()=>r.run('claimInboxMessage(INBOX_KIT_V6_ID)'),/受取済み/);
+});
+test('rebalance compensates only cards already owned at migration, once, with atomic save rollback',()=>{
+ const r=runtime();r.run(`const old=copy(profile);delete old.rebalanceEligible;old.owned.push(...cards.filter(isRebalancedCard).slice(0,3).map(c=>c.id));profile=validateProfile(old);saveProfile();`);
+ const eligible=r.json('profile.rebalanceEligible');assert.equal(eligible.length,3);
+ const before=r.json('profile');const dust=r.run('rebalanceCompensation(profile).dust');
+ assert.ok(dust>0);assert.equal(r.run('getInboxView().items.find(i=>i.id===INBOX_REBALANCE_ID).rewards.dust'),dust);
+ r.run('globalThis.realSave=localStorage.setItem;localStorage.setItem=()=>{throw Error("quota")};');
+ assert.throws(()=>r.run('claimInboxMessage(INBOX_REBALANCE_ID)'),/保存できなかった/);assert.deepEqual(r.json('profile'),before);
+ r.run('localStorage.setItem=globalThis.realSave;profile.owned.push(cards.filter(isRebalancedCard)[4].id);saveProfile();profile=loadProfile(localStorage);');
+ assert.deepEqual(r.json('profile.rebalanceEligible'),eligible);
+ r.run('claimInboxMessage(INBOX_REBALANCE_ID);profile=loadProfile(localStorage);');
+ assert.equal(r.run('profile.dust'),before.dust+dust);assert.deepEqual(r.json('profile.decks'),before.decks);
+ assert.throws(()=>r.run('claimInboxMessage(INBOX_REBALANCE_ID)'),/受取済み/);
+ const fresh=runtime();assert.equal(fresh.run('getInboxView().items.some(i=>i.id===INBOX_REBALANCE_ID)'),false);
+});
+
+test('LR revision compensation uses a distinct migration snapshot and one-time receipt',()=>{
+ const r=runtime();r.run(`const old=copy(profile);delete old.lrRebalanceEligible;old.owned.push(...cards.filter(isLRRebalancedCard).slice(0,3).map(c=>c.id));profile=validateProfile(old);saveProfile();`);
+ const before=r.json('profile'),eligible=r.json('profile.lrRebalanceEligible');
+ assert.equal(eligible.length,3);
+ const compensation=r.run('lrRebalanceCompensation(profile).dust');
+ assert.equal(r.run('getInboxView().items.find(i=>i.id===INBOX_LR_REBALANCE_ID).rewards.dust'),compensation);
+ r.run('globalThis.realSave=localStorage.setItem;localStorage.setItem=()=>{throw Error("quota")};');
+ assert.throws(()=>r.run('claimInboxMessage(INBOX_LR_REBALANCE_ID)'),/保存できなかった/);
+ assert.deepEqual(r.json('profile'),before);
+ r.run('localStorage.setItem=globalThis.realSave;claimInboxMessage(INBOX_LR_REBALANCE_ID);profile=loadProfile(localStorage);');
+ assert.equal(r.run('profile.dust'),before.dust+compensation);
+ assert.deepEqual(r.json('profile.decks'),before.decks);
+ assert.throws(()=>r.run('claimInboxMessage(INBOX_LR_REBALANCE_ID)'),/受取済み/);
 });

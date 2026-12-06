@@ -103,7 +103,7 @@ test('rules and costs: heal engine, per-turn mana, debt furnace and zero-mana pa
  r.run('play("祈りの両替");');assert.equal(r.run('p.energy'),9);assert.equal(r.run('p.hp'),50+4+6);assert.equal(r.run('hookDepth'),0);
  // 代償の魔導炉: debt 6 now, +2 mana at each of the player's turn starts.
  r.run('fresh(10);give("代償の魔導炉");play("代償の魔導炉");');assert.equal(r.run('p.debt'),6);
- const cap=r.run('(()=>{begin(p);return p.cap;})()'),energy=r.run('p.energy');assert.equal(energy,cap-0+2-0);
+ const cap=r.run('(()=>{begin(p);return p.cap;})()'),energy=r.run('p.energy');assert.equal(energy,cap-0+4-0);
  // 浪費の令状 gives omen per card played afterwards.
  r.run('fresh(10);give("浪費の令状","魔力吸収","連撃");play("浪費の令状");const base=p.omen;play("魔力吸収");');assert.ok(r.run('p.omen')>=1);
  // 空の杯の予言: zero mana -> 4 omen and 2 cards; otherwise 1 omen.

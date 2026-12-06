@@ -157,7 +157,7 @@ const EXACT=[
  ['祈りの殉教','p.hp=30;',"p.hp",34,'pays 4 then heals 8'],
  ['神罰の後の壁','',"e.hp*1000+p.shield",59*1000+6],
  ['剥がれた神の鱗','e.resist=60;',"p.resist*1000+e.resist",30*1000+0],
- ['神殺しの鉄鎖','e.resist=50;',"p.shield",10],
+ ['神殺しの鉄鎖','e.resist=50;',"p.shield",14],
  ['討神の陣営','e.shield=10;e.sin=4;',"p.shield*1000+e.shield*0+e.sin",14*1000+0],
  ['天蓋の結界','e.shield=25;',"p.armor*1000+e.shield",25*1000+0],
  ['討神の城塞','e.shield=10;e.sin=5;',"p.shield*1000+p.armor",30*1000+6],

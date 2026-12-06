@@ -32,6 +32,7 @@ function runtime(){
  const p={name:'あなた',hp:60,max:60,shield:0,energy:3,hand:[0,1,2],held:[],deck:[0,2],discard:[],turnTypes:[],resonated:false,refills:0,played:0},e={hp:60,max:60,shield:0,energy:3};
  const context=vm.createContext({document,window:{innerHeight:640,matchMedia:()=>({matches:true})},cards,p,e,battle:{phase:'player',round:1,p,e},profile:{settings:{handLayout:'fan',confirmEndTurn:true,theme:'light'},claimedKits:[]},selectedHand:-1,console,Number,Object,Set,Math,
   $:id=>document.getElementById(id),esc:s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),
+  cardPlayCost:(a,c)=>c.cost+(a.divineTax||0),cardBlockedByDivineLaw:(a,c)=>!!a.divineBlocked,
   canUse:(a,id)=>!!cards[id]&&a.hp>0&&a.energy>=cards[id].cost&&!(id===42&&a.hp<9),isHeld:(a,index)=>a?.held.includes(index)||false,
   tacticalDrawCost:a=>a.refills<3?a.refills+1:null,canTacticalDraw:a=>context.battle?.phase==='player'&&a.refills<3&&a.energy>=a.refills+1&&a.hand.length<9&&!!(a.deck.length||a.discard.length),
   profileTransaction(fn){const before=JSON.parse(JSON.stringify(context.profile));try{const out=fn();if(state.failSave)throw Error('保存先が使用できません');state.saves++;return out;}catch(error){context.profile=before;throw error;}},

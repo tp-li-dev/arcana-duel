@@ -11,9 +11,9 @@ const MANA_COMBOS=[];
 {
  if(cards.length!==4048)throw Error('魔力解放篇の登録開始位置を確認してください');
  const start=cards.length,rarities=['normal','normal','rare','rare','epic','rare','epic','legend'];
- const add=(theme,name,icon,cost,type,desc,fx,role='support',tags=[])=>{
+ const add=(theme,name,icon,cost,type,desc,fx,role='support',tags=[],variableMana=false)=>{
   const races=tags.filter(tag=>['spirit','beast','undead','machine','dragon'].includes(tag));
-  N(name,icon,cost,type,desc,fx,{theme,rarity:rarities[(cards.length-start)%8],role,tags:[theme,'mana',...tags],manaEdition:true,edition:'mana',summonRaces:races,summonRace:races.length===1?races[0]:races.length?'mixed':null});
+  N(name,icon,cost,type,desc,fx,{theme,rarity:rarities[(cards.length-start)%8],role,tags:[theme,'mana',...tags],manaEdition:true,edition:'mana',...(variableMana?{variableMana:true}:{}),summonRaces:races,summonRace:races.length===1?races[0]:races.length?'mixed':null});
  };
  // pay up to `max` mana (returns the amount actually paid); `all` pays everything left.
  const pay=(a,max)=>spend(a,'energy',max);
@@ -21,14 +21,14 @@ const MANA_COMBOS=[];
  const kinds=a=>Object.values(syncSummons(a)).filter(n=>n>0).length;
 
  // 4048–4055 魔力経済: spend what is left, or keep it as a reserve.
- add('energy','尽きる魔弾','🔫',0,A,'残り魔力を全て支払い、支払量×3ダメージ。魔力が0なら不発。',(a,b)=>{const n=all(a);if(n)hit(a,b,n*3)},'payoff',['energy','attack']);
+ add('energy','尽きる魔弾','🔫',0,A,'残り魔力から好きな量を支払い、支払量×3ダメージ。0なら不発。',(a,b,x)=>{const n=chosenMana(a,x);if(n)hit(a,b,n*3)},'payoff',['energy','attack'],true);
  add('energy','星屑の前払い','🌠',1,S,'魔力を最大3支払う。支払量＋1枚引く。',a=>{draw(a,pay(a,3)+1)},'setup',['energy','draw']);
  add('energy','圧縮魔導弾','💠',1,A,'魔力を最大4支払う。5＋支払量×4ダメージ。',(a,b)=>{hit(a,b,5+pay(a,4)*4)},'payoff',['energy','attack']);
  add('energy','余熱の障壁','🕯️',1,D,'残り魔力1につき盾5。魔力は消費しない。',a=>{gain(a,'shield',a.energy*5)},'support',['energy','shield']);
  add('energy','偶奇の魔導秤','⚖️',1,S,'使用後の残り魔力が偶数なら魔力1、奇数なら1枚引く。',a=>{if(a.energy%2===0)mana(a,1);else draw(a,1)},'support',['energy','draw']);
  add('energy','浪費の令状','📝',2,R,'魔力を1支払う（0なら支払わない）。以後、自分が札を使うたび予兆1。',a=>{pay(a,1);rule(a,'card','omen',1)},'setup',['energy','omen','rule']);
- add('energy','貯魔の定期預金','🏦',1,B,'魔力を最大3支払う。次の自ターン魔力＋支払量（1以上支払えたならさらに＋1）。',a=>{const n=pay(a,3);gain(a,'boost',n?n+1:0)},'setup',['energy']);
- add('energy','終端の大放流','🌌',3,X,'残り魔力を全て支払う。支払量×支払量＋6の強制ダメージ。',(a,b)=>{const n=all(a);force(b,n*n+6)},'payoff',['energy','force']);
+ add('energy','貯魔の定期預金','🏦',1,B,'魔力貯蔵庫を開設（上限1000＋育成分）。以後、残り魔力を次ターンへ全て持ち越す。魔力4、盾8。',a=>{openManaVault(a);mana(a,4);gain(a,'shield',8)},'setup',['energy']);
+ add('energy','終端の大放流','🌌',3,X,'残り魔力から好きな量を支払う。支払量²＋6の強制ダメージ（整数表現上限まで）。',(a,b,x)=>{const n=chosenMana(a,x);force(b,n*n+6)},'payoff',['energy','force'],true);
 
  // 4056–4063 生命の反転: mana becomes recovery, recovery becomes mana.
  add('heal','祈りの両替','🙏',0,S,'魔力1を支払えればHP6回復。支払えなければ何も起きない。',a=>{if(a.energy>=1){pay(a,1);heal(a,6)}},'setup',['energy','heal']);
@@ -48,7 +48,7 @@ const MANA_COMBOS=[];
  add('shield','魔力反射板','🪞',1,D,'盾6。残り魔力1につき反射2。魔力は消費しない。',a=>{gain(a,'shield',6);gain(a,'reflect',a.energy*2)},'support',['energy','shield']);
  add('shield','魔力封じの杭','📌',1,S,'盾4。敵の次ターン魔力−2。',(a,b)=>{gain(a,'shield',4);gain(b,'tax',2)},'support',['shield','energy']);
  add('shield','空杯の防壁','🫗',1,D,'残り魔力が0なら盾14、そうでなければ盾5。',a=>{gain(a,'shield',a.energy===0?14:5)},'payoff',['energy','shield']);
- add('shield','魔力要塞','🧱',3,X,'残り魔力を全て支払う。支払量×8＋10の盾。その後、盾の4分の1（切り捨て）を強制ダメージにする。',(a,b)=>{gain(a,'shield',all(a)*8+10);force(b,Math.floor(a.shield/4))},'payoff',['energy','shield','force']);
+ add('shield','魔力要塞','🧱',3,X,'残り魔力から好きな量を支払う。支払量×8＋10の盾。その後、盾の4分の1（切り捨て）を強制ダメージにする。',(a,b,x)=>{gain(a,'shield',chosenMana(a,x)*8+10);force(b,Math.floor(a.shield/4))},'payoff',['energy','shield','force'],true);
 
  // 4072–4079 予言書: surplus mana carried into charge, omen and next turn; zero-mana payoffs.
  add('omen','余り火の貯蔵','🪫',0,S,'魔力を最大3支払う。支払量×2の蓄電と、支払量と同じ予兆。',a=>{const n=pay(a,3);gain(a,'charge',n*2);gain(a,'omen',n)},'setup',['energy','charge','omen']);
@@ -64,10 +64,10 @@ const MANA_COMBOS=[];
  add('debt','前借りの魔力','💳',0,U,'自分に借金3。魔力2。',a=>{gain(a,'debt',3);mana(a,2)},'setup',['debt','energy']);
  add('debt','凍結を燃料に','🥶',1,S,'自分の凍結を最大6消費し、3点につき魔力1（切り捨て）。盾3。',a=>{mana(a,Math.floor(spend(a,'frost',6)/3));gain(a,'shield',3)},'support',['frost','energy','shield']);
  add('debt','魔力税の転嫁','📮',1,S,'自分の次ターン魔力減を最大4消費し、同量を敵へ移す。1枚引く。',(a,b)=>{gain(b,'tax',spend(a,'tax',4));draw(a,1)},'support',['energy','transfer','draw']);
- add('debt','代償の魔導炉','🏭',2,R,'自分に借金6。以後、自分のターン開始時に魔力2。',a=>{gain(a,'debt',6);rule(a,'start','mana',2)},'setup',['debt','energy','rule']);
+ add('debt','代償の魔導炉','🏭',1,R,'借金6、魔力2、盾6。魔力貯蔵庫を開設し残り魔力を次ターンへ持ち越す（上限1000＋育成）。以後、開始時魔力4。',a=>{openManaVault(a);gain(a,'debt',6);mana(a,2);gain(a,'shield',6);rule(a,'start','mana',4)},'setup',['debt','energy','rule']);
  add('debt','返済の魔力','💰',1,S,'自分の借金を最大8消費し、2点につき魔力1（切り捨て）。',a=>{mana(a,Math.floor(spend(a,'debt',8)/2))},'payoff',['debt','energy']);
  add('debt','負債の魔導弾','🧨',1,A,'4＋自分の借金（最大12）ダメージ。その後、魔力1を支払えれば借金を半分（切り捨て）軽減。',(a,b)=>{hit(a,b,4+Math.min(12,a.debt));if(a.energy>=1){pay(a,1);spend(a,'debt',Math.floor(a.debt/2))}},'payoff',['debt','energy','attack']);
- add('debt','魔力の質入れ','🎫',0,U,'最も左の手札を捨て、魔力1。捨てた札のコストが2以上なら魔力3。',a=>{const id=a.hand[0];if(id!==undefined&&toss(a,1))mana(a,cards[id].cost>=2?3:1)},'setup',['grave','energy']);
+ add('debt','魔力の質入れ','🎫',0,U,'最も左の手札を捨て、魔力1（コスト2以上なら3）。コスト8以上なら魔力貯蔵庫を開設し、さらにコスト分の魔力と1枚ドロー。',a=>{const id=a.hand[0];if(id!==undefined&&toss(a,1)){const n=cards[id].cost;if(n>=8){openManaVault(a);mana(a,3+n);draw(a,1)}else mana(a,n>=2?3:1)}},'setup',['grave','energy']);
  add('debt','破産宣告','📕',3,X,'借金と残り魔力を全て支払う。借金×2＋魔力×3の強制ダメージ。',(a,b)=>{force(b,spend(a,'debt',a.debt)*2+all(a)*3)},'payoff',['debt','energy','force']);
 
  // 4088–4095 幻獣契約: mana buys creatures; sacrificed creatures buy mana.
@@ -115,8 +115,8 @@ const MANA_COMBOS=[];
  combo('契約で毎ターンの盾','shield',['前払いの要塞契約','魔力封じの杭','空杯の防壁','魔力反射板'],'契約でターン開始時に盾8。魔力を使い切った後の防壁は盾14。封じの杭で敵の魔力を削る。');
  combo('空にしてから占う','omen',['零の演算','空の杯の予言','余り火の貯蔵'],'魔力を使い切ると零の演算は強制8、空の杯は2枚ドロー。余り火は魔力を蓄電と予兆に貯める。');
  combo('三つの貯蔵を一撃に','omen',['逆算の導線','予兆の貯金箱','放電式の補給','大いなる貯蔵の解放'],'札を使った分だけ蓄電を作り、予兆は次の魔力へ、蓄電は即座の魔力へ。残りを全て解放の強制火力にする。');
- combo('借金から始動して精算','debt',['前借りの魔力','代償の魔導炉','返済の魔力','破産宣告'],'借金3で魔力2、炉で毎ターン魔力2。返済で借金を魔力へ換え、宣告は残った借金と魔力を強制ダメージにする。');
- combo('凍結と税を燃料にする','debt',['凍結を燃料に','魔力税の転嫁','魔力の質入れ'],'凍結は魔力と盾に、次ターンの魔力減は敵へ。コスト2以上の手札を質に入れれば魔力3。');
+ combo('借金から始動して精算','debt',['前借りの魔力','代償の魔導炉','返済の魔力','破産宣告'],'借金3で魔力2、炉で毎ターン魔力4と持ち越し。返済で借金を魔力へ換え、宣告は残った借金と魔力を強制ダメージにする。');
+ combo('凍結と税を燃料にする','debt',['凍結を燃料に','魔力税の転嫁','魔力の質入れ'],'凍結は魔力と盾に、次ターンの魔力減は敵へ。大型札を質に入れれば貯蔵庫を開き、コスト分の追加魔力とドロー。');
  combo('生贄を魔力へ、魔力を竜へ','summon',['魔力で呼ぶ小精霊','生贄の魔力変換','竜の魔力炉','魔神降臨の儀'],'精霊を呼び、生贄で魔力へ戻し、竜を呼ぶ。降臨の儀は魔力と召喚体を全て支払って竜を再召喚する。');
  combo('種族を揃えて掃射','summon',['精霊の共鳴箱','不死者の魔力借り','群れの魔力配給','魔導兵の一斉掃射'],'種族数ぶん魔力が増える。掃射は召喚体の数も威力に加える。不死者の魔力減は次ターンの配給で補える。');
 
