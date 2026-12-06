@@ -136,7 +136,7 @@ function begin(a){a.carried=handMarks(a,a.pendingRetained);a.pendingRetained=[];
  if(a.heat){const n=Math.floor(a.heat/2);a.heat=Math.floor(a.heat/2);force(a,n);if(checkWinner())return;}
  if(a.poison){const n=a.poison;a.poison--;if(a.antidote)heal(a,n);else hurt(a,n);if(checkWinner())return;}
  if(a.regen){heal(a,a.regen);a.regen--;if(checkWinner())return;}
- const extra=a===p?battle.upgrades.energy:Math.min(4,Math.floor((battle.stage-1)/5));
+ const extra=battle.pvp?(a.permanent?.energy||0):a===p?battle.upgrades.energy:Math.min(4,Math.floor((battle.stage-1)/5));
  a.cap=clamp(Math.min(7,battle.round+2)+extra+a.boost+(a.manaVault?a.manaStored||0:0)+(a.recycle?Math.min(3,Math.floor(a.discard.length/5)):0)+(a.crown&&a.hp<=10?3:0),0,resourceLimit(a,'energy'));
  const frostTax=Math.min(3,Math.floor(a.frost/3));a.frost=Math.max(0,a.frost-3);a.energy=clamp(a.cap-a.tax-frostTax,0,resourceLimit(a,'energy'));if(a.manaVault)a.manaStored=0;a.boost=0;a.tax=0;if(a.crown&&a.hp<=10)gain(a,'shield',10);
  trigger(a,'start');if(checkWinner())return;if(battle.enemyProfile?.boss&&typeof bossTurnStart==='function'){bossTurnStart(a);normalize(a);normalize(other(a));if(checkWinner())return;}if(battle.challenge&&typeof challengeTurnStart==='function'){challengeTurnStart(a);normalize(a);normalize(other(a));if(checkWinner())return;}draw(a,Math.max(0,5-a.hand.length-a.freeze));a.freeze=0;normalize(a);checkWinner();

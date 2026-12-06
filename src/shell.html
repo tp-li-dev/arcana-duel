@@ -80,7 +80,7 @@
               <div class="status-strip" id="pstatus" aria-label="自分の主な状態"></div>
               <div id="player-summons" class="summon-strip" role="group" aria-label="自分の召喚ユニット"><span class="summon-empty-label">召喚なし</span></div>
             </article>
-            <div class="versus-mark" aria-hidden="true"><span>✦</span><b>VS</b><span>✦</span></div>
+            <div class="versus-mark" aria-hidden="true"><span>✦</span><b>VS</b><span>✦</span></div><button type="button" id="rematch-btn" class="rematch-btn btn-primary" hidden></button>
             <article id="enemy-panel" class="combatant enemy-combatant">
               <div class="combatant-top"><div class="portrait portrait-enemy" aria-hidden="true">♜</div><div class="combatant-identity"><span class="fighter-label">ENEMY</span><h2 id="enemy-name">深淵の王</h2></div><button class="fighter-info" type="button" data-action="status-enemy" aria-label="敵の状態を詳しく見る">＋</button></div>
               <div class="health-label"><span class="health-title">HP</span><strong id="ehp">60 <small>/ 60</small></strong></div>
@@ -171,8 +171,13 @@
 
       <section id="view-friend" class="view" aria-labelledby="friend-heading" hidden>
         <div class="view-heading"><div><p class="eyebrow">PRIVATE DUEL · P2P</p><h1 id="friend-heading">フレンド決闘</h1></div><button type="button" id="friend-close" class="btn-secondary" disabled>切断</button></div>
-        <div class="panel friend-connection"><p class="friend-kicker" id="friend-status" role="status" aria-live="polite">未接続</p><p class="muted">招待制 · 1対1 · 育成補正なし · 報酬なし</p>
+        <div class="panel friend-connection"><p class="friend-kicker" id="friend-status" role="status" aria-live="polite">未接続</p><p class="muted" id="friend-rules-line">招待制 · 1対1 · 連戦対応 · 報酬なし</p>
           <div id="friend-lobby">
+            <fieldset class="friend-options"><legend>対戦ルール</legend>
+              <label class="friend-check"><input type="checkbox" id="friend-growth-on"> 育成補正を使う <small>（オフ＝育成補正なしの互角戦。双方がオンのときだけ有効）</small></label>
+              <label class="friend-ratio" id="friend-ratio-row" for="friend-ratio">適応割合（ハンデ） <input type="range" id="friend-ratio" min="0" max="100" step="5" value="100"><output id="friend-ratio-label">100%</output></label>
+              <p class="muted" id="friend-growth-note"></p>
+            </fieldset>
             <div class="friend-deck-summary"><strong id="friend-deck-name">未設定</strong><span id="friend-deck-size"></span><span id="friend-divine-name"></span><button type="button" class="text-button" data-view="decks">デッキ編集</button></div>
             <p>招待する側は招待コードを作成してフレンドに送り、参加する側は受け取ったコードを貼り付けて応答コードを作成してください。招待者が応答コードを読み込むと接続します。</p>
             <label for="friend-incoming">受け取った招待・応答コード</label><textarea id="friend-incoming" rows="3" maxlength="65536" spellcheck="false" autocapitalize="off" placeholder="ADP1.…"></textarea>
@@ -183,6 +188,7 @@
         </div>
         <div id="friend-board" class="friend-board" hidden>
           <div class="friend-top"><span id="friend-round" class="round-badge">ROUND 01</span><strong id="friend-phase">待機中</strong><small id="friend-sync"></small></div>
+          <div class="friend-series"><span id="friend-series" role="status"></span><button type="button" id="friend-rematch" class="btn-primary" hidden>もう一戦</button></div>
           <div class="friend-arena"><article class="panel friend-fighter"><h2>あなた</h2><div id="friend-me"></div></article><article class="panel friend-fighter"><h2>フレンド</h2><div id="friend-foe"></div></article></div>
           <div class="section-caption"><h2>YOUR HAND</h2><span>カードを選択して使用</span></div>
           <div id="friend-hand" class="friend-hand" role="group" aria-label="自分の手札"></div>

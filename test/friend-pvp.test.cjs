@@ -70,3 +70,55 @@ test('protocol integration: ordered mock channel performs hello/start/ready, syn
  r.run('wireB.onmessage({data:JSON.stringify({kind:"action",seq:999})});');
  assert.equal(r.json('g.closed&&!g.active'),true);
 });
+
+const mockPair=(extra='')=>`
+ globalThis.RTCPeerConnection=class {constructor(config){this.config=config;this.connectionState='connected';}close(){this.connectionState='closed';}};
+ var h=new FriendConnection({seat:0,deck:BASE_DECK${extra?',growth:'+extra.split('|')[0]:''}}),g=new FriendConnection({seat:1,deck:BASE_DECK,room:h.room${extra?',growth:'+extra.split('|')[1]:''}});
+ var queue=[],wireA={readyState:'open',bufferedAmount:0,send:data=>queue.push([wireB,data]),close(){this.readyState='closed';}},
+ wireB={readyState:'open',bufferedAmount:0,send:data=>queue.push([wireA,data]),close(){this.readyState='closed';}};
+ h.attach(wireA);g.attach(wireB);
+ function pump(){let i=0;while(queue.length){if(++i>1000)throw Error('loop');const [w,data]=queue.shift();w.onmessage({data});}}
+ wireA.onopen();wireB.onopen();pump();`;
+
+test('growth: off by default (HP 60 both), applied only when both opt in, scaled by each side ratio (handicap)',()=>{
+ const r=setup();
+ r.run(mockPair());
+ assert.deepEqual(r.json('[h.state.p.max,h.state.e.max,h.state.p.power]'),[60,60,0]);
+ const on=(ratio,hp)=>`{on:true,ratio:${ratio},invest:{hp:${hp},power:10,shield:6,energy:2}}`;
+ const both=setup();both.run(mockPair(on(100,20)+'|'+on(50,40)));
+ assert.deepEqual(both.json('[h.state.p.max,h.state.e.max,h.state.p.power,h.state.e.power,h.state.p.armor,h.state.e.armor]'),[120,120,10,5,6,3]);
+ assert.equal(both.json('friendHash(h.state)===friendHash(g.state)'),true,'both sides compute the same handicapped state');
+ const one=setup();one.run(mockPair(on(100,20)+'|{on:false,ratio:100,invest:{hp:0,power:0,shield:0,energy:0}}'));
+ assert.deepEqual(one.json('[one=h.state.p.max,h.state.e.max]'),[60,60],'only one side opting in changes nothing');
+ const zero=setup();zero.run(mockPair(on(0,20)+'|'+on(0,20)));
+ assert.deepEqual(zero.json('[h.state.p.max,h.state.p.power]'),[60,0],'0% equals no growth');
+});
+test('growth: extra energy applies to the seat that owns it, and invalid settings are refused',()=>{
+ const r=setup();
+ const g=`{on:true,ratio:100,invest:{hp:0,power:0,shield:0,energy:3}}`;
+ r.run(mockPair(g+'|{on:true,ratio:100,invest:{hp:0,power:0,shield:0,energy:0}}'));
+ assert.equal(r.json('h.state.p.permanent.energy'),3);assert.equal(r.json('h.state.e.permanent.energy'),0);
+ assert.equal(r.json('h.state.first===0?h.state.p.cap:h.state.e.cap'),r.json('h.state.first===0?6:3'),'only the energy owner gets the extra mana');
+ assert.throws(()=>r.run('new FriendConnection({seat:0,deck:BASE_DECK,growth:{on:true,ratio:101,invest:{hp:0,power:0,shield:0,energy:0}}})'),/育成補正/);
+ assert.throws(()=>r.run('new FriendConnection({seat:0,deck:BASE_DECK,growth:{on:true,ratio:50,invest:{hp:-1,power:0,shield:0,energy:0}}})'),/育成補正/);
+ assert.throws(()=>r.run('friendCreate([BASE_DECK,BASE_DECK],5,[null,null],[{hp:-1,power:0,shield:0,energy:0},null])'),/設定/);
+});
+test('series: rematch needs both sides, swaps who goes first, tallies each game once, stays in sync',()=>{
+ const r=setup();r.run(mockPair());
+ assert.throws(()=>r.run('h.rematch()'),/再戦/,'cannot rematch before the game is over');
+ for(let game=1;game<=3;game++){
+  r.run('var first0=h.state.first;(friendTurn(h.state)===0?h:g).act({kind:"resign"});pump();');
+  assert.equal(r.json('h.state.phase==="done"&&g.state.phase==="done"'),true);
+  assert.equal(r.json('h.series.games'),game);assert.equal(r.json('g.series.games'),game);
+  r.run('h.rematch();pump();');
+  assert.equal(r.json('h.state.phase==="done"&&h.myRematch'),true,'waits for the guest');
+  assert.throws(()=>r.run('h.rematch()'),/再戦/,'cannot ask twice');
+  r.run('g.rematch();pump();');
+  assert.equal(r.json('h.active&&g.active&&h.state.phase!=="done"&&friendHash(h.state)===friendHash(g.state)'),true,'new game started');
+  assert.equal(r.json('h.state.first!==first0'),true,'first player alternates');
+ }
+ assert.equal(r.json('h.series.wins[0]+h.series.wins[1]+h.series.draws'),3);
+ assert.deepEqual(r.json('h.series'),r.json('g.series'));
+ r.run('wireB.onmessage({data:JSON.stringify({kind:"rematch"})});');
+ assert.equal(r.json('g.closed'),true,'a rematch request during a live game closes the connection');
+});
